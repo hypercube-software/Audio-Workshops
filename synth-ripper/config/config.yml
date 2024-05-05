@@ -4,20 +4,21 @@ devices:
   outputAudioDevice: "Périphérique audio principal"
   outputMidiDevice: "4- MIDISPORT Uno Out"
 audio:
-  bufferDurationMs: 60
+  bufferDurationMs: 250
   nbChannels: 2
   channelMapping: "1:0"
   bitDepth: 16
   sampleRate: 44100
 midi:
-  maxNoteDurationSec: 3
+  maxNoteDurationSec: 5
   maxNoteReleaseDurationSec: 1
   lowestCC: 48
-  highestCC: 54
-  lowestNote: "C3"
-  highestNote: "C7"
+  highestCC: 48
+  lowestNote: "C4"
+  highestNote: "C5"
   notesPerOctave: 3
-  velocityPerNote: 4
+  velocityPerNote: 1
+  presetOffset: 1
   presets:
     - 1 Acoustic Grand Piano
     - 2 Bright Acoustic Piano
