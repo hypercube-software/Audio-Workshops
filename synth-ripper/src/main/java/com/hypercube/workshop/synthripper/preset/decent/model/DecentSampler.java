@@ -1,6 +1,8 @@
 package com.hypercube.workshop.synthripper.preset.decent.model;
 
-import jakarta.xml.bind.annotation.*;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlRootElement;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,7 +14,6 @@ import java.util.List;
 @Setter
 @XmlAccessorType(XmlAccessType.FIELD)
 public class DecentSampler {
-    @XmlElementWrapper(name = "groups")
-    @XmlElement(name = "group")
-    private List<Group> groups = new ArrayList<>();
+    private List<Groups> groups = new ArrayList<>();
+    private Midi midi = new Midi();
 }
