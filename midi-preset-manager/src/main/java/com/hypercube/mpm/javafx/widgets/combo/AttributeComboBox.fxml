@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.*?>
+<?import java.lang.*?>
+<fx:root xmlns:fx="http://javafx.com/fxml/1" styleClass="header" type="GridPane"
+         xmlns="http://javafx.com/javafx/17.0.12">
+    <columnConstraints>
+        <ColumnConstraints hgrow="ALWAYS" minWidth="200.0"/>
+    </columnConstraints>
+    <rowConstraints>
+        <RowConstraints minHeight="35.0"/>
+        <RowConstraints/>
+    </rowConstraints>
+    <fx:define>
+        <String fx:id="title"/>
+        <String fx:id="itemType"/>
+        <String fx:id="dataSource"/>
+        <String fx:id="labelMethod"/>
+        <String fx:id="selectedItem"/>
+    </fx:define>
+    <children>
+        <HBox alignment="CENTER" styleClass="attributeSelectorHeader"
+              GridPane.halignment="CENTER" GridPane.hgrow="ALWAYS" GridPane.rowIndex="0" GridPane.valignment="CENTER"
+              GridPane.vgrow="NEVER">
+            <Label fx:id="label" text="title"/>
+        </HBox>
+        <ComboBox fx:id="attributes" maxWidth="1.7976931348623157E308" onAction="#onAction" prefHeight="25.0"
+                  GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS"/>
+    </children>
+</fx:root>

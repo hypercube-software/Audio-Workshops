@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.layout.*?>
-<?import javafx.scene.text.Font?>
 <?import java.lang.*?>
-<fx:root styleClass="header" type="GridPane" xmlns="http://javafx.com/javafx/17.0.12"
-         xmlns:fx="http://javafx.com/fxml/1">
+<fx:root xmlns:fx="http://javafx.com/fxml/1" styleClass="header" type="GridPane"
+         xmlns="http://javafx.com/javafx/17.0.12">
     <columnConstraints>
         <ColumnConstraints minWidth="25.0"/>
     </columnConstraints>
@@ -25,13 +25,14 @@
         <String fx:id="acceptedFileTypes"/>
     </fx:define>
     <children>
-        <Label fx:id="label" text="title" GridPane.halignment="CENTER" GridPane.hgrow="ALWAYS" GridPane.rowIndex="0"
-               GridPane.valignment="CENTER" GridPane.vgrow="NEVER">
-            <font>
-                <Font name="Arial" size="16.0"/>
-            </font>
-        </Label>
-        <ListView fx:id="attributes" onKeyReleased="#onKeyReleased" onMouseClicked="#onMouseClicked"
-                  GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS"/>
+        <HBox alignment="CENTER" styleClass="attributeSelectorHeader"
+              GridPane.halignment="CENTER" GridPane.hgrow="ALWAYS" GridPane.rowIndex="0" GridPane.valignment="CENTER"
+              GridPane.vgrow="NEVER">
+            <Label fx:id="label" text="title"/>
+        </HBox>
+        <ListView fx:id="attributes" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS"/>
     </children>
+    <opaqueInsets>
+        <Insets bottom="2.0"/>
+    </opaqueInsets>
 </fx:root>
