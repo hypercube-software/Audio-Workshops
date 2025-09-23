@@ -1,5 +1,6 @@
 package com.hypercube.mpm.javafx.widgets.progress;
 
+import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.util.javafx.controller.Controller;
 import com.hypercube.util.javafx.view.properties.SceneListener;
@@ -38,6 +39,7 @@ public class ProgressDialogController extends Controller<ProgressDialog, MainMod
         dialogStage.initStyle(StageStyle.TRANSPARENT);
         dialogStage.setTitle("Progression...");
         dialogStage.setScene(new Scene(progressDialog, Color.TRANSPARENT));
+        dialogStage.initOwner(JavaFXApplication.getMainStage());
         progressDialog.getCtrl().dialogStage = dialogStage;
         return progressDialog.getCtrl();
     }
