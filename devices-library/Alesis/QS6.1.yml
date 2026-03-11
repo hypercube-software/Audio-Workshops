@@ -94,31 +94,31 @@ deviceModes:
     banks:
       "User Bank":
         command: 0
-        presetDomain: 0-127
+        presetDomain: 0-99
       "Bank 1":
         command: 1
-        presetDomain: 0-127
+        presetDomain: 0-99
       "Bank 2":
         command: 2
-        presetDomain: 0-127
+        presetDomain: 0-99
       "Bank 3":
         command: 3
-        presetDomain: 0-127
+        presetDomain: 0-99
       "Bank 4":
         command: 4
-        presetDomain: 0-127
+        presetDomain: 0-99
       "GM":
         command: 5
-        presetDomain: 0-127
+        presetDomain: 0-99
       "Card A":
         command: 6
-        #presetDomain: 0-127
+        #presetDomain: 0-99
       "Card B":
         command: 7
-        #presetDomain: 0-127
+        #presetDomain: 0-99
       "CARD-A Hip-Hop":
         command: 5
-        presetDomain: 0-127
+        presetDomain: 0-99
 
 #
 # Mappers to extract patch names
@@ -131,11 +131,14 @@ mappers:
         unit: BIT
         offset: 8
         size: 10
+      # few notes about Alesis categories: There is one per sample, so 4 per program
+      # Here we just peek the first one and use it as the program category
+      # It is most of the time enough but can be wrong sometimes (like a pad based on a piano sample)
       category:
         type: CATEGORY
         unit: BIT
         lsbFirst: true
-        offset: 81
+        offset: 81 # offset is in bits, we read the "Sample group" as explained in the spec
         size: 6
   AlesisMixMapper:
     fields:
