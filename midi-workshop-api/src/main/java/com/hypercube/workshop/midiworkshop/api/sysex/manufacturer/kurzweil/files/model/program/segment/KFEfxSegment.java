@@ -7,7 +7,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class KFEfxSegment extends KFProgramSegment {
-    private int tag;
     private int chan;
     private int prog;
     private int mix;
