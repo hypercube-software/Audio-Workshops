@@ -15,19 +15,18 @@ midi:
   outputFormats:
     - DS
     - SFZ
-  # HARD_CUT (naive, durable fixed) or AUTOCORRELATION
-  loopDetector: HARD_CUT
+  # Loop detector: HARD_CUT (naive, fixed duration), AUTOCORRELATION (time domain) or FREQUENCY_DOMAIN (spectral seam)
+  loopDetector: ADSR
   # detect looping sounds
   maxNoteDurationSec: 6
   maxNoteReleaseDurationSec: 10
   # Default MIDI channel (from 1 to 16)
   channel: 1
+  deviceMode: Performance
   # lowest preset included (must match a preset name in the device library)
-  # Performance mode: Performances 1 bank (128 presets: Ministry -> FunkyHit)
-  lowestPreset: SFX Kit 1
+  lowestPreset: Nevada
   # highest preset included (must match a preset name in the device library)
-  # Performance mode: Performances 2 bank (128 presets: Concert -> Session)
-  highestPreset: SFX Kit 1
+  highestPreset: Ocean
   # lowest note included
   lowestNote: C1
   # highest note included
