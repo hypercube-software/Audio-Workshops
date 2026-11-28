@@ -64,6 +64,7 @@ public class MidiResponseMapper {
             case NIBBLE_STRING -> extractNibbleString(currentResponse, payload, field);
             case INTEGER -> extractInteger(currentResponse, payload, field);
             case ALESIS_STRING -> extractAlesisString(currentResponse, payload, field);
+            case EMU_STRING -> extractEmuString(currentResponse, payload, field);
             case KURZWEIL_STRING -> extractKurzweilString(currentResponse, payload, field);
             case CATEGORY -> extractCategory(mode, currentResponse, payload, field);
         }
@@ -168,6 +169,31 @@ public class MidiResponseMapper {
     private void extractInteger(ExtractedFields currentResponse, byte[] payload, MidiResponseField field) {
         int value = readInteger(payload, field);
         currentResponse.setField(field.getName(), "" + value);
+    }
+
+    /**
+     * E-mu presets store their ASCII strings in 14 bit words (one character per word, LSB first).
+     * <p>So each character takes 2 bytes: the ASCII code followed by a zero byte.
+     * Characters are padded with spaces by the device.</p>
+     */
+    private void extractEmuString(ExtractedFields currentResponse, byte[] payload, MidiResponseField field) {
+        StringBuilder value = new StringBuilder();
+        for (int i = field.getOffset(); value.length() < field.getSize(); i += 2) {
+            if (i >= payload.length) {
+                break;
+            }
+            int asciiCode = payload[i] & 0x7F;
+            if (asciiCode >= 32) {
+                value.append((char) asciiCode);
+            } else if (asciiCode == 0) {
+                value.append(' ');
+            } else {
+                value.append('❌');
+            }
+        }
+        currentResponse.setField(field.getName(), value.toString()
+                .replace("|", " ") // we use this character to store presets, so it is reserved
+                .trim());
     }
 
     private void extractAlesisString(ExtractedFields currentResponse, byte[] payload, MidiResponseField field) {
