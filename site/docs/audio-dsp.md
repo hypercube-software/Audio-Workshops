@@ -236,7 +236,7 @@ But it is not as easy at it seems after all:
 - You also need to know if the samples are **signed** or not (they are most of the time).
 
 💡 The repository contains source code to parse various audio file formats. Take a look
-in `audio-workshop/src/main/java/com/hypercube/workshop/audioworkshop/files` and its dedicated
+in `audio-workshop-api/src/main/java/com/hypercube/workshop/audioworkshop/files` and its dedicated
 page [here](audio-formats.md).
 
 ## *.pcm

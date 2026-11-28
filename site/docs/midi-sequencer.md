@@ -104,8 +104,8 @@ signal.wait(); // used to wait for the clock pulse
 This is our wrapper around the JDK `javax.sound.midi.Sequencer`. It is tightly coupled to the use of our clocks so you
 really need 2 MIDI OUT DEVICE:
 
-- One `MidiOutDevice` will be used by the clock to send a `0xF8`
-- Another `MidiOutDevice` will be used by the sequencer to send the notes and other MIDI events.
+- One `MidiOutPort` will be used by the clock to send a `0xF8`
+- Another `MidiOutPort` will be used by the sequencer to send the notes and other MIDI events.
 
 ## Play a MIDI File
 

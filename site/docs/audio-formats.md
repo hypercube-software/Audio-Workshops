@@ -105,7 +105,7 @@ public enum MetadataField {
 }
 ```
 
-See the unit test `audio-workshop/src/test/java/com/hypercube/workshop/audioworkshop/files/riff/RiffReaderTest.java` to
+See the unit test `audio-workshop-api/src/test/java/com/hypercube/workshop/audioworkshop/files/riff/RiffReaderTest.java` to
 learn how to use the `RiffReader`.
 
 # AIFF
@@ -163,7 +163,7 @@ Documentation can be found here:
 
 Our `RiffReader` is able to parse AIFF files.
 
-See the unit test `audio-workshop/src/test/java/com/hypercube/workshop/audioworkshop/files/riff/RiffReaderTest.java` to
+See the unit test `audio-workshop-api/src/test/java/com/hypercube/workshop/audioworkshop/files/riff/RiffReaderTest.java` to
 learn how to use it.
 
 # DLS2
@@ -216,7 +216,7 @@ We are only interested in the Meta data part which is made of multiple blocks.
 
 Our parser `FlacReader` extracts metadata from the Flac.
 
-See the unit test `audio-workshop/src/test/java/com/hypercube/workshop/audioworkshop/files/flac/FlacReaderTest.java` to
+See the unit test `audio-workshop-api/src/test/java/com/hypercube/workshop/audioworkshop/files/flac/FlacReaderTest.java` to
 learn how to use it.
 
 # ID3 Tags
@@ -235,4 +235,4 @@ Documentation can be found here:
 
 ## Source code
 
-We wrote a simple parser in `audio-workshop/src/main/java/com/hypercube/workshop/audioworkshop/files/id3/ID3Parser.java` 
+We wrote a simple parser in `audio-workshop-api/src/main/java/com/hypercube/workshop/audioworkshop/files/id3/ID3Parser.java`

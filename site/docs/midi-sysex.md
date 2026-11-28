@@ -233,24 +233,26 @@ decodingKey:
     - 0 G6 G5 G4 G3 G2 G1 G0
 ```
 
-In this example, we start from byte 6 and we end just before `F7``
+In this example, we start from byte 6 and we end just before `F7`:
 
-- `start` indicate where the decoding start in the MIDI response (from 0, where `F0` is)
-- `end` indicate where the decoding end, from the end (the final `F7` byte). This upper bound is included.
-- Most of the time `end` is 1, but sometimes we can use 2 to skip also the final checksum (see [M-Audio Venom](#venom))
+- `start` is the index of the first decoded byte in the MIDI response (from 0, where `F0` is)
+- `end` is an offset from the end of the payload: the byte at that offset is the last one decoded, the following bytes are skipped
+  - `0` is the final `F7`
+  - `1` is the byte just before `F7`, so `end: 1` is the usual value
+  - `end: 2` also skips the final checksum (see [M-Audio Venom](#venom))
 
-8 bytes of MIDI contain 7 bytes of device memory. So the decoding operate 8 bytes after 8 bytes. Reading 56 significant bits.
+8 bytes of MIDI contain 7 bytes of device memory. So the decoding operates 8 bytes after 8 bytes and reads 56 significant bits. Our method `ManufacturerSysExParser#unpackMidiBuffer()` implements this.
 
 - We name those 7 memory bytes A,B,C,D,E,F,G
-- We name each of their bit from left to right 7,6,5,4,3,2,1,0
-- This is called "MSB first" notation.
-- You have also "LSB first" notation where 0 is the first bit on the left
+- Each token of the key is `<byte><bit>`. Bits use the natural numbering: `7` is the MSB (leftmost), `0` is the LSB (rightmost)
+- So `A6` means bit 6 of the first memory byte, i.e. the third bit from the right
+- The key is read from the MIDI bit stream MSB first: the first token applies to the MSB of the first MIDI byte, the next token to the next bit, and so on
+- `0` means "this input bit is not used" because MIDI SysEx bytes only carry 7 data bits
 
 So when you read the decoding key:
 
 - `0 G7 F7 E7 D7 C7 B7 A7` means the very first MIDI byte contains the most significant bits of the next 7 device memory bytes.
--  `0` is here to say "this bit irrelevant" because MIDI SysEx bytes use only 7 bits of data.
-- `0 A6 A5 A4 A3 A2 A1 A0` means the second MIDI byte contains 7 bit of the first byte in the device memory. So the first bit is missing and can be found in the previous MIDI byte.
+- `0 A6 A5 A4 A3 A2 A1 A0` means the second MIDI byte contains 7 bits of the first byte in the device memory. The missing bit `A7` is in the previous MIDI byte.
 - ...
 
 What you want is to reconstruct the device memory which is:
@@ -265,8 +267,6 @@ F7 F6 F5 F4 F3 F2 F1 F0
 G7 G6 G5 G4 G3 G2 G1 G0
 ```
 
-Our method `ManufacturerSysExParser#unpackMidiBuffer()` implement the algorithm to decode all of this.
-
 The decoding key can be horrible, this is the case of the Alesis QS6.1. I successfully reverted it after hours of trial and errors:
 
 ```yaml
@@ -274,15 +274,19 @@ decodingKey:
   start: 7
   end: 1
   key:
-    - 0 A1 A2 A3 A4 A5 A6 A7
-    - 0 B2 B3 B4 B5 B6 B7 A0
-    - 0 C3 C4 C5 C6 C7 B0 B1
-    - 0 D4 D5 D6 D7 C0 C1 C2
-    - 0 E5 E6 E7 D0 D1 D2 D3
-    - 0 F6 F7 E0 E1 E2 E3 E4
-    - 0 G7 F0 F1 F2 F3 F4 F5
-    - 0 G0 G1 G2 G3 G4 G5 G6
+    - 0 A6 A5 A4 A3 A2 A1 A0
+    - 0 B5 B4 B3 B2 B1 B0 A7
+    - 0 C4 C3 C2 C1 C0 B7 B6
+    - 0 D3 D2 D1 D0 C7 C6 C5
+    - 0 E2 E1 E0 D7 D6 D5 D4
+    - 0 F1 F0 E7 E6 E5 E4 E3
+    - 0 G0 F7 F6 F5 F4 F3 F2
+    - 0 G7 G6 G5 G4 G3 G2 G1
 ```
+
+Here the bits are rotated across the MIDI bytes: the first MIDI byte carries `A6..A0`, and `A7` is moved to the end of the second MIDI byte.
+
+👉 The authoritative key is the one in `devices-library/<brand>/<device>.yml` (here `devices-library/Alesis/QS6.1.yml`). Manually written keys in old manuals are frequently wrong.
 
 The manual was wrong:
 
@@ -1085,7 +1089,7 @@ F0 002029 01 11 0133 42 000000 00 00 F7
 
 # Alesis
 
-Alesis devices use all 8 bits of their memory which is not compatible with the 7 bit requirement of SysEx. So the SysEx must use an encoding to convert a stream of bytes. This was explained earlier in the chapter [Decoding Key](decoding-key)
+Alesis devices use all 8 bits of their memory which is not compatible with the 7 bit requirement of SysEx. So the SysEx must use an encoding to convert a stream of bytes. This was explained earlier in the chapter [Decoding Key](#decoding-key)
 
 ## QS6.1
 
@@ -1139,8 +1143,7 @@ Like the QS6.1 a **decoding key** must be used. The Micron key is very standard,
 
 ## EVS-1
 
-The EVS-1 is an interesting relic. MIDI specification can be found [here](// Install the all-trusting trust manager
-        SSLContext sc = null;), unfortunately it is incomplete or wrong.
+The EVS-1 is an interesting relic. MIDI specification can be found [here](https://www.deepsonic.ch/deep/docs_manuals/evolution_evs-1_midi_implementation.pdf), unfortunately it is incomplete or wrong.
 
 This synth use the following jargon:
 
@@ -1530,8 +1533,8 @@ At runtime, when the API load the library, those 3 files will be merged together
 
 Since dealing with SysEx is very painful, we provide two Java classes to help:
 
-- `SysExBuilder` is able to parse strings containing complex payloads, including ranges, strings and macro. It produces real MidiEvents ready to be sent.
-- `MidiLibrary` is the core API for the devices library. It read the YAML from disk and send/receive messages from/to the devices
+- `MidiEventBuilder` is able to parse strings containing complex payloads, including ranges, strings and macros. It produces real `CustomMidiEvent` ready to be sent.
+- `MidiDeviceLibrary` is the core API for the devices library. It reads the YAML from disk and sends/receives messages from/to the devices.
 
 Both works together to let you query various midi devices without too much pain.
 
@@ -1599,6 +1602,8 @@ BANK_MSB_PRG     : Send CC "BANK Select MSB" only, then Program Change
 BANK_LSB_PRG     : Send CC "BANK Select LSB" only, then Program Change
 BANK_MSB_LSB_PRG : Send CC "BANK Select MSB" then "BANK Select LSB", then Program Change
 BANK_PRG_PRG     : Send 2 Program Change. This weird mode is used in the Yamaha TG-77
+SYSEX            : Send a SysEx command with "program" as parameter
+SYSEX_PRG        : Send a SysEx command, followed by a Program Change
 ```
 
 Here an example for the Yamaha TG-33:
@@ -1702,6 +1707,7 @@ Unfortunately this does not work for all devices because some of them (Roland So
 ```
 STANDARD     : it is possible to get the patch name with SysEx
 SOUND_CANVAS : Patch names are hardcoded in java application
+YAMAHA_XG    : Patch names are hardcoded in java application
 ```
 
 Here an example for the Novation Summit:
@@ -1925,25 +1931,41 @@ patchOverrides:
 
 ## Overview
 
-Our Devices Library is fine if you plan to do Backup and Restore queries, but when it comes to make a real synth editor, you need to understand every bit of the SysEx response. This is where you need a real memory map of the synth given a SysEx.
+The Devices Library is fine if you plan to do Backup and Restore queries, but when it comes to make a real synth editor, you need to understand every bit of the SysEx response. This is where you need a real memory map of the synth given a SysEx.
 
-👉 Actually the Devices Library is independent of the following API, but things will change in the future.
+👉 The memory-map API is independent of the Devices Library.
 
-👉 All of this API is actually in pause because the devices library is much more important to my use right now.
+👉 This API is still less mature than the Devices Library, which remains the priority.
 
-We need many things to handle SysEx:
+A memory map needs:
 
-- A parser, which is able to found which manufacturer and which model is involved
+- A parser, which is able to find which manufacturer and which model is involved
 - A memory map to describe the content of the device
 - A dumper, which is able to convert the device memory to readable text
-- Utilities to handle checksums and packed bytes
+- Utilities to handle checksums, packed bytes and nibbles
+
+### File location
+
+A memory map is a text file named after the device:
+
+```
+sysex/<Manufacturer>/<Model>/<Model>.mmap
+```
+
+It is loaded **at runtime** by `Device#loadMemoryMap()`, so editing a `.mmap` does not require a rebuild. The file is searched in `./sysex`, `../sysex` or `../../sysex`, or in the folder given by the `SYSEX_FOLDER` system property.
+
+The syntax is defined by the ANTLR grammar `MemoryMapDsl.g4`. `MemoryMapParser` wires the lexer, the parser and `DeviceMemoryBuilder`. A syntax error fails immediately with a location:
+
+```
+DS-330.mmap:42:5 missing '}' at '<EOF>'
+```
 
 ## Bytes in Java
 
-It is very unfortunate that Java does not handle **unsigned bytes**. A `byte` is always signed  so it can be negative. 
+It is very unfortunate that Java does not handle **unsigned bytes**. A `byte` is always signed so it can be negative.
 
-- This is why we prefer to return represent a byte with `int`, so the value is never negative.
-- The class ` SysExReader` take care of this conversion:
+- This is why we prefer to represent a byte with `int`, so the value is never negative.
+- The class `SysExReader` takes care of this conversion:
 
 ```java
 public int getByte() {
@@ -1951,47 +1973,265 @@ public int getByte() {
 }
 ```
 
-## MemoryMaps
+## Memory areas
 
-First thing first, we need to consider a device memory as a group of small memory areas. It is not contiguous.
+A device memory is not contiguous: it is a set of memory areas with different base addresses. Each area is a `MemoryMap`, so a `*.mmap` file contains multiple `MemoryMap`.
 
-- Each memory area has an address and optionally a size (which is recalculated)
-- Size and addresses are in packed bytes or not
-- We call a memory area a `MemoryMap`, so a `*.mmap` file contains multiple `MemoryMap`.
+Each memory area has:
 
-### File format
+- A **base address** and optionally a declared **size**
+- A **format**: `BYTES` or `NIBBLES`
+- A list of **fields**
+- Optionally a `MONOLITH` flag
 
-Here how to write your map file:
+There are two kinds of `MemoryMap`:
+
+- **Zones** are top-level areas. They have a real base address, are allocated in memory and are declared with `@`.
+- **Structs** are reusable types. They have no real address, are declared with `struct` and are referenced by fields.
+
+A **memory space** is a named group of zones. Do not confuse it with a zone: a zone is one `@...` area, a memory space is a folder for zones.
+
+By default, all zones belong to an implicit memory space named **`Default`**. You do not declare it: the parser creates it automatically. Named memory spaces are only needed when several device memories share the same addresses (see [Memory spaces](#memory-spaces)). The dumper displays it as `[Default]` in the zone header.
+
+## File format
+
+A complete example (all zones are in the implicit `Default` space):
 
 ```
 @Model Boss DS-330
 @Packed
 
-@400000-000100 Zone 1
+# A zone with an explicit size
+@400000-000100 SystemParams Zone
 {
-	... one or more fields ...
+    SystemParams
 }
 
+# A zone without a size: computed from its fields
+@400100 PatchParams Zone
+{
+    PatchParams[16 block]
+}
+
+# A struct, used as a type by the zones above
+struct SystemParams
+{
+    byte Master Tune
+    byte MIDI Channel
+    String Name[16]
+}
+
+# A struct with an explicit size
+struct 000100 PatchParams
+{
+    byte Level
+    byte Pan
+}
+```
+
+### Directives
+
+- `@Model <name>` names the map. It is used in the dump header. Spaces are allowed.
+- `@Packed` declares that all addresses and sizes use the Roland 7-bit packed representation (see [Packed bytes](#packed-bytes)).
+- `@Unpacked` declares plain values. It is the default when neither directive is present.
+- `#` starts a comment which runs to the end of the line.
+
+`@Packed` and `@Unpacked` are global: declare them before the zones and structs. `@Packed` applies to addresses, zone sizes and struct sizes. It does not apply to a two-hex-digit field size, which is always a raw byte count.
+
+### Addresses and sizes
+
+Addresses, sizes and struct sizes are hexadecimal. Their **width** is given by the number of hex digits:
+
+| Digits | MIDI bytes | Maximum value |
+| ------ | ---------- | ------------- |
+| 2      | 1          | `0x7F`        |
+| 4      | 2          | `0x3FFF`      |
+| 6      | 3          | `0x1FFFFF`    |
+| 8      | 4          | `0x0FFFFFFF`  |
+
+With `@Packed`, each pair of hex digits is a 7-bit byte on the wire. The parser unpacks it:
+
+```
+@0128-0100 Two Byte Zone           # 2 MIDI bytes: address 0x00A8, size 0x0080
+@00000128-00000100 Four Byte Zone  # 4 MIDI bytes: same values
+```
+
+The same value can therefore be written with different widths, and the width is what appears in the SysEx request. This is why a map copied from a manual must keep the exact number of digits used by the device.
+
+With `@Unpacked`, the hex value is used as-is, but it must still fit in 7 bits per declared MIDI byte:
+
+```
+@Unpacked
+@00A8-0080 Two Byte Zone   # address 0x00A8, size 0x0080
+```
+
+The size of a zone is optional:
+
+```
 @400100 Zone 2
 {
-	... one or more fields ...
+    byte Level
 }
 ```
 
-- `@Model` is used to name the memory map
-- `@Packed` is used to indicate addresses and sizes are in packed format (used by Roland in their manuals).
-- `@400100 Zone 2` define an area in the device memory without its size.
-- `@400000-000100 Zone 1` is the same but indicate its size.
-- `#` can be used to put a comment
+It is then computed from the fields and the format. A size of `0` is rejected.
 
-⚠️ Our parser is very simple so the syntax is very rigid. It is not possible to put '{' in the same line of a memory area definition
+### Zones
 
-### NIBBLES
-
-If a memory zone use NIBBLES, you just have to do this:
+Syntax:
 
 ```
-@480000-001D10 NIBBLES Bulk Dump
+@<address>[-<size>] [BYTES|NIBBLES] [MONOLITH] <zone name>
+{
+    <fields>
+}
+```
+
+- The address and size follow the width rules above.
+- `BYTES` and `NIBBLES` are case-sensitive and optional. A zone defaults to `BYTES`.
+- `MONOLITH` is optional. It can be written before or after the format.
+- The zone name may contain spaces.
+- The opening `{` may be on the same line or on the next one.
+
+A zone is a top-level `MemoryMap`: its fields start at its base address.
+
+### Structs
+
+Syntax:
+
+```
+struct [<size>] [BYTES|NIBBLES] <struct name>
+{
+    <fields>
+}
+```
+
+- A struct has no real address. It is a reusable type.
+- Its size is optional. When omitted, it is computed from its fields.
+- A struct without a format inherits the format of its parent.
+- A struct can override the parent format. This is required by composite structs such as the SE-02 `Preset`, which mixes `NIBBLES` parameters with `BYTES` name and reserved fields.
+- A struct must be used at least once, otherwise the parser reports `Unused Struct`.
+- Types are resolved in a second pass, so a struct or an enum can be declared after the zone that uses it.
+
+### Enums
+
+Enums describe the allowed values of a field:
+
+```
+enum Switch
+{
+    Off
+    On
+}
+```
+
+The values are implicit: the first value is `0`, the next `1`, and so on. A value can contain spaces. An enum field always occupies one byte. The dumper displays the value name; an out-of-range value is displayed as `???`.
+
+## Memory spaces
+
+A memory space is a named group of zones. It solves one specific problem: some devices expose several memories that **start at the same address**, and only the SysEx command tells which memory is being read or written. In that case the address alone is ambiguous, so the zones must be grouped and named.
+
+⚠️ Do not create a memory space just because the device has several zones. Zones with disjoint addresses are perfectly fine in `Default`.
+
+### The implicit Default space
+
+If the device does not have this problem, do not create a memory space at all. Declare your zones at the top level:
+
+```
+@400000-000100 SystemParams Zone
+{
+    SystemParams
+}
+```
+
+All these zones automatically belong to the implicit **`Default`** space. You never declare `Default` yourself: the parser creates it for you. `read-memory` and `dump-memory` then work without `-r`.
+
+### When to declare a named memory space
+
+Declare a named memory space only when the same addresses are reused by different memories:
+
+```
+CurrentPreset
+{
+    @0000-0C08 Preset Edit Buffer
+    {
+        PresetEditBuffer
+    }
+}
+
+Global
+{
+    @0000-0279 Global Settings
+    {
+        GlobalSettings
+    }
+}
+```
+
+Here `CurrentPreset` and `Global` both start at `0x0000`. Without the space name, the parser could not know which memory `0x0000` refers to. The SysEx command selects the space, so `read-memory` and `dump-memory` require `-r <space>`.
+
+- If the map only declares `Default`, `read-memory` and `dump-memory` work without `-r`.
+- As soon as the map declares named spaces, `-r <space>` is mandatory: the address alone cannot tell which space is targeted.
+- Zones declared outside a named space still go to `Default`, even after a named space.
+- Only zones can be declared inside a memory space. Structs and enums are global and are declared outside the spaces.
+
+The AKAI MPK-261 is the reference case: `CurrentPreset`, `Global` and `UserPresets` all start at `0x0000`; the SysEx command selects the space.
+
+## Formats: BYTES and NIBBLES
+
+A zone defaults to `BYTES`. A struct inherits the format of its parent unless it declares one.
+
+`NIBBLES` means the device stores one logical byte as two nibbles, so **two raw bytes contain one 8-bit value**:
+
+```
+@0000-0020 NIBBLES Example Zone
+{
+    byte Level[14]
+}
+```
+
+In this example:
+
+- The declared size `0x20` is expressed in nibble bytes, so it is `0x10` logical bytes.
+- `MemoryMap#getSize()` returns `0x10`, the logical size.
+- `MemoryMap#getEffectiveSize()` returns `0x20`, the raw size.
+- `byte Level[14]` consumes 14 logical bytes, i.e. 28 raw bytes.
+
+A child can override the format. The SE-02 `Preset` is a good example: the zone is `BYTES`, but `PatchParameters` is `NIBBLES`, while `PatchName` and `Reserved16` stay `BYTES`:
+
+```
+struct 00010000 Preset
+{
+    PatchParameters Parameters  # NIBBLES, declared on the struct
+    PatchName Name              # BYTES, inherited from the parent
+    Reserved16 Reserved         # BYTES, inherited from the parent
+}
+
+struct NIBBLES PatchParameters
+{
+    byte COM_BENDRANGE
+    byte COM_OCT
+}
+
+struct PatchName
+{
+    String Name[16]
+}
+
+struct Reserved16
+{
+    byte Reserved[16]
+}
+```
+
+⚠️ Some fine-tuning parameters are stored as plain bytes in the middle of a NIBBLES bulk dump. This is not handled automatically: isolate them in a `BYTES` child struct.
+
+## MONOLITH
+
+Some devices only answer a request for the full zone, for example the Roland bulk dumps. Mark the zone `MONOLITH`:
+
+```
+@480000-001D10 NIBBLES MONOLITH Bulk Dump
 {
     BulkSystemParams
     BulkCommonPatchParams
@@ -2000,128 +2240,125 @@ If a memory zone use NIBBLES, you just have to do this:
 }
 ```
 
-The parser will take care of all the conversions. So when you write `byte reserved[14]` the parser automatically understand `byte` is in fact 2 `nibble bytes` in the memory. So the real size will be 2*14 = 28 bytes instead of 14.
-
-⚠️I found **fine tuning** parameters never use NIBBLES even they are in the middle of a Bulk Dump. We don't handle that for now. You will read `0400` instead of `00040000`
-
-## Hexadecimal
-
-All values are in hexadecimal except the dimensions of arrays.
-
-## Enums
-
-Enums can be used to express which values are allowed for a field
+- `dump-memory` sends one request with the exact zone size and waits for every answer frame.
+- `read-memory` rounds a sub-range up to the full zone, then extracts the requested bytes from the parsed answer.
+- A sub-range request sent directly to a monolithic zone is rejected by the device with a **Size Error**.
+- `MONOLITH` is only valid on a zone. The parser rejects it on a struct.
+- The format and `MONOLITH` can be written in any order:
 
 ```
-enum Switch
+@490000 MONOLITH NIBBLES Bulk DrumMap1 Key
 {
-	Off
-	On
-}
-```
-
-Implicitly 0 if `Off` and 1 is `On`
-
-It is typically used to list all the reverb types:
-
-```
-enum ReverbType
-{
-	ROOM_1
-	ROOM_2
-	ROOM_3
-	HALL_1
-	HALL_2
-	GATE
-	DELAY
-	CROSS_DELAY
+    byte Key[128]
 }
 ```
 
 ## Fields
 
-A `MemoryArea` is made of memory fields.
+The general syntax is:
 
-- A memory field can be a **string** with a given size
-- It can be an **array**, multidimentional or not. Optionally, each dimension can have a name.
-- It can be a bunch of **bytes**
-- It can be a **struct** which is also a set of memory fields
-
-The overall format is:
-
-```bash
-<type or size> <field name>                                                     # for regular fields
-<type or size> <field type> [<dimension size> <optional dimension name>,...]    # for arrays
+```
+<type> <field name> [<dimension> ...]
 ```
 
-### Raw types
+- The field name may contain spaces.
+- A field is either a primitive, a `String`, an enum value or a struct reference.
+- A field can be an array with one or more dimensions.
+- Fields and enum values are line-based. A field name may contain spaces, so put each field on its own line; otherwise the parser can merge consecutive names.
+- Addresses are computed automatically from the declaration order and the sizes.
 
-```bash
-byte  My Field Name 1 # Size = 1 byte
-short My Field Name 2 # Size = 2 bytes
-int   My Field Name 3 # Size = 4 bytes
-long  My Field Name 4 # Size = 8 bytes
-0C    My Field Name 5 # Size = 12 bytes
+### Primitive fields
+
 ```
+byte  Master Tune    # 1 byte
+short Tempo          # 2 bytes, most significant byte first
+int   Frequency      # 4 bytes, most significant byte first
+long  Big Value      # 8 bytes, most significant byte first
+0C    Raw Data       # 12 bytes
+```
+
+`byte`, `short`, `int` and `long` are the only primitive keywords. A two-hex-digit type declares a raw field of that many bytes. Be careful: a two-digit type is always hexadecimal, so `10` means 16 bytes, not 10.
 
 ### Arrays
 
-You can define an array like this:
-
 ```
-01 Tune[128 Note]
-```
-
-This is an array of 128 entries of size 1 byte. The dimension is called `Note`.
-
-```
-PatchParams[16 block]
+01 Tune[128 Note]           # 128 entries of 1 byte
+PatchParams[16 block]       # 16 struct entries, no field name
+Tone[5 Part,4 Section]      # 2 dimensions
+byte Tempo[3]               # 3 bytes
 ```
 
-This is an array of 16 types **struct**. 
+- Dimensions are in decimal, not hexadecimal.
+- A dimension name is optional: `[128]` or `[128 Note]`.
+- The total number of entries is the product of the dimensions.
+- A struct array can have a field name (`Preset preset[128 preset]`) or no name (`PatchParams[16 block]`).
+- The total size is the number of entries multiplied by the size of one entry.
 
-- The field don't have a name
-- The dimension of the array is called `block`. 
-- The struct name is called `PatchParams`. 
-- The total size in bytes is  `sizeof(PatchParams) * 16` .
-
-```
-Tone[5 Part, 4 Section]
-```
-
-This is an array with 2 dimensions. 
-
-- The first dimension is called `Part` 
-- The second dimension is called `Section`. 
-- The array type is called `Tone`
-
-###  Strings
+### Strings
 
 ```
-String Information[20]
+String Name[16]
 ```
 
-- This is a string of size 20. 
-- Like arrays, 20 is not in Hexadecimal
+- The `String` type is case-sensitive.
+- The length is in decimal, not hexadecimal.
+- The dumper reads ASCII bytes.
+- In a NIBBLES zone, each character uses two raw bytes.
 
-### Enums
+### Enum fields
 
 ```
 PedalSwitchFunction Pedal Switch 1 Function
 ```
 
-This is a field of type **Enum**. 
+The type is a previously declared `enum`. The field is one byte. The dumper displays the enum value name.
 
-- It uses the enum called `PedalSwitchFunction` and its size is 1 byte.
-- The name of the field is `Pedal Switch 1 Function`
+### Struct fields
+
+```
+PresetEditBuffer Global Settings
+```
+
+or, as an array:
+
+```
+UserPreset Preset[30]
+```
+
+The type is a previously declared `struct`. A struct field has no size of its own: it uses the size of the referenced struct.
+
+## Hexadecimal
+
+All addresses, sizes and numeric field sizes are hexadecimal. The dimensions of arrays and the lengths of strings are decimal:
+
+```
+@480000-001D10 NIBBLES Bulk Dump   # 480000 and 001D10 are hexadecimal
+byte reserved[14]                  # 14 is decimal
+String Information[20]             # 20 is decimal
+```
+
+## Validation
+
+The parser checks the map before using it:
+
+- A zone or a struct must have a name.
+- A size of `0` is rejected.
+- A struct must be used at least once.
+- `MONOLITH` is only allowed on a zone.
+- A memory space cannot be declared twice.
+- A referenced struct or enum must exist.
+- A field type must be a primitive, `String`, a declared enum or a declared struct.
+
+Errors are reported with the file name and line. Syntax errors also include the column.
 
 ## Dump
 
-The class `DeviceMemoryDumper` will reveal the memory content of a device in readable text. 
+The class `DeviceMemoryDumper` will reveal the memory content of a device in readable text.
 
-- It uses the **visitor pattern**, so you can do anything you want with the memory content
-- The method `dumpMemory` use a visitor to save everything to disk
-- The CLI command `dumpMemory` use another visitor to forge SysEx requests to get the value from a real device
+- It uses the **visitor pattern**, so you can do anything you want with the memory content.
+- The method `dumpMemory` uses a visitor to save the decoded values to disk.
+- The method `dumpMemoryMap` writes the computed layout: format, addresses, sizes and fields.
+- The CLI command `dump-memory` uses another visitor to forge SysEx requests and get the values from a real device.
 
 Here an example for a Roland D-70:
 
@@ -2129,38 +2366,68 @@ Here an example for a Roland D-70:
 -------------------------------------
 Roland D-70 Memory dump
 -------------------------------------
-Internal Memory Core 0x000000 (packed: 0x000000) 0x0000A8 (packed: 0x000128) BYTES
+[Default] Internal Memory Core 0x000000 (packed: 0x000000, 3 bytes) 0x0000A8 (packed: 0x000128, 3 bytes) BYTES
 -------------------------------------
-0x000000 (packed: 0x000000)=40              Internal Memory Core/SystemSetup/Master Tune
-0x000001 (packed: 0x000001)=10              Internal Memory Core/SystemSetup/Control Channel
-0x000002 (packed: 0x000002)=10              Internal Memory Core/SystemSetup/Unit Number
-0x000003 (packed: 0x000003)=00 Off          Internal Memory Core/SystemSetup/Rx SysEx
-0x000004 (packed: 0x000004)=00 Hold         Internal Memory Core/SystemSetup/Hold Pedal Function
-0x000005 (packed: 0x000005)=00 MODULATION   Internal Memory Core/SystemSetup/Switch Pedal Function
-0x000006 (packed: 0x000006)=01 On           Internal Memory Core/SystemSetup/Midi Out Link Mode
-0x000007 (packed: 0x000007)=01 On           Internal Memory Core/SystemSetup/Local Mode
-0x000008 (packed: 0x000008)="Ch 1      "    Internal Memory Core/[0]/MidiChannel/Name
-0x000012 (packed: 0x000012)="Ch 2      "    Internal Memory Core/[1]/MidiChannel/Name
-0x00001C (packed: 0x00001C)="Ch 3      "    Internal Memory Core/[2]/MidiChannel/Name
-0x000026 (packed: 0x000026)="Ch 4      "    Internal Memory Core/[3]/MidiChannel/Name
-0x000030 (packed: 0x000030)="Ch 5      "    Internal Memory Core/[4]/MidiChannel/Name
-0x00003A (packed: 0x00003A)="Ch 6      "    Internal Memory Core/[5]/MidiChannel/Name
-0x000044 (packed: 0x000044)="Ch 7      "    Internal Memory Core/[6]/MidiChannel/Name
-0x00004E (packed: 0x00004E)="Ch 8      "    Internal Memory Core/[7]/MidiChannel/Name
-0x000058 (packed: 0x000058)="Ch 9      "    Internal Memory Core/[8]/MidiChannel/Name
-0x000062 (packed: 0x000062)="Ch 10     "    Internal Memory Core/[9]/MidiChannel/Name
-0x00006C (packed: 0x00006C)="Ch 11     "    Internal Memory Core/[10]/MidiChannel/Name
-0x000076 (packed: 0x000076)="Ch 12     "    Internal Memory Core/[11]/MidiChannel/Name
-0x000080 (packed: 0x000100)="Ch 13     "    Internal Memory Core/[12]/MidiChannel/Name
-0x00008A (packed: 0x00010A)="Ch 14     "    Internal Memory Core/[13]/MidiChannel/Name
-0x000094 (packed: 0x000114)="Ch 15     "    Internal Memory Core/[14]/MidiChannel/Name
-0x00009E (packed: 0x00011E)="Ch 16     "    Internal Memory Core/[15]/MidiChannel/Name
+0x000000 (packed: 0x000000, 3 bytes)=40              Internal Memory Core/SystemSetup/Master Tune
+0x000001 (packed: 0x000001, 3 bytes)=10              Internal Memory Core/SystemSetup/Control Channel
+0x000002 (packed: 0x000002, 3 bytes)=10              Internal Memory Core/SystemSetup/Unit Number
+0x000003 (packed: 0x000003, 3 bytes)=00 Off          Internal Memory Core/SystemSetup/Rx SysEx
+0x000004 (packed: 0x000004, 3 bytes)=00 Hold         Internal Memory Core/SystemSetup/Hold Pedal Function
+0x000005 (packed: 0x000005, 3 bytes)=00 MODULATION   Internal Memory Core/SystemSetup/Switch Pedal Function
+0x000006 (packed: 0x000006, 3 bytes)=01 On           Internal Memory Core/SystemSetup/Midi Out Link Mode
+0x000007 (packed: 0x000007, 3 bytes)=01 On           Internal Memory Core/SystemSetup/Local Mode
+0x000008 (packed: 0x000008, 3 bytes)="Ch 1      "    Internal Memory Core/[0]/MidiChannel/Name
+0x000012 (packed: 0x000012, 3 bytes)="Ch 2      "    Internal Memory Core/[1]/MidiChannel/Name
 ...
 ```
 
-The Dump display addresses in **normal** and **packed** format, followed by the **content** and the **path**. As you can see when the field use an **Enum**, the enum value is displayed instead of the byte value (things like `On`, `Off`, `Hold` or `MODULATION`)
+The dump displays:
 
-👉Given this dump, you can easily compare what you read with what the device manual tells you.
+- the memory space and the zone header
+- the addresses in **normal** and **packed** format, with their MIDI width
+- the content, or the enum value name (`On`, `Off`, `Hold`, `MODULATION`...)
+- the full path of the field
+
+`dumpMemoryMap` is useful to check the computed addresses and sizes without a device:
+
+```
+-------------------------------------
+Roland D-70
+-------------------------------------
+Internal Memory Core
+Format        : BYTES
+Start Address : 0x000000 (packed: 0x000000, 3 bytes)
+End   Address : 0x0000A7 (packed: 0x000127, 3 bytes)
+Size          : 0x0000A8 (packed: 0x000128, 3 bytes) in bytes
+Effective Size: 0x0000A8 (packed: 0x000128, 3 bytes) in BYTES
+Computed Size : 0x0000A8 (packed: 0x000128, 3 bytes)
+    SystemSetup 0x000008 (packed: 0x000008, 3 bytes) at 0x000000 (packed: 0x000000, 3 bytes)
+```
+
+The CLI writes these files automatically:
+
+- `parse` writes `target/memorymap.txt` and the file given with `-o`.
+- `dump-memory` writes `target/map.dat` and `target/mem.dat`.
+
+## Reading a real device
+
+The CLI loads the `.mmap` at runtime from `sysex/<Manufacturer>/<Model>/<Model>.mmap`, so editing a map does not require a rebuild. The main commands are:
+
+```bash
+# Read the raw bytes at a packed address (2 to 4 MIDI bytes)
+java -jar midi-workshop/target/midi-workshop-1.0.0-SNAPSHOT.jar read-memory -m "DS-330" -i "MIDISPORT Uno In" -o "MIDISPORT Uno Out" -a "40007F" -s 1
+
+# Dump every zone (or only the listed ones) to a SysEx file
+java -jar midi-workshop/target/midi-workshop-1.0.0-SNAPSHOT.jar dump-memory -m "DS-330" -i "MIDISPORT Uno In" -o "MIDISPORT Uno Out" -f target/DS-330.syx
+
+# Replay the capture through the memory map
+java -DFORCE_DEVICE=DS-330 -jar midi-workshop/target/midi-workshop-1.0.0-SNAPSHOT.jar parse -i target/DS-330.syx -o target/DS-330.dump.txt
+```
+
+- `read-memory -m <model> [-r <space>] -i <in> -o <out> -a <packedAddr> -s <bytes>` reads raw bytes at a packed address.
+- `dump-memory -m <model> [-r <space>] [-z <zone,zone>] -i <in> -o <out> -f <file.syx>` requests every zone (or only the listed ones) and saves the raw SysEx frames.
+- Addresses are the MIDI **packed** form (each byte ≤ `0x7F`), exactly as written in the `.mmap` zones: `-a 40007F` is a 3-byte packed address.
+- A named memory space requires `-r <space>` on `read-memory` and `dump-memory`; the implicit `Default` space does not.
 
 ## SysEx parser
 
@@ -2169,14 +2436,14 @@ As an example, we provide a SysEx parser in the CLI with the command "parse".
 ### FORCE_DEVICE
 
 - Because Roland use the same model ID for many Sound Canvas, you have to use `-DFORCE_DEVICE` to specify the right model.
-- If the device is not a Sound Canvas, you don't need this setting
+- If the device is not a Sound Canvas, you don't need this setting.
 
 ### parse
 
 This command is able to parse a SysEx file and dump the corresponding device memory.
 
 ```
-java -jar target\midi-workshop-0.0.1-SNAPSHOT.jar parse -i "sysex/Roland/D-70/D-70 reset.syx" -o "target/D-70 reset.dump.txt"
+java -jar midi-workshop/target/midi-workshop-1.0.0-SNAPSHOT.jar parse -i "sysex/Roland/D-70/D-70 reset.syx" -o "target/D-70 reset.dump.txt"
 ```
 
 For complex files (Roland dumps), you need a corresponding map for the device otherwise an error will be thrown.
@@ -2190,5 +2457,5 @@ Identity Response for KORG (device id: 0): 11 01 01 00 03 00 01 00
 If it is a Sound Canvas (The **Boss DS-330** is a Sound Canvas) you need to do that:
 
 ```
-java -DFORCE_DEVICE=DS-330 -jar target\midi-workshop-0.0.1-SNAPSHOT.jar parse -i "sysex/Roland/DS-330/Boss-DS-330-All.syx" -o "target/DS-330.dump.txt"
+java -DFORCE_DEVICE=DS-330 -jar midi-workshop/target/midi-workshop-1.0.0-SNAPSHOT.jar parse -i "sysex/Roland/DS-330/Boss-DS-330-All.syx" -o "target/DS-330.dump.txt"
 ```

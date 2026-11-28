@@ -10,12 +10,12 @@ external library.
 ## Wrap it !
 
 I really really recommend to write your own wrapper on top of it to make your application more simple. This is what we
-do in the package `com.hypercube.workshop.midiworkshop.common`.
+do in the package `com.hypercube.workshop.midiworkshop.api`.
 
 - For the Java MIDI API, any device is a `MidiDevice.Info`. It could be nicer.
-- This is why our `MidiDeviceManager` collect MIDI devices and type them properly with our own classes: `MidiOutDevice`
-  and `MidiInDevice`
-- We also wrap the `MidiMessage` by our own `MidiEvent` providing few utility methods.
+- This is why our `MidiPortsManager` collects MIDI devices and type them properly with our own classes: `MidiOutPort`
+  and `MidiInPort`
+- We also wrap the `MidiMessage` by our own `CustomMidiEvent` providing few utility methods.
 
 ## Confusing terminology
 
@@ -30,10 +30,10 @@ reflect the destination (A MIDI synth or a MIDI keyboard).
 - A **receiver** is used to **output** MIDI.
 - A **transmitter** is used to **input** MIDI.
 
-Our wrapper `MidiDeviceManager` will fix this issue, naming things more clearly:
+Our wrapper `MidiPortsManager` will fix this issue, naming things more clearly:
 
 ```java
-public void collectDevices() {
+public void collectHardwareDevices() {
     inputs.clear();
     outputs.clear();
     MidiDevice.Info[] devices = MidiSystem.getMidiDeviceInfo();
@@ -42,10 +42,10 @@ public void collectDevices() {
             MidiDevice device = MidiSystem.getMidiDevice(info);
             if (!(device instanceof Sequencer) && !(device instanceof Synthesizer)) {
                 if (device.getMaxReceivers() > 0 || device.getMaxReceivers()==-1) {
-                    outputs.add(new MidiOutDevice(device));
+                    outputs.add(new HardwareMidiOutPort(device));
                 }
                 if (device.getMaxTransmitters() > 0 || device.getMaxTransmitters()==-1) {
-                    inputs.add(new MidiInDevice(device));
+                    inputs.add(new HardwareMidiInPort(device));
                 }
             }
 
@@ -56,19 +56,19 @@ public void collectDevices() {
 }
 ```
 
-All transmitters become a `MidiInDevice` and all receivers become a `MidiOutDevice`. Those two classes reflect the MIDI
+All transmitters become a `MidiInPort` and all receivers become a `MidiOutPort`. Those two classes reflect the MIDI
 plugs:
 
 ![pasted+image+0](./assets/pasted+image+0.png)
 
-- A `MidiOutDevice` is used to output MIDI.
-- A `MidiInDevice` is used to input MIDI.
+- A `MidiOutPort` is used to output MIDI.
+- A `MidiInPort` is used to input MIDI.
 
 This is much better in this way !
 
 ## Receive MIDI
 
-Our class `MidiInDevice` will take care of receiving MIDI hiding all the messy terminology of the underlying API.
+Our class `MidiInPort` will take care of receiving MIDI hiding all the messy terminology of the underlying API.
 
 Imagine that, to receive a MIDI message, you have to set the receiver of the device transmitter !
 
@@ -95,7 +95,7 @@ Where the `MidiListener` is just a lambda:
 ```java
 @FunctionalInterface
 public interface MidiListener {
-    void onEvent(MidiEvent event);
+    void onEvent(MidiInPort device, CustomMidiEvent event);
 }
 ```
 
@@ -192,12 +192,12 @@ This class demonstrate how to use our API Wrapper to monitor incoming messages i
 This Spring shell command list all MIDI devices in the system
 
 ```bash
->java -jar target\midi-workshop-0.0.1-SNAPSHOT.jar list
-INPUT  Device "loopMIDI Port 1"
-INPUT  Device "loopMIDI Port 2"
-OUTPUT Device "Microsoft MIDI Mapper"
-OUTPUT Device "loopMIDI Port 2"
-OUTPUT Device "loopMIDI Port 1"
+>java -jar target\midi-workshop-1.0.0-SNAPSHOT.jar list
+INPUT  Device 'loopMIDI Port 1'
+INPUT  Device 'loopMIDI Port 2'
+OUTPUT Device 'Microsoft MIDI Mapper'
+OUTPUT Device 'loopMIDI Port 2'
+OUTPUT Device 'loopMIDI Port 1'
 ```
 
 As you can see, loopMIDI devices are bidirectional, it's because they are virtual cables.
@@ -207,9 +207,9 @@ As you can see, loopMIDI devices are bidirectional, it's because they are virtua
 This Srping shell command listen all MIDI messages from a MIDI device.
 
 ```bash
->java -jar target\midi-workshop-0.0.1-SNAPSHOT.jar monitor -i "loopMIDI Port 1"
-MIDI: 0x903c64
-MIDI: 0x803c00
+>java -jar target\midi-workshop-1.0.0-SNAPSHOT.jar monitor -i "loopMIDI Port 1"
+MIDI: 903C64 Note ON:C3 Velocity: 100
+MIDI: 803C00 Note OFF:C3 Velocity: 0
 ```
 
 Hit a piano key and you should see those two MIDI messages.
@@ -226,9 +226,9 @@ I invite you to play with the keyboard to see what you receive.
 This Spring shell command listen all MIDI messages from a MIDI device and send them to another one.
 
 ```
->java -jar target\midi-workshop-0.0.1-SNAPSHOT.jar filter -i "loopMIDI Port 1" -o "loopMIDI Port 2"
-MIDI: 0x903c64
-MIDI: 0x803c00
+>java -jar target\midi-workshop-1.0.0-SNAPSHOT.jar filter -i "loopMIDI Port 1" -o "loopMIDI Port 2"
+MIDI: 903C64
+MIDI: 803C00
 ```
 
 This time we are going to connect Element VST Host to our MIDI cable `loopMIDI Port 2`. It should receive what we send.
@@ -490,14 +490,14 @@ public static final int CHANNEL_PRESSURE = 0xD0;  // 208
 public static final int PITCH_BEND = 0xE0;  // 224
 ```
 
-Our class `MidiOutDevice` gives some example to send various messages:
+Our class `MidiOutPort` gives some example to send various messages:
 
 ```java
 void sendActiveSensing()
 void sendClock()
 void sendAllNoteOff(int channel)
 void sendAllSoundsOff(int channel)
-void sendAllcontrollersOff(int channel) 
+void sendAllControllersOff(int channel)
 ```
 
 # MIDI Learn
