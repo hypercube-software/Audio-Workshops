@@ -471,16 +471,6 @@ For instance in their **Sound Canvas**:
 
 Most of the time they will describe precisely the first memory section, without explaining precisely the layout of the second section. Just know that everything will be **twice larger**. That's all.
 
-## SE-02
-
-The Roland **SE-02** (Boutique line, designed with Studio Electronics) saves and restores everything with Bulk Dump messages whose layout is not documented by Roland.
-
-The device definition (`devices-library/Roland/SE-02.yml`) already declares the queries needed to retrieve the edit buffer and the way presets are selected (`BANK_MSB_LSB_PRG`).
-
-## Boss DS-330
-
-The Boss **DS-330** is a Roland **SC-55** Sound Canvas rebadged by Boss. It exposes the GS multi-mode (model `0x42`, shared with the rest of the Sound Canvas family) and a single mode (model `0x55`).
-
 ## Development Guides
 
 <div class="book">
