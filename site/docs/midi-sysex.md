@@ -475,7 +475,7 @@ For instance in their **Sound Canvas**:
 
 Most of the time they will describe precisely the first memory section, without explaining precisely the layout of the second section. Just know that everything will be **twice larger**. That's all.
 
-## Development Guides
+## Guides
 
 <div class="book">
   <a class="book-cover" href="roland-se02-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="Roland SE-02 Sysex Format Reference">
@@ -528,7 +528,7 @@ F7 : Sysex END
 
 The command set reads and writes the two edit buffers (`QGLOB`/`WGLOB`, `QEDIT`/`WEDIT`) and the user presets (`QPRESET`/`WPRESET`).
 
-## Development Guides
+## Guides
 
 <div class="book">
   <a class="book-cover" href="akai-mpk-261-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="AKAI MPK-261 Sysex and Memory Reference">
@@ -1044,7 +1044,7 @@ This special mode is useful if you plan to do a factory reset.
 
 ## Summit
 
-There is no official documentation for SysEx. Someone found a way to reverse it [here](https://docs.google.com/spreadsheets/d/1l2pmChldan5rKX16_9F1Q6kN67XePRF1hlxebOXR3lk/edit?gid=241618355#gid=241618355).
+There is no official documentation for SysEx. A community spreadsheet attributed to SerErris documents the protocol [here](https://docs.google.com/spreadsheets/d/1l2pmChldan5rKX16_9F1Q6kN67XePRF1hlxebOXR3lk/edit?gid=241618355#gid=241618355). The full reference is also available as a book below.
 
 The COMMAND to request a patch memory is:
 
@@ -1086,6 +1086,19 @@ Example:
 ```
 F0 002029 01 11 0133 42 000000 00 00 F7
 ```
+
+## Guides
+
+<div class="book">
+  <a class="book-cover" href="novation-summit-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="Novation Summit Sysex Format Reference">
+    <img src="assets/novation-summit-sysex-guide-cover.jpg" alt="Novation Summit Sysex Format Reference cover">
+  </a>
+  <div class="book-description">
+    <div class="book-title"><strong>Novation Summit — Sysex Format Reference.</strong></div>
+    <p>The SysEx protocol of the Summit, established from a community spreadsheet attributed to SerErris: the frames and commands, the value encodings, the single and multi patch layouts, the global settings, the CC/NRPN controllers, the wavetables, the MIDI Tuning Standard and the firmware update file format.</p>
+    <a class="book-download" href="novation-summit-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download the PDF</a>
+  </div>
+</div>
 
 # Alesis
 
@@ -1479,7 +1492,7 @@ Things to know:
 - Some information are still available in various PDF manuals but they are too "high level"
 - Many people have tried to reverse it and many of them just gave up because this is too huge
 
-## Development Guides
+## Guides
 
 <div class="book">
   <a class="book-cover" href="kurzweil-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="Inside V.A.S.T Data model">
