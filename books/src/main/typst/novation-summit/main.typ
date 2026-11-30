@@ -1,0 +1,79 @@
+// =============================================================================
+// Entry point of the book "Novation Summit Sysex Format Reference".
+//
+// Same structure as the other books: shared code in ../common, everything which
+// is specific to this book (chapters, pictures) next to this file:
+//
+//   novation-summit/
+//     main.typ                    this file
+//     lib.typ                     helpers of the chapters
+//     part1-overview.typ          the instrument, the missing documentation, the sources
+//     part1-frames.typ            the frame, the commands, the requests, the bank dumps
+//     part1-encodings.typ         the 8-bit and 14-bit encodings, the wave samples
+//     part2-layout.typ            the 510-byte Single patch: name, voice, oscillator common
+//     part2-oscillators.typ       oscillators 1 to 3 and the mixer
+//     part2-filter-envelopes.typ  filter, voice pan and spread, the 3 envelopes
+//     part2-lfos.typ              LFO 1 to 4
+//     part2-effects.typ           distortion, delay, reverb, chorus
+//     part2-arp.typ               clock and arpeggiator
+//     part2-animate.typ           animate holds and envelope times
+//     part2-modulation.typ        the modulation matrices
+//     part2-patch-params.typ      tuning table, dual filter, audio input, FM oscillators
+//     part3-multi.typ             the 1022-byte Multi patch: Part A, Part B, the mode fields
+//     part3-settings.typ          the 512-byte block of global settings
+//     part4-remote.typ            the CC and NRPN parameters
+//     part4-wavetables.typ        the built-in wavetables and the user waves
+//     part4-tuning-firmware.typ   MIDI Tuning Standard and the firmware update container
+//     part4-enumerations.typ      the value tables used by the patch and the controllers
+//     part4-examples.typ          complete frames for the common operations
+//     assets/                     pictures used by the chapters (create it if needed)
+//
+// Compile from the books/src/main/typst directory:
+//   typst compile --root . novation-summit/main.typ novation-summit-sysex-guide.pdf
+// =============================================================================
+#import "../common/settings.typ": *
+
+#show: init.with(
+  title: "Novation Summit",
+  subtitle: "Sysex Format Reference",
+  author: "2026",
+  lang: "en",
+  // Azure artwork for this book. The other books use blue, red, green and purple.
+  cover: azure-book-cover,
+  part-background: azure-part-background,
+  banners: azure-banners,
+  image-index: azure-outline-banner,
+  // Colours of this book. Any key not set here falls back to `default-theme`.
+  theme: (
+    main: rgb("#1a4b7f"),
+    cover-background: rgb("#1a4b7f").lighten(76%),
+    heading-background: rgb("#1a4b7f").lighten(84%),
+  ),
+  copyright: copyright-notice(edition: "First draft, November 2026"),
+  list-of-figure-title: "List of Figures",
+  list-of-table-title: "List of Tables",
+  supplement-chapter: "Chapter",
+  supplement-part: "Part",
+  part-style: 0,
+  outline-depth: 4,
+)
+
+#include "part1-overview.typ"
+#include "part1-frames.typ"
+#include "part1-encodings.typ"
+#include "part2-layout.typ"
+#include "part2-oscillators.typ"
+#include "part2-filter-envelopes.typ"
+#include "part2-lfos.typ"
+#include "part2-effects.typ"
+#include "part2-arp.typ"
+#include "part2-animate.typ"
+#include "part2-modulation.typ"
+#include "part2-patch-params.typ"
+#include "part3-multi.typ"
+#include "part3-settings.typ"
+#include "part4-remote.typ"
+#include "part4-wavetables.typ"
+#include "part4-tuning-firmware.typ"
+#include "part4-enumerations.typ"
+#include "part4-examples.typ"

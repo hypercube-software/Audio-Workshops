@@ -9,6 +9,8 @@
 //     kurzweil/               book "Inside V.A.S.T data model", entry point main.typ
 //     roland-se-02/           book "Roland SE-02 Sysex format", entry point main.typ
 //     akai-mpk261/            book "AKAI MPK-261 Sysex and Memory Reference", entry point main.typ
+//     boss-ds-330/            book "Boss DS-330 Sysex format", entry point main.typ
+//     novation-summit/        book "Novation Summit Sysex Format Reference", entry point main.typ
 //
 // A book entry point reuses this file and only overrides what differs:
 //
@@ -42,7 +44,7 @@
 )
 
 // -----------------------------------------------------------------------------
-// Artwork shared by the books, in four colour variants. Files are produced by
+// Artwork shared by the books, in five colour variants. Files are produced by
 // books/src/main/generator/GenerateSvgBackgrounds.java during the initialize phase of
 // books/pom.xml, and sized to the real print area: A4 for the cover, 21 x 9.4 cm
 // for the banners. `svg.<theme>.seed` in books/pom.xml gives each variant its own
@@ -75,6 +77,12 @@
 #let purple-outline-banner = image("assets/generated/purple/banner-wave.svg")
 #let purple-bands-banner = image("assets/generated/purple/banner-bands.svg")
 
+#let azure-book-cover = image("assets/generated/azure/cover.svg")
+#let azure-part-background = image("assets/generated/azure/part.svg")
+#let azure-chapter-banner = image("assets/generated/azure/banner-hexagon.svg")
+#let azure-outline-banner = image("assets/generated/azure/banner-wave.svg")
+#let azure-bands-banner = image("assets/generated/azure/banner-bands.svg")
+
 // Backward-compatible names used by the Kurzweil book.
 #let book-cover = blue-book-cover
 #let chapter-banner = blue-chapter-banner
@@ -86,6 +94,7 @@
 #let red-banners = (red-chapter-banner, red-outline-banner, red-bands-banner)
 #let green-banners = (green-chapter-banner, green-outline-banner, green-bands-banner)
 #let purple-banners = (purple-chapter-banner, purple-outline-banner, purple-bands-banner)
+#let azure-banners = (azure-chapter-banner, azure-outline-banner, azure-bands-banner)
 
 // -----------------------------------------------------------------------------
 // Default colours, overridable per book with `init.with(theme: (..))`.
