@@ -69,10 +69,9 @@ offset of `NRPN 64:nn` is `0x02 + nn`. For instance, *Patch cue* is `64:00` at `
 
 == The rest of the block
 
-The offsets `0x2D` to `0x1FF` contain tables of values used by the firmware. A tool that edits the global settings reads
-the block, changes the fields it knows, and writes the block back with these tables intact. A tool that builds a block
-from zero writes the factory values of the tables it cannot compute, or sends only the frame it has read from the
-instrument.
+The offsets `0x2D` to `0x1FF` carry no setting: the instrument returns them as zeros. A tool that edits the global
+settings reads the block, changes the fields it knows, and writes the block back unchanged elsewhere. A tool that builds
+a block from zero writes zeros there.
 
 The 512-byte block starts with 2 filler bytes, kept in the record and written as `00 00`.
 

@@ -28,7 +28,7 @@ wavetables and 10 user wavetables. A user wavetable is made of 5 frames of 256 s
     [`1E`], [Eris], [`1F`], [Flame],
     [`20`], [Further], [`21`], [GlassSaw],
     [`22`], [Glassy], [`23`], [Granular],
-    [`24`], [Grime], [`25`], [Drow],
+    [`24`], [Grime], [`25`], [Grow],
     [`26`], [Heavy], [`27`], [Hedge],
     [`28`], [Hungry], [`29`], [Ladders],
     [`2A`], [Lead], [`2B`], [Modeling],
