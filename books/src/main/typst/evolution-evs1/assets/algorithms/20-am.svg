@@ -1,0 +1,21 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 712 466' width='712' height='466'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<g fill='none' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'>
+<path d='M131,240 L131,260 L206,260 L206,281'/>
+<path d='M281,240 L281,260 L206,260 L206,281'/>
+<path d='M431,240 L431,260 L506,260 L506,281'/>
+<path d='M581,240 L581,260 L506,260 L506,281'/>
+<path d='M206,347 L206,381'/>
+<path d='M506,347 L506,381'/>
+<path d='M206,381 L506,381'/>
+<path d='M356,381 L356,409'/>
+</g>
+<g fill='#ffffff' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round'>
+<circle cx='131' cy='202' r='38'/><text x='131' y='198' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC1</text><text x='131' y='216' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">WAVE1</text>
+<circle cx='281' cy='202' r='38'/><text x='281' y='207' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">RING1</text>
+<circle cx='431' cy='202' r='38'/><text x='431' y='198' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC2</text><text x='431' y='216' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">WAVE2</text>
+<circle cx='581' cy='202' r='38'/><text x='581' y='207' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">RING2</text>
+<polygon points='164,281 248,281 206,347'/><text x='206' y='310' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP1</text>
+<polygon points='464,281 548,281 506,347'/><text x='506' y='310' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP2</text>
+</g>
+</svg>

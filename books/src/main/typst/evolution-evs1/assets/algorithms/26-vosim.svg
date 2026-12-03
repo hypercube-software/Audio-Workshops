@@ -1,0 +1,16 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 412 466' width='412' height='466'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<g fill='none' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'>
+<path d='M131,128 L131,146 L206,146 L206,164'/>
+<path d='M281,128 L281,146 L206,146 L206,164'/>
+<path d='M206,240 L206,281'/>
+<path d='M206,347 L206,381'/>
+<path d='M206,381 L206,409'/>
+</g>
+<g fill='#ffffff' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round'>
+<circle cx='131' cy='90' r='38'/><text x='131' y='95' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">WIDTH1</text>
+<circle cx='281' cy='90' r='38'/><text x='281' y='95' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">DECAY1</text>
+<circle cx='206' cy='202' r='38'/><text x='206' y='207' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC1</text>
+<polygon points='164,281 248,281 206,347'/><text x='206' y='310' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP1</text>
+</g>
+</svg>
