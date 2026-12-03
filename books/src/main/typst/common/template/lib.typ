@@ -71,6 +71,17 @@
     }
 
     #context {
+      hide(heading(
+        level: 1,
+        supplement: [hidden-part],
+        outlined: false,
+        bookmarked: true,
+        numbering: none,
+        "PART "+part-counter.display("I") + ". " + title
+      ))
+    }
+
+    #context {
       let main-color = main-color-state.at(here())
       let part-font-size = part-font-size-state.at(here())
       let part-style = part-style-state.at(here())
@@ -128,14 +139,6 @@
         depth: outline-small-depth,
         width: outline-small-width,
         subColor: if part-bg == none { black } else { white.transparentize(20%) },
-      ))
-      hide(heading(
-        level: 1, 
-        supplement: [hidden-part], 
-        outlined: false, 
-        bookmarked: true, 
-        numbering: none, 
-        "PART "+part-counter.display("I") + ". " + title
       ))
     }
   ]
