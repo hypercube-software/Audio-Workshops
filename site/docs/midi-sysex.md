@@ -477,27 +477,13 @@ Most of the time they will describe precisely the first memory section, without 
 
 ## Guides
 
-<div class="book">
-  <a class="book-cover" href="roland-se02-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="Roland SE-02 Sysex Format Reference">
-    <img src="assets/roland-se02-sysex-guide-cover.jpg" alt="Roland SE-02 Sysex Format Reference cover">
-  </a>
-  <div class="book-description">
-    <div class="book-title"><strong>Roland SE-02 — Sysex Format Reference.</strong></div>
-    <p>The SysEx protocol of the SE-02 (Boutique line, designed with Studio Electronics): the <code>RQ1</code>/<code>DT1</code> frames and checksum, the parameter encodings, the system settings, the patch block and the sequencer (parameters, patterns and songs).</p>
-    <a class="book-download" href="roland-se02-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download the PDF</a>
-  </div>
-</div>
+<book-card pdf="roland-se02-sysex-guide.pdf" cover="assets/roland-se02-sysex-guide-cover.jpg" title="Roland SE-02 — Sysex Format Reference.">
+The SysEx protocol of the SE-02 (Boutique line, designed with Studio Electronics): the <code>RQ1</code>/<code>DT1</code> frames and checksum, the parameter encodings, the system settings, the patch block and the sequencer (parameters, patterns and songs).
+</book-card>
 
-<div class="book">
-  <a class="book-cover" href="boss-ds-330-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="Boss DS-330 Sysex Format Reference">
-    <img src="assets/boss-ds-330-sysex-guide-cover.jpg" alt="Boss DS-330 Sysex Format Reference cover">
-  </a>
-  <div class="book-description">
-    <div class="book-title"><strong>Boss DS-330 — Sysex Format Reference.</strong></div>
-    <p>The SysEx protocol of the DS-330 (a rebadged Roland SC-55 Sound Canvas): the RQ1/DT1 frames and checksum, the two encodings, the system settings, the patch common, the 16 parts and their sends, the drum maps and the bulk dump, and the single mode.</p>
-    <a class="book-download" href="boss-ds-330-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download the PDF</a>
-  </div>
-</div>
+<book-card pdf="boss-ds-330-sysex-guide.pdf" cover="assets/boss-ds-330-sysex-guide-cover.jpg" title="Boss DS-330 — Sysex Format Reference.">
+The SysEx protocol of the DS-330 (a rebadged Roland SC-55 Sound Canvas): the RQ1/DT1 frames and checksum, the two encodings, the system settings, the patch common, the 16 parts and their sends, the drum maps and the bulk dump, and the single mode.
+</book-card>
 
 # AKAI
 
@@ -530,16 +516,9 @@ The command set reads and writes the two edit buffers (`QGLOB`/`WGLOB`, `QEDIT`/
 
 ## Guides
 
-<div class="book">
-  <a class="book-cover" href="akai-mpk-261-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="AKAI MPK-261 Sysex and Memory Reference">
-    <img src="assets/akai-mpk-261-sysex-guide-cover.jpg" alt="AKAI MPK-261 Sysex and Memory Reference cover">
-  </a>
-  <div class="book-description">
-    <div class="book-title"><strong>AKAI MPK-261 — Sysex and Memory Reference.</strong></div>
-    <p>The MPK-261 protocol (MIDI ports, commands of the two memories), the memory layout, the global settings, the preset format (controls and arpeggiator pattern) and worked examples.</p>
-    <a class="book-download" href="akai-mpk-261-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download the PDF</a>
-  </div>
-</div>
+<book-card pdf="akai-mpk-261-sysex-guide.pdf" cover="assets/akai-mpk-261-sysex-guide-cover.jpg" title="AKAI MPK-261 - Sysex and Memory Reference.">
+The MPK-261 protocol (MIDI ports, commands of the two memories), the memory layout, the global settings, the preset format (controls and arpeggiator pattern) and worked examples.
+</book-card>
 
 # Behringer
 
@@ -1089,16 +1068,9 @@ F0 002029 01 11 0133 42 000000 00 00 F7
 
 ## Guides
 
-<div class="book">
-  <a class="book-cover" href="novation-summit-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="Novation Summit Sysex Format Reference">
-    <img src="assets/novation-summit-sysex-guide-cover.jpg" alt="Novation Summit Sysex Format Reference cover">
-  </a>
-  <div class="book-description">
-    <div class="book-title"><strong>Novation Summit — Sysex Format Reference.</strong></div>
-    <p>The SysEx protocol of the Summit, established from a community spreadsheet attributed to SerErris: the frames and commands, the value encodings, the single and multi patch layouts, the global settings, the CC/NRPN controllers, the wavetables, the MIDI Tuning Standard and the firmware update file format.</p>
-    <a class="book-download" href="novation-summit-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download the PDF</a>
-  </div>
-</div>
+<book-card pdf="novation-summit-sysex-guide.pdf" cover="assets/novation-summit-sysex-guide-cover.jpg" title="Novation Summit - Sysex Format Reference.">
+The SysEx protocol of the Summit, established from a community spreadsheet attributed to SerErris: the frames and commands, the value encodings, the single and multi patch layouts, the global settings, the CC/NRPN controllers, the wavetables, the MIDI Tuning Standard and the firmware update file format.
+</book-card>
 
 # Alesis
 
@@ -1250,6 +1222,12 @@ offsets:
 F000200801 00 14 01 07 06 F7 => set Attack Level to $76
 F000200801 00 14 00 0D 09 F7 => set Attack Rate to $D9
 ```
+
+## Guides
+
+<book-card pdf="evolution-evs1-sysex-guide.pdf" cover="assets/evolution-evs1-sysex-guide-cover.jpg" title="Evolution EVS-1 - Sysex Format Reference.">
+The SysEx protocol of the EVS-1: the frames and the 5 command types, the nibble encoding and the checksum, the parameter-change write path, the 8 bulk modes, the 138-byte sound layout with its 4 envelopes, 2 LFOs and nodes, the 82-byte group, the utility block, the program change table and the front panel LEDs.
+</book-card>
 
 # M-Audio
 
@@ -1494,16 +1472,9 @@ Things to know:
 
 ## Guides
 
-<div class="book">
-  <a class="book-cover" href="kurzweil-sysex-guide.pdf" target="_blank" rel="noopener noreferrer" title="Inside V.A.S.T Data model">
-    <img src="assets/kurzweil-sysex-guide-cover.jpg" alt="Inside V.A.S.T Data model cover">
-  </a>
-  <div class="book-description">
-    <div class="book-title"><strong>Inside V.A.S.T Data model — MIDI Development Guide.</strong></div>
-    <p>The Kurzweil K2600 format (PRAM format, MIDI format, objects), the Java API (data model, deserializers, converter) and the archaeology of the format.</p>
-    <a class="book-download" href="kurzweil-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download the PDF</a>
-  </div>
-</div>
+<book-card pdf="kurzweil-sysex-guide.pdf" cover="assets/kurzweil-sysex-guide-cover.jpg" title="Inside V.A.S.T Data model - MIDI Development Guide.">
+The Kurzweil K2600 format (PRAM format, MIDI format, objects), the Java API (data model, deserializers, converter) and the archaeology of the format.
+</book-card>
 
 # Devices Library
 
