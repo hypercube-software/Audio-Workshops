@@ -1,0 +1,26 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 449 578' width='449' height='578'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<g fill='none' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'>
+<path d='M131,128 L131,164'/>
+<path d='M131,240 L131,283'/>
+<path d='M131,345 L131,393'/>
+<path d='M281,128 L281,164'/>
+<path d='M281,240 L281,283'/>
+<path d='M281,345 L281,393'/>
+<path d='M131,459 L131,493'/>
+<path d='M281,459 L281,493'/>
+<path d='M131,493 L281,493'/>
+<path d='M206,493 L206,521'/>
+</g>
+<g fill='#ffffff' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round'>
+<circle cx='131' cy='90' r='38'/><text x='131' y='95' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">WIDTH1</text>
+<circle cx='131' cy='202' r='38'/><text x='131' y='207' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC1</text>
+<rect x='89' y='283' width='84' height='62' rx='8'/><path d='M114,329 L126,316 L148,297' fill='none' stroke-width='2.5'/>
+<polygon points='89,393 173,393 131,459'/><text x='131' y='422' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP1</text>
+<circle cx='281' cy='90' r='38'/><text x='281' y='95' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">WIDTH2</text>
+<circle cx='281' cy='202' r='38'/><text x='281' y='207' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC2</text>
+<rect x='239' y='283' width='84' height='62' rx='8'/><path d='M264,329 L276,316 L298,297' fill='none' stroke-width='2.5'/>
+<polygon points='239,393 323,393 281,459'/><text x='281' y='422' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP2</text>
+</g>
+<text x='337' y='318' text-anchor='start' font-size='11' fill='#555' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">SELECT WAVEFORM 2</text>
+</svg>

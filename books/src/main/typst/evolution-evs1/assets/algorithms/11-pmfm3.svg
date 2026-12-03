@@ -1,0 +1,25 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 412 578' width='412' height='578'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<g fill='none' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'>
+<path d='M131,128 L131,169'/>
+<path d='M131,235 L131,276'/>
+<path d='M131,352 L131,393'/>
+<path d='M281,128 L281,169'/>
+<path d='M281,235 L281,276'/>
+<path d='M281,352 L281,393'/>
+<path d='M131,459 L131,493'/>
+<path d='M281,459 L281,493'/>
+<path d='M131,493 L281,493'/>
+<path d='M206,493 L206,521'/>
+</g>
+<g fill='#ffffff' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round'>
+<circle cx='131' cy='90' r='38'/><text x='131' y='95' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC2</text>
+<polygon points='89,169 173,169 131,235'/><text x='131' y='198' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP2</text>
+<circle cx='131' cy='314' r='38'/><text x='131' y='319' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC1</text>
+<polygon points='89,393 173,393 131,459'/><text x='131' y='422' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP1</text>
+<circle cx='281' cy='90' r='38'/><text x='281' y='95' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC4</text>
+<polygon points='239,169 323,169 281,235'/><text x='281' y='198' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP4</text>
+<circle cx='281' cy='314' r='38'/><text x='281' y='319' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC3</text>
+<polygon points='239,393 323,393 281,459'/><text x='281' y='422' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP3</text>
+</g>
+</svg>

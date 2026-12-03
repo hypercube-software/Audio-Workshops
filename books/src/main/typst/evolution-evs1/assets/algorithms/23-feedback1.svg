@@ -1,0 +1,23 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 412 466' width='412' height='466'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<g fill='none' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'>
+<path d='M131,123 L131,164'/>
+<path d='M131,240 L131,281'/>
+<path d='M131,240 L131,256 L20,256 L20,31 L131,31 L131,57'/>
+<path d='M281,123 L281,164'/>
+<path d='M281,240 L281,281'/>
+<path d='M281,240 L281,256 L392,256 L392,31 L281,31 L281,57'/>
+<path d='M131,347 L131,381'/>
+<path d='M281,347 L281,381'/>
+<path d='M131,381 L281,381'/>
+<path d='M206,381 L206,409'/>
+</g>
+<g fill='#ffffff' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round'>
+<polygon points='89,57 173,57 131,123'/><text x='131' y='86' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">FB1</text>
+<circle cx='131' cy='202' r='38'/><text x='131' y='207' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC1</text>
+<polygon points='89,281 173,281 131,347'/><text x='131' y='310' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP1</text>
+<polygon points='239,57 323,57 281,123'/><text x='281' y='86' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">FB2</text>
+<circle cx='281' cy='202' r='38'/><text x='281' y='207' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC2</text>
+<polygon points='239,281 323,281 281,347'/><text x='281' y='310' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP2</text>
+</g>
+</svg>

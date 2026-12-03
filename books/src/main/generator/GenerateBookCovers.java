@@ -13,6 +13,8 @@
 //   -Dcover.ds-330.jpg=<file>     output JPEG
 //   -Dcover.summit.pdf=<file>     input PDF of the Summit book
 //   -Dcover.summit.jpg=<file>     output JPEG
+//   -Dcover.evs-1.pdf=<file>      input PDF of the EVS-1 book
+//   -Dcover.evs-1.jpg=<file>      output JPEG
 //   -Dcover.dpi=<float>           render resolution (default 150)
 //   -Dcover.quality=<float>       JPEG quality 0..1 (default 0.85)
 //   -Dcover.max-width=<int>       cap the rendered width in pixels (default 800)
@@ -59,6 +61,7 @@ public class GenerateBookCovers {
         new Book("cover.akai.pdf", "cover.akai.jpg"),
         new Book("cover.ds-330.pdf", "cover.ds-330.jpg"),
         new Book("cover.summit.pdf", "cover.summit.jpg"),
+        new Book("cover.evs-1.pdf", "cover.evs-1.jpg"),
     };
 
     public static void main(String[] args) throws Exception {

@@ -1,0 +1,20 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 412 578' width='412' height='578'>
+<rect width='100%' height='100%' fill='#ffffff'/>
+<g fill='none' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'>
+<path d='M131,240 L131,276'/>
+<path d='M281,128 L281,169'/>
+<path d='M281,235 L281,276'/>
+<path d='M131,352 L131,372 L206,372 L206,393'/>
+<path d='M281,352 L281,372 L206,372 L206,393'/>
+<path d='M206,459 L206,493'/>
+<path d='M206,493 L206,521'/>
+</g>
+<g fill='#ffffff' stroke='#1a1a1a' stroke-width='2.2' stroke-linejoin='round'>
+<circle cx='131' cy='202' r='38'/><text x='131' y='207' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">WIDTH1</text>
+<circle cx='131' cy='314' r='38'/><text x='131' y='310' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC1</text><text x='131' y='328' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">WAVE1</text>
+<circle cx='281' cy='90' r='38'/><text x='281' y='95' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">OSC2</text>
+<polygon points='239,169 323,169 281,235'/><text x='281' y='198' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP2</text>
+<circle cx='281' cy='314' r='38'/><text x='281' y='319' text-anchor='middle' font-size='15' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">RING1</text>
+<polygon points='164,393 248,393 206,459'/><text x='206' y='422' text-anchor='middle' font-size='14' fill='#1a1a1a' stroke='none' font-family="Segoe UI, Helvetica, Arial, sans-serif">AMP1</text>
+</g>
+</svg>
