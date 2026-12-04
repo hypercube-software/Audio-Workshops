@@ -1,7 +1,7 @@
 #import "../common/settings.typ": *
 #import "lib.typ": *
 
-#chapter("Protocol", l: "chap-protocol")
+#chapter("MIDI Protocol", l: "chap-protocol")
 
 == MIDI ports
 

@@ -1262,6 +1262,18 @@ F000200801 00 14 00 0D 09 F7 => set Attack Rate to $D9
 The SysEx protocol of the EVS-1: the frames and the 5 command types, the nibble encoding and the checksum, the parameter-change write path, the 8 bulk modes, the 138-byte sound layout with its 4 envelopes, 2 LFOs and nodes, the 82-byte group, the utility block, the program change table and the front panel LEDs.
 </book-card>
 
+# E-mu
+
+## Morpheus and UltraProteus
+
+The 2 modules share one SysEx dialect: the same message, the same device ID, the same 278-word preset and the same
+checksum. They differ on the sample ROM and on the filter count, so a Morpheus preset reaches an UltraProteus with
+2 waveform indices to replace.
+
+<book-card pdf="emu-morpheus-ultraproteus-sysex-guide.pdf" cover="assets/emu-morpheus-ultraproteus-sysex-guide-cover.jpg" title="E-mu Morpheus &amp; UltraProteus — SysEx Format Reference.">
+The 14-bit word encoding and the checksum, the 278-word preset with its 2 layers, 23 patchcords, 2 LFOs and 2 function generators, the 242 Morpheus waveforms and 470 UltraProteus waveforms, the 197 and 288 Z-plane filters, the hyperpresets, the midimaps and the global settings, and the complete 242-pair waveform correspondence used to convert a Morpheus bank for the UltraProteus.
+</book-card>
+
 # M-Audio
 
 ## Venom
