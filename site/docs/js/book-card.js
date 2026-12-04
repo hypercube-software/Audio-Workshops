@@ -1,4 +1,4 @@
-// <book-card> draws the card used by every "Guides" section of the site: the
+// <book-card> draws the card used by every "Guide" or "Guides" section of the site: the
 // cover of a book, its title, a short description and the download button.
 //
 // The element keeps the same light DOM as the HTML it replaces (.book,
