@@ -86,7 +86,7 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
     private MDB deserializeMDB(BitStreamReader in) {
         MDB mdb = new MDB();
         mdb.setTag(in.readByte() & 0xFF);
-        mdb.setRmode_rpchg_rANO_displayLink_seqTempoLock_packed(in.readByte() & 0xFF);
+        mdb.setReceiveFlags(in.readByte() & 0xFF);
         mdb.setScsiID(in.readByte() & 0xFF);
         mdb.setBchan(in.readByte() & 0xFF);
         mdb.setRvmap(in.readShort() & 0xFFFF);
@@ -104,12 +104,12 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
         mdb.setOldSetup(in.readShort() & 0xFFFF);
         mdb.setCurBank(in.readShort() & 0xFFFF);
         mdb.setCurEntry(in.readByte() & 0xFF);
-        mdb.setFxflags_outA_outB_fxSwitch_secsamp_rackMix_V_packed(in.readByte() & 0xFF);
+        mdb.setFxFlags(in.readByte() & 0xFF);
         mdb.setCurEffect(in.readByte() & 0xFF);
         mdb.setLocalKbdChan(in.readByte() & 0xFF);
         mdb.setFxMix(in.readByte() & 0xFF);
         mdb.setEchan(in.readByte() & 0xFF);
-        mdb.setMacroState_rfu3_packed(in.readByte() & 0xFF);
+        mdb.setMacroFlags(in.readByte() & 0xFF);
         mdb.setCurSong(in.readByte() & 0xFF);
         mdb.setTvmap(in.readShort() & 0xFFFF);
         mdb.setTpmap(in.readShort() & 0xFFFF);
@@ -122,16 +122,16 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
         mdb.setXvmap(in.readShort() & 0xFFFF);
         mdb.setXpmap(in.readShort() & 0xFFFF);
         mdb.setDchan(in.readByte() & 0xFF);
-        mdb.setSeqRecDub_seqRecMode_seqLoop_seqSync_packed(in.readByte() & 0xFF);
+        mdb.setSeqRecordFlags(in.readByte() & 0xFF);
         int[] markList = new int[10];
         for (int i = 0; i < 10; i++) {
             markList[i] = in.readByte() & 0xFF;
         }
         mdb.setMarkList(markList);
-        mdb.setSeqCountOff_seqClickMode_seqClickChan_packed(in.readByte() & 0xFF);
-        mdb.setSeqClock_seqClickKey_packed(in.readByte() & 0xFF);
-        mdb.setSeqKeyWait_seqClickVel_packed(in.readByte() & 0xFF);
-        mdb.setBootDisk_defaultDisk_packed(in.readByte() & 0xFF);
+        mdb.setSeqClickFlags(in.readByte() & 0xFF);
+        mdb.setSeqClockFlags(in.readByte() & 0xFF);
+        mdb.setSeqKeyFlags(in.readByte() & 0xFF);
+        mdb.setDiskFlags(in.readByte() & 0xFF);
         mdb.setSeqClickProg(in.readShort() & 0xFFFF);
         mdb.setSeqQuantGrid(in.readShort() & 0xFFFF);
         mdb.setSeqQuantAmt(in.readByte() & 0xFF);
@@ -144,7 +144,7 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
 
     private void serializeMDB(BitStreamWriter out, MDB mdb) {
         out.writeByte((byte) mdb.getTag());
-        out.writeByte((byte) mdb.getRmode_rpchg_rANO_displayLink_seqTempoLock_packed());
+        out.writeByte((byte) mdb.getReceiveFlags());
         out.writeByte((byte) mdb.getScsiID());
         out.writeByte((byte) mdb.getBchan());
         out.writeShort((short) mdb.getRvmap());
@@ -162,12 +162,12 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
         out.writeShort((short) mdb.getOldSetup());
         out.writeShort((short) mdb.getCurBank());
         out.writeByte((byte) mdb.getCurEntry());
-        out.writeByte((byte) mdb.getFxflags_outA_outB_fxSwitch_secsamp_rackMix_V_packed());
+        out.writeByte((byte) mdb.getFxFlags());
         out.writeByte((byte) mdb.getCurEffect());
         out.writeByte((byte) mdb.getLocalKbdChan());
         out.writeByte((byte) mdb.getFxMix());
         out.writeByte((byte) mdb.getEchan());
-        out.writeByte((byte) mdb.getMacroState_rfu3_packed());
+        out.writeByte((byte) mdb.getMacroFlags());
         out.writeByte((byte) mdb.getCurSong());
         out.writeShort((short) mdb.getTvmap());
         out.writeShort((short) mdb.getTpmap());
@@ -180,14 +180,14 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
         out.writeShort((short) mdb.getXvmap());
         out.writeShort((short) mdb.getXpmap());
         out.writeByte((byte) mdb.getDchan());
-        out.writeByte((byte) mdb.getSeqRecDub_seqRecMode_seqLoop_seqSync_packed());
+        out.writeByte((byte) mdb.getSeqRecordFlags());
         for (int mark : mdb.getMarkList()) {
             out.writeByte((byte) mark);
         }
-        out.writeByte((byte) mdb.getSeqCountOff_seqClickMode_seqClickChan_packed());
-        out.writeByte((byte) mdb.getSeqClock_seqClickKey_packed());
-        out.writeByte((byte) mdb.getSeqKeyWait_seqClickVel_packed());
-        out.writeByte((byte) mdb.getBootDisk_defaultDisk_packed());
+        out.writeByte((byte) mdb.getSeqClickFlags());
+        out.writeByte((byte) mdb.getSeqClockFlags());
+        out.writeByte((byte) mdb.getSeqKeyFlags());
+        out.writeByte((byte) mdb.getDiskFlags());
         out.writeShort((short) mdb.getSeqClickProg());
         out.writeShort((short) mdb.getSeqQuantGrid());
         out.writeByte((byte) mdb.getSeqQuantAmt());

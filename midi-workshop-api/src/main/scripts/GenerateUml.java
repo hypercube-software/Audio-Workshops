@@ -177,7 +177,7 @@ public class GenerateUml {
             try (FileWriter writer = new FileWriter(outputFile)) {
                 writer.write(plantUmlContent.toString());
                 System.out.println("Generated UML diagram source: " + outputFile.getAbsolutePath());
-                System.out.println("Please run PlantUML on this file to generate the SVG.");
+                System.out.println("The render-uml-diagram execution renders the SVG with PlantUML.");
             } catch (IOException e) {
                 System.err.println("Error writing UML diagram: " + e.getMessage());
                 e.printStackTrace();
