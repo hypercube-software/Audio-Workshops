@@ -13,6 +13,7 @@
 //     novation-summit/        book "Novation Summit Sysex Format Reference", entry point main.typ
 //     evolution-evs1/         book "Evolution EVS-1 Sysex Format Reference", entry point main.typ
 //     emu-morpheus/           book "E-mu Morpheus & UltraProteus Sysex Format Reference", entry point main.typ
+//     ensoniq-vfx/            book "Ensoniq VFX Sysex Format Reference", entry point main.typ
 //
 // A book entry point reuses this file and only overrides what differs:
 //
@@ -46,7 +47,7 @@
 )
 
 // -----------------------------------------------------------------------------
-// Artwork shared by the books, in seven colour variants. Files are produced by
+// Artwork shared by the books, in eight colour variants. Files are produced by
 // books/src/main/generator/GenerateSvgBackgrounds.java during the initialize phase of
 // books/pom.xml, and sized to the real print area: A4 for the cover, 21 x 9.4 cm
 // for the banners. `svg.<theme>.seed` in books/pom.xml gives each variant its own
@@ -97,6 +98,12 @@
 #let indigo-outline-banner = image("assets/generated/indigo/banner-wave.svg")
 #let indigo-bands-banner = image("assets/generated/indigo/banner-bands.svg")
 
+#let teal-book-cover = image("assets/generated/teal/cover.svg")
+#let teal-part-background = image("assets/generated/teal/part.svg")
+#let teal-chapter-banner = image("assets/generated/teal/banner-hexagon.svg")
+#let teal-outline-banner = image("assets/generated/teal/banner-wave.svg")
+#let teal-bands-banner = image("assets/generated/teal/banner-bands.svg")
+
 // Backward-compatible names used by the Kurzweil book.
 #let book-cover = blue-book-cover
 #let chapter-banner = blue-chapter-banner
@@ -111,6 +118,7 @@
 #let azure-banners = (azure-chapter-banner, azure-outline-banner, azure-bands-banner)
 #let amber-banners = (amber-chapter-banner, amber-outline-banner, amber-bands-banner)
 #let indigo-banners = (indigo-chapter-banner, indigo-outline-banner, indigo-bands-banner)
+#let teal-banners = (teal-chapter-banner, teal-outline-banner, teal-bands-banner)
 
 // -----------------------------------------------------------------------------
 // Default colours, overridable per book with `init.with(theme: (..))`.

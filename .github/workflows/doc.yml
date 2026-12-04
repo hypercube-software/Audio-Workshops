@@ -61,6 +61,7 @@ jobs:
           cp books/target/novation-summit-sysex-guide.pdf site/docs/novation-summit-sysex-guide.pdf
           cp books/target/evolution-evs1-sysex-guide.pdf site/docs/evolution-evs1-sysex-guide.pdf
           cp books/target/emu-morpheus-ultraproteus-sysex-guide.pdf site/docs/emu-morpheus-ultraproteus-sysex-guide.pdf
+          cp books/target/ensoniq-vfx-sysex-guide.pdf site/docs/ensoniq-vfx-sysex-guide.pdf
 
       # 5. Setup Node.js for the Docsify site build
       - name: Use Node.js 20.x
