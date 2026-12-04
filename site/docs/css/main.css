@@ -81,3 +81,27 @@ th {
     height: 1em;
     flex: 0 0 auto;
 }
+
+/* Cover thumbnails of the SysEx Guides table. All covers share the same
+   800x1131 portrait ratio, so one fixed width keeps every row aligned. The
+   cover is a link, like the cover of a book-card. */
+.markdown-section table a.guide-cover-link {
+    display: block;
+    width: 96px;
+    margin: 0 auto;
+}
+
+.markdown-section table img.guide-cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+}
+
+/* The long "Description" text would otherwise squeeze the device names and
+   the titles: give these two columns a sensible width in that one table
+   (docsify wraps tables in a div.table-wrapper). */
+#sysex-guides ~ div.table-wrapper th:nth-child(3),
+#sysex-guides ~ div.table-wrapper th:nth-child(4) {
+    width: 9em;
+}

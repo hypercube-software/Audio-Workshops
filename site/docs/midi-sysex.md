@@ -406,6 +406,25 @@ PDF manuals are great because they often contain SysEx specifications, BUT here'
 - It is better to elaborate a skill which extracts raw text with **pdftotext** and then selects only the relevant pages for OCR
 - Also note that LLM OCR is far beyond what standard OCR tools like [tesseract](https://github.com/tesseract-ocr/tesseract) can do. Use it wisely without consuming too many tokens.
 
+# SysEx Guides
+
+Every guide below is a **free and open source** PDF book dedicated to the SysEx protocol of one device or one family of devices. Each book is also presented in the chapter of its manufacturer; this table simply collects all of them in one place.
+
+👉 These books would not have been possible without the help of **DeepSeek Flash**: producing the first 8 books required more than **9 billion tokens** of reverse engineering analysis, for a total cost of about **60 USD**. Everything is free: it is my donation to the community of synth enthusiasts.
+
+| Cover                                                                                                                                                                                                                                  | Manufacturer                  | Device                                                    | Title                                                     | Description                                                                                                                                                                                                                                                                                    | Download                                              |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | ----------------------------- | --------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| <a class="guide-cover-link" href="akai-mpk-261-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/akai-mpk-261-sysex-guide-cover.jpg" alt="AKAI MPK-261 cover"></a>                        | [AKAI](#akai)                 | **AKAI MPK-261**                                          | SysEx and Memory Reference                                | A 61-key MIDI controller of the AKAI MPK2 series, with 141 programmable controls and 30 presets. AKAI never published the memory format of the unit, so this book documents it from the device itself.                                                                                                                         | [PDF](akai-mpk-261-sysex-guide.pdf)                   |
+| <a class="guide-cover-link" href="emu-morpheus-ultraproteus-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/emu-morpheus-ultraproteus-sysex-guide-cover.jpg" alt="E-mu Morpheus &amp; UltraProteus cover"></a> | [E-mu](#e-mu)                 | **E-mu Morpheus & UltraProteus**                          | SysEx Format Reference                                    | Two rack modules of the 1990s built around the E-mu Z-plane synthesis: the Morpheus (1993) and the UltraProteus (1994). They share one SysEx dialect, documented here once, with the points where the 2 machines differ.                    | [PDF](emu-morpheus-ultraproteus-sysex-guide.pdf)      |
+| <a class="guide-cover-link" href="ensoniq-vfx-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/ensoniq-vfx-sysex-guide-cover.jpg" alt="Ensoniq VFX cover"></a>                          | [Ensoniq](#ensoniq)           | **Ensoniq VFX**                                           | SysEx Format Reference                                    | A 61-key digital synthesizer released in 1989, with 21 voices, 109 waves, 22 effect types and a 12-track multitimbral setup. This book documents its SysEx protocol and its memory layout.                                              | [PDF](ensoniq-vfx-sysex-guide.pdf)                    |
+| <a class="guide-cover-link" href="evolution-evs1-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/evolution-evs1-sysex-guide-cover.jpg" alt="Evolution EVS-1 cover"></a>                | [Evolution](#evolution)       | **Evolution EVS-1**                                       | SysEx Format Reference                                    | A 16-voice, 8-part multitimbral expander of the early 1990s, with 98 sounds, 20 groups and 1 block of global settings. This book documents its SysEx protocol and the layout of every field.                                                                     | [PDF](evolution-evs1-sysex-guide.pdf)                 |
+| <a class="guide-cover-link" href="kurzweil-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/kurzweil-sysex-guide-cover.jpg" alt="Inside V.A.S.T Data model cover"></a>                  | [Kurzweil](#kurzweil)         | **Kurzweil K2600**                                        | Inside V.A.S.T Data model                                 | The K2600 is a Kurzweil V.A.S.T synthesizer. Its patches use a compact PRAM format on disk and a full MIDI format on the wire; this book documents both, with the Java API built around them.                                                                                                                                                       | [PDF](kurzweil-sysex-guide.pdf)                       |
+| <a class="guide-cover-link" href="novation-summit-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/novation-summit-sysex-guide-cover.jpg" alt="Novation Summit cover"></a>            | [Novation](#novation)         | **Novation Summit**                                       | SysEx Format Reference                                    | A bi-timbral synthesizer from Novation. Novation publishes no SysEx specification for it, so this book restates the community spreadsheet attributed to SerErris and adds the frame layouts and the encodings.                                                                                      | [PDF](novation-summit-sysex-guide.pdf)                |
+| <a class="guide-cover-link" href="boss-ds-330-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/boss-ds-330-sysex-guide-cover.jpg" alt="Boss DS-330 cover"></a>                          | [Roland](#roland)             | **Boss DS-330 (Sound Canvas)**                            | SysEx Format Reference                                    | A 16-part multitimbral sound module of the early 1990s, and a Roland Sound Canvas rebadged by Boss. This book documents its SysEx protocol: the system settings, the patch parameters and the drum maps.                                                                                                                 | [PDF](boss-ds-330-sysex-guide.pdf)                    |
+| <a class="guide-cover-link" href="roland-se02-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/roland-se02-sysex-guide-cover.jpg" alt="Roland SE-02 cover"></a>                        | [Roland](#roland)             | **Roland SE-02**                                          | SysEx Format Reference                                    | A monophonic analog synthesizer of the Roland Boutique line, designed with Studio Electronics. This book documents its SysEx protocol: the system settings, the patches and the sequencer patterns and songs.                                                                                                                                            | [PDF](roland-se02-sysex-guide.pdf)                    |
+
+All the books are **open source**: their Typst sources live in this repository (`books/`), so you can read them, rebuild them and adapt them, and they stay in sync with the code and the memory maps. The repository, books included, is licensed under [CC BY-NC-SA 4.0](https://github.com/hypercube-software/Audio-Workshops/blob/main/LICENSE): attribution, no commercial use, derivatives under the same license.
+
 # Roland
 
 Roland provides a relatively good amount of information about their SysEx. 
@@ -511,11 +530,11 @@ Most of the time they will describe precisely the first memory section, without 
 ## Guides
 
 <book-card pdf="roland-se02-sysex-guide.pdf" cover="assets/roland-se02-sysex-guide-cover.jpg" title="Roland SE-02 — Sysex Format Reference.">
-The SysEx protocol of the SE-02 (Boutique line, designed with Studio Electronics): the <code>RQ1</code>/<code>DT1</code> frames and checksum, the parameter encodings, the system settings, the patch block and the sequencer (parameters, patterns and songs).
+A monophonic analog synthesizer of the Roland Boutique line, designed with Studio Electronics. This book documents its SysEx protocol: the system settings, the patches and the sequencer patterns and songs.
 </book-card>
 
 <book-card pdf="boss-ds-330-sysex-guide.pdf" cover="assets/boss-ds-330-sysex-guide-cover.jpg" title="Boss DS-330 — Sysex Format Reference.">
-The SysEx protocol of the DS-330 (a rebadged Roland SC-55 Sound Canvas): the RQ1/DT1 frames and checksum, the two encodings, the system settings, the patch common, the 16 parts and their sends, the drum maps and the bulk dump, and the single mode.
+A 16-part multitimbral sound module of the early 1990s, and a Roland Sound Canvas rebadged by Boss. This book documents its SysEx protocol: the system settings, the patch parameters and the drum maps.
 </book-card>
 
 # AKAI
@@ -550,7 +569,7 @@ The command set reads and writes the two edit buffers (`QGLOB`/`WGLOB`, `QEDIT`/
 ## Guide
 
 <book-card pdf="akai-mpk-261-sysex-guide.pdf" cover="assets/akai-mpk-261-sysex-guide-cover.jpg" title="AKAI MPK-261 — SysEx and Memory Reference.">
-The MPK-261 protocol (MIDI ports, commands of the two memories), the memory layout, the global settings, the preset format (controls and arpeggiator pattern) and worked examples.
+A 61-key MIDI controller of the AKAI MPK2 series, with 141 programmable controls and 30 presets. AKAI never published the memory format of the unit, so this book documents it from the device itself.
 </book-card>
 
 # Behringer
@@ -1102,7 +1121,7 @@ F0 002029 01 11 0133 42 000000 00 00 F7
 ## Guide
 
 <book-card pdf="novation-summit-sysex-guide.pdf" cover="assets/novation-summit-sysex-guide-cover.jpg" title="Novation Summit — SysEx Format Reference.">
-The SysEx protocol of the Summit, established from a community spreadsheet attributed to SerErris: the frames and commands, the value encodings, the single and multi patch layouts, the global settings, the CC/NRPN controllers, the wavetables, the MIDI Tuning Standard and the firmware update file format.
+A bi-timbral synthesizer from Novation. Novation publishes no SysEx specification for it, so this book restates the community spreadsheet attributed to SerErris and adds the frame layouts and the encodings.
 </book-card>
 
 # Alesis
@@ -1259,7 +1278,7 @@ F000200801 00 14 00 0D 09 F7 => set Attack Rate to $D9
 ## Guide
 
 <book-card pdf="evolution-evs1-sysex-guide.pdf" cover="assets/evolution-evs1-sysex-guide-cover.jpg" title="Evolution EVS-1 — SysEx Format Reference.">
-The SysEx protocol of the EVS-1: the frames and the 5 command types, the nibble encoding and the checksum, the parameter-change write path, the 8 bulk modes, the 138-byte sound layout with its 4 envelopes, 2 LFOs and nodes, the 82-byte group, the utility block, the program change table and the front panel LEDs.
+A 16-voice, 8-part multitimbral expander of the early 1990s, with 98 sounds, 20 groups and 1 block of global settings. This book documents its SysEx protocol and the layout of every field.
 </book-card>
 
 # E-mu
@@ -1271,7 +1290,7 @@ checksum. They differ on the sample ROM and on the filter count, so a Morpheus p
 2 waveform indices to replace.
 
 <book-card pdf="emu-morpheus-ultraproteus-sysex-guide.pdf" cover="assets/emu-morpheus-ultraproteus-sysex-guide-cover.jpg" title="E-mu Morpheus &amp; UltraProteus — SysEx Format Reference.">
-The 14-bit word encoding and the checksum, the 278-word preset with its 2 layers, 23 patchcords, 2 LFOs and 2 function generators, the 242 Morpheus waveforms and 470 UltraProteus waveforms, the 197 and 288 Z-plane filters, the hyperpresets, the midimaps and the global settings, and the complete 242-pair waveform correspondence used to convert a Morpheus bank for the UltraProteus.
+Two rack modules of the 1990s built around the E-mu Z-plane synthesis: the Morpheus (1993) and the UltraProteus (1994). They share one SysEx dialect, documented here once, with the points where the 2 machines differ.
 </book-card>
 
 # Ensoniq
@@ -1283,7 +1302,7 @@ checksum. The same protocol moves whole programs of 530 bytes, presets of 48 byt
 multitimbral setup.
 
 <book-card pdf="ensoniq-vfx-sysex-guide.pdf" cover="assets/ensoniq-vfx-sysex-guide-cover.jpg" title="Ensoniq VFX — Sysex Format Reference.">
-The SysEx protocol of the VFX: the header and the nibble encoding, the command messages and their answers, the 6 dump types, the 530-byte program with its 6 voices, the 48-byte preset and its mirror encoding, the Multi-Set and Track Parameters, the 39 pages of the parameter map, the 109 waves (including the 17 TRANSWAVE waves and their modulation), the 22 effect types, worked example messages and the manual errata.
+A 61-key digital synthesizer released in 1989, with 21 voices, 109 waves, 22 effect types and a 12-track multitimbral setup. This book documents its SysEx protocol and its memory layout.
 </book-card>
 
 # M-Audio
@@ -1530,7 +1549,7 @@ Things to know:
 ## Guide
 
 <book-card pdf="kurzweil-sysex-guide.pdf" cover="assets/kurzweil-sysex-guide-cover.jpg" title="Inside V.A.S.T Data model — MIDI Development Guide.">
-The Kurzweil K2600 format (PRAM format, MIDI format, objects), the Java API (data model, deserializers, converter) and the archaeology of the format.
+The K2600 is a Kurzweil V.A.S.T synthesizer. Its patches use a compact PRAM format on disk and a full MIDI format on the wire; this book documents both, with the Java API built around them.
 </book-card>
 
 # Devices Library
