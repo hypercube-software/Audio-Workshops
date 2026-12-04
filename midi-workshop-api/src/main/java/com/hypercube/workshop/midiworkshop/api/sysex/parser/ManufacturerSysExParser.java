@@ -44,9 +44,10 @@ public class ManufacturerSysExParser {
     }
 
     /**
-     * Many synth (especially Alesis Quadrasynth) SYSEX use a complex 7 bit stream that need to be converted to a 8 bit stream given a decoding key
-     * <p>It is decoded in blocks of 56 bits, producing 7 bytes</p>
-     * <p>NOTE: it is possible that the input payload is not made exactly of blocks of 64 bits. We handle that.</p>
+     * Many synths (especially Alesis Quadrasynth) SYSEX use a complex 7 bit stream that needs to be converted to a 8 bit stream given a decoding key
+     * <p>The key defines the block sizes: one input MIDI byte per key row, and one output byte per 8 used bits.
+     * The usual 8-to-7 key therefore decodes blocks of 64 input bits into 7 bytes; a VFX 2-row key decodes 2 MIDI bytes into 1 byte.</p>
+     * <p>NOTE: the input payload is not necessarily made of full blocks. The last block is zero-padded.</p>
      *
      * @param device  Midi device
      * @param payload packed input from MIDI response
@@ -57,8 +58,8 @@ public class ManufacturerSysExParser {
         if (decodingKey == null) {
             return payload;
         }
-        final int inputBlockSizeInBytes = 8; // we read 8 "packed" bytes
-        final int outputBlockSizeInBytes = 7; //  we produce 7 "unpacked" bytes
+        final int inputBlockSizeInBytes = decodingKey.getInputBlockSizeInBytes(); // one byte per key row
+        final int outputBlockSizeInBytes = decodingKey.getOutputBlockSizeInBytes(); // used bits / 8
         final int decodingStart = decodingKey.getStart(); // lower bound included
         final int decodingEnd = payload.length - decodingKey.getEnd(); // upperbound excluded
         final int packedPayloadSize = decodingEnd - decodingStart; // available bytes to decode in the payload
