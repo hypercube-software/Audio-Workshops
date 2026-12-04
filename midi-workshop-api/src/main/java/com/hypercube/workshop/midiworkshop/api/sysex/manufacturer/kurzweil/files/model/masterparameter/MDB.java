@@ -8,10 +8,13 @@ import lombok.Setter;
  * Represents a Kurzweil Master Parameter Block (mdb).
  * The structure is based on the `mdb` definition found in `mdb.h`.
  *
+ * <p>Several bytes pack several settings. Their Java fields are named after the group, not
+ * after the individual bits; the Javadoc of each field gives the bit layout.
+ *
  * <pre><code>
  * typedef struct {
  * 	ubyte tag;
- * 	ubyte rmode_rpchg_rANO_displayLink_seqTempoLock_packed; // Combination of bitfields
+ * 	ubyte receiveFlags;
  * 	ubyte scsiID;
  * 	ubyte bchan;
  * 	word rvmap;
@@ -29,12 +32,12 @@ import lombok.Setter;
  * 	word oldSetup;
  * 	word curBank;
  * 	ubyte curEntry;
- * 	ubyte fxflags_outA_outB_fxSwitch_secsamp_rackMix_V_packed; // Combination of bitfields and flags
+ * 	ubyte fxFlags;
  * 	ubyte curEffect;
  * 	ubyte localKbdChan;
  * 	ubyte fxMix;
  * 	ubyte echan;
- * 	ubyte macroState_rfu3_packed; // Combination of bitfields
+ * 	ubyte macroFlags;
  * 	ubyte curSong;
  * 	word tvmap;
  * 	word tpmap;
@@ -47,12 +50,12 @@ import lombok.Setter;
  * 	word xvmap;
  * 	word xpmap;
  * 	ubyte dchan;
- * 	ubyte seqRecDub_seqRecMode_seqLoop_seqSync_packed; // Combination of bitfields
+ * 	ubyte seqRecordFlags;
  * 	ubyte markList[10];
- * 	ubyte seqCountOff_seqClickMode_seqClickChan_packed; // Combination of bitfields
- * 	ubyte seqClock_seqClickKey_packed; // Combination of bitfields
- * 	ubyte seqKeyWait_seqClickVel_packed; // Combination of bitfields
- * 	ubyte bootDisk_defaultDisk_packed; // Combination of bitfields
+ * 	ubyte seqClickFlags;
+ * 	ubyte seqClockFlags;
+ * 	ubyte seqKeyFlags;
+ * 	ubyte diskFlags;
  * 	word seqClickProg;
  * 	word seqQuantGrid;
  * 	ubyte seqQuantAmt;
@@ -66,19 +69,22 @@ import lombok.Setter;
 @Getter
 @Setter
 @JsonPropertyOrder({
-        "tag", "rmode_rpchg_rANO_displayLink_seqTempoLock_packed", "scsiID", "bchan", "rvmap", "rpmap", "intTbl", "intKey", "sysxID", "trans", "dtune",
+        "tag", "receiveFlags", "scsiID", "bchan", "rvmap", "rpmap", "intTbl", "intKey", "sysxID", "trans", "dtune",
         "sampflags", "playflags", "rfu2", "samptime", "curSetup", "oldSetup", "curBank", "curEntry",
-        "fxflags_outA_outB_fxSwitch_secsamp_rackMix_V_packed", "curEffect", "localKbdChan", "fxMix", "echan",
-        "macroState_rfu3_packed", "curSong", "tvmap", "tpmap", "curDisk", "contrast", "view", "confirm",
-        "xflags", "kbdTrans", "xvmap", "xpmap", "dchan", "seqRecDub_seqRecMode_seqLoop_seqSync_packed",
-        "markList", "seqCountOff_seqClickMode_seqClickChan_packed", "seqClock_seqClickKey_packed",
-        "seqKeyWait_seqClickVel_packed", "bootDisk_defaultDisk_packed", "seqClickProg", "seqQuantGrid",
+        "fxFlags", "curEffect", "localKbdChan", "fxMix", "echan",
+        "macroFlags", "curSong", "tvmap", "tpmap", "curDisk", "contrast", "view", "confirm",
+        "xflags", "kbdTrans", "xvmap", "xpmap", "dchan", "seqRecordFlags",
+        "markList", "seqClickFlags", "seqClockFlags",
+        "seqKeyFlags", "diskFlags", "seqClickProg", "seqQuantGrid",
         "seqQuantAmt", "seqQuantSwing", "listIndex", "listTop", "seqTempo"
 })
 public class MDB {
     private int tag;
-    // Packed bitfields for rmode, rpchg, rANO, displayLink, seqTempoLock (total 1 byte)
-    private int rmode_rpchg_rANO_displayLink_seqTempoLock_packed;
+    /**
+     * MIDI receive flags: {@code rmode} (bits 0-1), {@code rpchg} (bits 2-3), {@code rANO}
+     * (bits 4-5), {@code displayLink} (bit 6), {@code seqTempoLock} (bit 7).
+     */
+    private int receiveFlags;
     /**
      * SCSI identifier
      */
@@ -148,8 +154,11 @@ public class MDB {
      * current quick access entry
      */
     private int curEntry;
-    // Packed bitfields for fxMode, outA, outB, fxSwitch, secsamp, rackMix, V (total 1 byte)
-    private int fxflags_outA_outB_fxSwitch_secsamp_rackMix_V_packed;
+    /**
+     * Output and effect flags: {@code outA}, {@code outB}, {@code fxSwitch}, {@code secsamp},
+     * {@code rackMix} and {@code VM}.
+     */
+    private int fxFlags;
     /**
      * current effect, for use with fx override
      */
@@ -166,8 +175,10 @@ public class MDB {
      * effects channel #; kbdchan/1/2/..16 (used when override is off)
      */
     private int echan;
-    // Packed bitfields for rfu3, macroState (total 1 byte)
-    private int macroState_rfu3_packed;
+    /**
+     * Macro state and reserved bits: {@code macroState} (bits 0-1), {@code rfu3} (bits 2-7).
+     */
+    private int macroFlags;
     private int curSong;
     /**
      * master touch maps, velocity and pressure
@@ -204,17 +215,29 @@ public class MDB {
      * drum channel
      */
     private int dchan;
-    // Packed bitfields for seqSync, seqLoop, seqRecMode, seqRecDub (total 1 byte)
-    private int seqRecDub_seqRecMode_seqLoop_seqSync_packed;
+    /**
+     * Sequencer record flags: {@code seqRecDub} (bit 0), {@code seqRecMode} (bits 1-3),
+     * {@code seqLoop} (bits 4-5), {@code seqSync} (bits 6-7).
+     */
+    private int seqRecordFlags;
     private int[] markList = new int[10];
-    // Packed bitfields for seqClickChan, seqClickMode, seqCountOff (total 1 byte)
-    private int seqCountOff_seqClickMode_seqClickChan_packed;
-    // Packed bitfields for seqClock, seqClickKey (total 1 byte)
-    private int seqClock_seqClickKey_packed;
-    // Packed bitfields for seqKeyWait, seqClickVel (total 1 byte)
-    private int seqKeyWait_seqClickVel_packed;
-    // Packed bitfields for bootDisk, defaultDisk (total 1 byte)
-    private int bootDisk_defaultDisk_packed;
+    /**
+     * Sequencer click flags: {@code seqCountOff} (bits 0-1), {@code seqClickMode} (bits 2-3),
+     * {@code seqClickChan} (bits 4-7).
+     */
+    private int seqClickFlags;
+    /**
+     * Sequencer clock flags: {@code seqClickKey} (bits 0-6), {@code seqClock} (bit 7).
+     */
+    private int seqClockFlags;
+    /**
+     * Sequencer key flags: {@code seqClickVel} (bits 0-6), {@code seqKeyWait} (bit 7).
+     */
+    private int seqKeyFlags;
+    /**
+     * Disk flags: {@code bootDisk} (bits 0-3), {@code defaultDisk} (bits 4-7).
+     */
+    private int diskFlags;
     private int seqClickProg;
     private int seqQuantGrid;
     private int seqQuantAmt;

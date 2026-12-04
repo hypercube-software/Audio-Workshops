@@ -14,6 +14,7 @@
     <properties>
         <jackson.version.core>2.15.4</jackson.version.core>
         <antlr4.version>4.9.3</antlr4.version>
+        <plantuml.version>1.2025.10</plantuml.version>
     </properties>
 
     <dependencies>
@@ -99,6 +100,33 @@
                             <workingDirectory>${project.basedir}</workingDirectory>
                         </configuration>
                     </execution>
+                    <!-- The class diagram is generated as PUML by GenerateUml.java, then
+                         rendered to SVG with the standalone PlantUML jar. The jar is copied
+                         from Maven Central at build time; the API has no PlantUML dependency. -->
+                    <execution>
+                        <id>render-uml-diagram</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>-Djava.awt.headless=true</argument>
+                                <argument>-jar</argument>
+                                <argument>${project.build.directory}/plantuml/plantuml.jar</argument>
+                                <argument>-tsvg</argument>
+                                <argument>-failfast2</argument>
+                                <argument>-nometadata</argument>
+                                <argument>-charset</argument>
+                                <argument>UTF-8</argument>
+                                <argument>-o</argument>
+                                <argument>${project.basedir}/../site/docs/assets</argument>
+                                <argument>${project.basedir}/../site/docs/assets/kurzweil-model.puml</argument>
+                            </arguments>
+                            <workingDirectory>${project.basedir}</workingDirectory>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
             <plugin>
@@ -106,6 +134,26 @@
                 <artifactId>maven-dependency-plugin</artifactId>
                 <version>3.6.1</version>
                 <executions>
+                    <!-- PlantUML standalone jar for the render-uml-diagram execution.
+                         It is copied to target/plantuml, never added to the module classpath. -->
+                    <execution>
+                        <id>copy-plantuml</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>net.sourceforge.plantuml</groupId>
+                                    <artifactId>plantuml</artifactId>
+                                    <version>${plantuml.version}</version>
+                                    <destFileName>plantuml.jar</destFileName>
+                                    <outputDirectory>${project.build.directory}/plantuml</outputDirectory>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>build-classpath</id>
                         <phase>initialize</phase>

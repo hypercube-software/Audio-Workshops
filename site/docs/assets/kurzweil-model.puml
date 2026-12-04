@@ -102,7 +102,6 @@ class KFMasterParameter {
 
 class MDB {
   - int bchan
-  - int bootDisk_defaultDisk_packed
   - int confirm
   - int contrast
   - int curBank
@@ -112,35 +111,36 @@ class MDB {
   - int curSetup
   - int curSong
   - int dchan
+  - int diskFlags
   - int dtune
   - int echan
+  - int fxFlags
   - int fxMix
-  - int fxflags_outA_outB_fxSwitch_secsamp_rackMix_V_packed
   - int intKey
   - int intTbl
   - int kbdTrans
   - int listIndex
   - int listTop
   - int localKbdChan
-  - int macroState_rfu3_packed
+  - int macroFlags
   - int[] markList
   - int oldSetup
   - int playflags
+  - int receiveFlags
   - int rfu2
-  - int rmode_rpchg_rANO_displayLink_seqTempoLock_packed
   - int rpmap
   - int rvmap
   - int sampflags
   - int samptime
   - int scsiID
+  - int seqClickFlags
   - int seqClickProg
-  - int seqClock_seqClickKey_packed
-  - int seqCountOff_seqClickMode_seqClickChan_packed
-  - int seqKeyWait_seqClickVel_packed
+  - int seqClockFlags
+  - int seqKeyFlags
   - int seqQuantAmt
   - int seqQuantGrid
   - int seqQuantSwing
-  - int seqRecDub_seqRecMode_seqLoop_seqSync_packed
+  - int seqRecordFlags
   - int seqTempo
   - int sysxID
   - int tag
