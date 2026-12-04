@@ -16,7 +16,7 @@
 //     part2-program.typ           the 530 bytes of a program
 //     part2-voice.typ             the 83-byte voice model and its packed nibbles
 //     part2-globals.typ           the 32 global bytes and the patch selects
-//     part2-preset.typ            the 48-byte preset, its mirror encoding
+//     part2-preset.typ            the 48-byte preset, its mirror layout
 //     part2-multiset.typ          the 623-byte Multi-Set
 //     part2-tracks.typ            the 287-byte Track Parameters
 //     part2-parameters.typ        the 39 pages of the parameter path
