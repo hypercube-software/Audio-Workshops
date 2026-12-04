@@ -41,4 +41,21 @@ class ManufacturerSysExParserTest {
                 unpacked);
         assertEquals("Venomous  ", new String(unpacked, 0, 10, StandardCharsets.US_ASCII));
     }
+
+    @Test
+    void unpackVfxNibblePair() {
+        MidiDeviceDefinition device = new MidiDeviceDefinition();
+        device.setDecodingKey(new MidiDeviceDecodingKey(0, 0, """
+                0 0 0 0 A7 A6 A5 A4
+                0 0 0 0 A3 A2 A1 A0
+                """));
+
+        // Each memory byte is sent as 2 MIDI bytes: high nibble, then low nibble.
+        byte[] payload = HexFormat.of()
+                .parseHex("01020304");
+
+        byte[] unpacked = new ManufacturerSysExParser().unpackMidiBuffer(device, payload);
+
+        assertArrayEquals(HexFormat.of().parseHex("1234"), unpacked);
+    }
 }

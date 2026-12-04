@@ -41,11 +41,13 @@ public class MidiDeviceDecodingKey {
     }
 
     /**
-     * Given a block of 64 input MIDI bits, the mapping return the target bit index given the input bit index.
+     * Given a block of {@code key.size() * 8} input MIDI bits, the mapping returns the target bit index for each
+     * input bit.
      * <ul>
-     *     <li>The returned list contains always 64 entries (input bit index)</li>
-     *     <li>Each value is in the range [0-55] since we target a block of 56 unpacked bits</li>
-     *     <li>Value -1 ({@link #UNMAPPED_BIT}) indicate the input bit is not used, this is because MIDI use only 7 bits
+     *     <li>The returned list contains {@code key.size() * 8} entries (input bits)</li>
+     *     <li>The number of used bits is a multiple of 8 and defines the output block size in bytes</li>
+     *     <li>Value -1 ({@link #UNMAPPED_BIT}) indicates the input bit is not used, because MIDI uses only 7 bits
+     *     per byte, or because the key maps fewer than 8 bits per input byte</li>
      * </ul>
      */
     public List<Integer> getMapping() {
@@ -66,11 +68,38 @@ public class MidiDeviceDecodingKey {
             long usedBits = _key.stream()
                     .filter(b -> b != UNMAPPED_BIT)
                     .count();
-            if (usedBits != 56) {
-                throw new MidiError("Invalid decoding key, should have 56 bits used");
+            if (usedBits == 0 || usedBits % 8 != 0) {
+                throw new MidiError("Invalid decoding key, the number of used bits must be a multiple of 8");
+            }
+            int outputBlockSize = (int) (usedBits / 8);
+            int maxTarget = _key.stream()
+                    .filter(b -> b != UNMAPPED_BIT)
+                    .mapToInt(Integer::intValue)
+                    .max()
+                    .orElse(-1);
+            if (maxTarget >= outputBlockSize * 8) {
+                throw new MidiError("Invalid decoding key, a target bit is outside the output block");
             }
             decodingKey = _key;
         }
         return decodingKey;
+    }
+
+    /**
+     * Number of MIDI bytes consumed per block. This is the number of rows of the key:
+     * 8 for the usual 8-to-7 packing, 2 for a VFX nibble pair, and so on.
+     */
+    public int getInputBlockSizeInBytes() {
+        return key.size();
+    }
+
+    /**
+     * Number of memory bytes produced per block, derived from the number of used bits.
+     */
+    public int getOutputBlockSizeInBytes() {
+        long usedBits = getMapping().stream()
+                .filter(b -> b != UNMAPPED_BIT)
+                .count();
+        return (int) (usedBits / 8);
     }
 }
