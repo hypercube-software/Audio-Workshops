@@ -12,6 +12,7 @@
 //     boss-ds-330/            book "Boss DS-330 Sysex format", entry point main.typ
 //     novation-summit/        book "Novation Summit Sysex Format Reference", entry point main.typ
 //     evolution-evs1/         book "Evolution EVS-1 Sysex Format Reference", entry point main.typ
+//     emu-morpheus/           book "E-mu Morpheus & UltraProteus Sysex Format Reference", entry point main.typ
 //
 // A book entry point reuses this file and only overrides what differs:
 //
@@ -45,7 +46,7 @@
 )
 
 // -----------------------------------------------------------------------------
-// Artwork shared by the books, in six colour variants. Files are produced by
+// Artwork shared by the books, in seven colour variants. Files are produced by
 // books/src/main/generator/GenerateSvgBackgrounds.java during the initialize phase of
 // books/pom.xml, and sized to the real print area: A4 for the cover, 21 x 9.4 cm
 // for the banners. `svg.<theme>.seed` in books/pom.xml gives each variant its own
@@ -90,6 +91,12 @@
 #let amber-outline-banner = image("assets/generated/amber/banner-wave.svg")
 #let amber-bands-banner = image("assets/generated/amber/banner-bands.svg")
 
+#let indigo-book-cover = image("assets/generated/indigo/cover.svg")
+#let indigo-part-background = image("assets/generated/indigo/part.svg")
+#let indigo-chapter-banner = image("assets/generated/indigo/banner-hexagon.svg")
+#let indigo-outline-banner = image("assets/generated/indigo/banner-wave.svg")
+#let indigo-bands-banner = image("assets/generated/indigo/banner-bands.svg")
+
 // Backward-compatible names used by the Kurzweil book.
 #let book-cover = blue-book-cover
 #let chapter-banner = blue-chapter-banner
@@ -103,6 +110,7 @@
 #let purple-banners = (purple-chapter-banner, purple-outline-banner, purple-bands-banner)
 #let azure-banners = (azure-chapter-banner, azure-outline-banner, azure-bands-banner)
 #let amber-banners = (amber-chapter-banner, amber-outline-banner, amber-bands-banner)
+#let indigo-banners = (indigo-chapter-banner, indigo-outline-banner, indigo-bands-banner)
 
 // -----------------------------------------------------------------------------
 // Default colours, overridable per book with `init.with(theme: (..))`.
