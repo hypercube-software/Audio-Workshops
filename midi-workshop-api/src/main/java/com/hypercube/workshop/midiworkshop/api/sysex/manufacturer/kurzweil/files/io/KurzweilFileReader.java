@@ -76,39 +76,40 @@ public class KurzweilFileReader implements Closeable {
                     .filter(s -> s.getType() == KObject.SOUND_BLOCK)
                     .map(s -> (KFSoundBlock) s)
                     .toList();
-            if (!soundBlocks.isEmpty()) {
-                try {
-                    log.info("Read samples at {} OffsetSampleData={}",
-                            Long.toHexString(channel.position()),
-                            Long.toHexString(header.getOffsetSampleData()));
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-            for (KFSoundBlock block : soundBlocks) {
-                for (KFSoundBlockHeader h : block.getHeaders()) {
-                    long pos = header.getOffsetSampleData() + h.sampleStart() * h.byteDepth();
-                    log.info("Read sample block '{}' of {} samples at pos {}...", block.getName(), h.sampleLength(), Long.toHexString(pos));
-                    byte[] pcmData = new byte[(int) h.sampleLength() * h.byteDepth()];
-                    stream.seek(pos);
-                    long remainingBytes = stream.length() - stream.getFilePointer();
-                    if (remainingBytes >= pcmData.length) {
-                        stream.readFully(pcmData);
-                        Path path = Path.of("./target/sample_%d_%dKhz_16Bits_BE_%d_%s.pcm".formatted(
-                                block.getObjectId(),
-                                h.sampleRate(),
-                                h.sampleLength(),
-                                block.getName()
-                        ));
-                        log.info("Generate {}", path.toFile()
-                                .getCanonicalPath());
-                        Files.write(path, pcmData);
-                        h.setPcmData(pcmData);
-                    } else {
-                        log.error("ERROR, this file does not contains the sample ! (EOF)");
-                        h.setPcmData(new byte[0]);
+            long fileLength = stream.length();
+            // The field at 0x04 equals the file length when the file has no sample data. An
+            // object bank of the K2600 is in that case: its SFH point to ROM samples.
+            if (header.hasSamples(fileLength)) {
+                log.info("Read samples at {} OffsetSampleData={}",
+                        Long.toHexString(channel.position()),
+                        Long.toHexString(header.getSampleDataOffset()));
+                for (KFSoundBlock block : soundBlocks) {
+                    for (KFSoundBlockHeader h : block.getHeaders()) {
+                        long pos = header.getSampleDataOffset() + h.sampleStart() * h.byteDepth();
+                        log.info("Read sample block '{}' of {} samples at pos {}...", block.getName(), h.sampleLength(), Long.toHexString(pos));
+                        byte[] pcmData = new byte[(int) h.sampleLength() * h.byteDepth()];
+                        stream.seek(pos);
+                        long remainingBytes = fileLength - stream.getFilePointer();
+                        if (remainingBytes >= pcmData.length) {
+                            stream.readFully(pcmData);
+                            Path path = Path.of("./target/sample_%d_%dKhz_16Bits_BE_%d_%s.pcm".formatted(
+                                    block.getObjectId(),
+                                    h.sampleRate(),
+                                    h.sampleLength(),
+                                    block.getName()
+                            ));
+                            log.info("Generate {}", path.toFile()
+                                    .getCanonicalPath());
+                            Files.write(path, pcmData);
+                            h.setPcmData(pcmData);
+                        } else {
+                            log.error("ERROR, this file does not contains the sample ! (EOF)");
+                            h.setPcmData(new byte[0]);
+                        }
                     }
                 }
+            } else {
+                log.info("No sample data in this file: the {} sound blocks reference ROM samples", soundBlocks.size());
             }
         } catch (IOException e) {
             throw new RuntimeException(e);

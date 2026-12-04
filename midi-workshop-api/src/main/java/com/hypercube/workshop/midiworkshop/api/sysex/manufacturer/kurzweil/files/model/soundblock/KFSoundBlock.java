@@ -1,5 +1,6 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.model.soundblock;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.KObject;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.model.KFObject;
@@ -36,7 +37,17 @@ public class KFSoundBlock extends KFObject {
     private int copyID;
     private int rfu;
     private List<KFSoundBlockHeader> headers;
+    /**
+     * Distinct expansion envelopes referenced by the headers. Two headers, or the two envelopes
+     * of one header, can point into the same segment list.
+     */
     private List<KFSoundBlockEnvelope> envelopes;
+    /**
+     * Raw bytes of the envelope pool, kept so that a read/write cycle preserves the shared
+     * sentinels and the sample names byte for byte.
+     */
+    @JsonIgnore
+    private byte[] envelopeData;
 
     public KFSoundBlock(RawData data, String name, int objectId, List<KFSoundBlockHeader> headers, List<KFSoundBlockEnvelope> envelopes) {
         super(data, KObject.SOUND_BLOCK, name, objectId);

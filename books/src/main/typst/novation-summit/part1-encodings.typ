@@ -15,16 +15,20 @@ This chapter is the reference of the first 2 encodings. #cref(<chap-remote>) des
 
 The 8-bit encoding carries a value from 0 to 255, or a signed value from −128 to +127. The 2 bytes are written `b0 b1`.
 
+#nonum[
 ```
 b0 = (value >> 1) & 0x7F
 b1 = (value & 1) << 6
 ```
+]
 
 The decoder reverses the split:
 
+#nonum[
 ```
 value = (b0 << 1) | (b1 >> 6)
 ```
+]
 
 The low bit of the value goes to bit 6 of the second byte. For instance, the value `173` is `0xAD`:
 
@@ -58,17 +62,21 @@ with a display value.
 A user wave carries 256 samples of 16 bits. Only the 14 high bits are significant: the 2 low bits are always zero. A
 sample is transported over 2 bytes:
 
+#nonum[
 ```
 b0 = (sample >> 9) & 0x7F
 b1 = (sample >> 2) & 0x7F
 ```
+]
 
 The decoder reconstructs a 16-bit word and reads it as a signed value:
 
+#nonum[
 ```
 u16    = (b0 << 9) | (b1 << 2)
 sample = u16 read as a signed 16-bit integer
 ```
+]
 
 The value is always a multiple of 4 and lies between −32768 and 32764. In 14-bit units, the range is −8192 to 8191.
 
@@ -120,6 +128,7 @@ The payload carries 2 interleaved halves: for `i` from 0 to 127, sample `i` come
 The engine stores the 256 samples linearly after reception. Only the transport is interleaved. A tool that writes a
 wave must interleave the 2 halves; a tool that reads a wave must put them back in order.
 
+#nonum[
 ```
 encode a wave (516-byte block):
   out = WT# byte
@@ -138,6 +147,7 @@ decode a wave (516-byte block):
     sample[i]       = decode(payload[4 + 4i], payload[5 + 4i])
     sample[i + 128] = decode(payload[6 + 4i], payload[7 + 4i])
 ```
+]
 
 The 2 low bits of every sample are zero. A reader that keeps them as they are reproduces the original wave; a reader
 that shifts the 14 significant bits into a 16-bit sample must shift them back by 2.

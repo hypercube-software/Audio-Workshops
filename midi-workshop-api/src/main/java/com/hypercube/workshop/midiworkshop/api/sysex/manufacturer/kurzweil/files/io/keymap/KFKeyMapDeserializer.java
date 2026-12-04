@@ -63,7 +63,8 @@ public class KFKeyMapDeserializer extends KFDeserializer {
 
         int[] levels = new int[8];
         for (int i = 0; i < 8; i++) {
-            levels[i] = in.readShort();
+            // The offset is relative to its own word and signed 16 bits.
+            levels[i] = in.readSignedShort();
         }
         keyMap.setLevel(levels);
         int nbEntries = 1 + keyMap.getNelem();

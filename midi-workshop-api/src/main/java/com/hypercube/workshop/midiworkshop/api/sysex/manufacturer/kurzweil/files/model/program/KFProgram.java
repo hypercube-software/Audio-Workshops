@@ -14,17 +14,17 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
+ * A program is a sparse list of tagged segments. The order of the K2600 stored form is:
  * <pre>
- * typedef struct {
- * 	pgmb	pgm;
- * 	asrb	asr;
- * 	fcnb	fcn1;
- * 	lfob	lfo;
- * 	fcnb	fcn2;
- * 	efxb	efx;
- * 	layerb	layer[1];
- * } progb;
+ * PGM (0x08)
+ * EFX (0x0F)
+ * FX_ROOT (0x68), FX_PART (0x69) x N
+ * LAYER (0x09) x numLayers
  * </pre>
+ * The runtime structure declared in {@code progb.h} is not the stored layout: the stream omits
+ * every optional segment, so a parser walks the tags and never jumps over a fixed size.
+ * <p>
+ * The 16-bit {@code pgmb} described here is only the first segment of that stream.
  */
 @Getter
 @Setter
@@ -53,6 +53,26 @@ public class KFProgram extends KFObject {
     @JsonIgnore
     public byte[] getSegmentContent() {
         return Arrays.copyOfRange(data.getContent(), segmentsStart, data.getContent().length);
+    }
+
+    /**
+     * Format of the program, as stored in the {@code fmt} byte of PGM_COMMON: 1 to 5.
+     */
+    @JsonIgnore
+    public int formatVersion() {
+        return pgm == null ? 0 : pgm.getFmt();
+    }
+
+    /**
+     * A program is a Triple when at least one layer carries a part number in {@code vRange}.
+     * The format alone does not tell: format 5 is the runtime/edit format used by every K2600
+     * program, and only the {@code vRange} marker identifies a Triple.
+     */
+    @JsonIgnore
+    public boolean isTriple() {
+        return layers != null && layers.stream()
+                .map(KFLayer::getLyr)
+                .anyMatch(lyr -> lyr != null && lyr.triplePart() != 0);
     }
 
     public boolean containsKeyMap(KFKeyMap keymap) {

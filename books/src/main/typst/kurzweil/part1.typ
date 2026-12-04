@@ -10,6 +10,11 @@ I had the opportunity to acquire a K2600R in 2026 without knowing much about V.A
 single piece of software able to send patches directly via MIDI (with or without samples). Instead, I had to use the
 infamous floppy drive or an emulator like the Gotek.
 
+#figure(
+  image("assets/k2600r.jpg", width: 92%),
+  caption: [The K2600R#footnote[Photo: the author, from the Audio-Gears collection.]],
+)
+
 After some research, I finally found the official specification of the format in the form of .H files provided by
 Kurzweil. Unfortunately, they are far from complete, so I decided to dig into the subject to find my way through it.
 
@@ -120,11 +125,14 @@ dig into that in the next chapters...
     [143], [`$8F`], [`01 0F`], [KDFX_ALG], [KDFX algorithm type ⚠️],
     [144], [`$90`], [`01 10`], [STUDIO_PARAM], [Studio parameter type ⚠️],
     [140], [`$8C`], [`01 0C`], [STUDIO], [Studio type ⚠️],
+    [145], [`$91`], [`01 11`], [EXCLUSIVE_ZONE], [Exclusive zone, 148 bytes ⚠️],
   ),
   caption: [List of well known object types],
 )
 
 ⚠️ The K2600R Musician's reference states that type *113* is a studio: this is wrong, it is *140* (chapter 7-7). It also seems SETUP are now *137* instead of *135*.
+
+Type *145* is a real type, not a display helper: the GM banks of the K2600 and the K2661 contain 8 objects of 148 bytes, named `GMExcl01 Kit` to `GMExcl02 Orch`.
 
 == Banks
 
@@ -158,8 +166,18 @@ It is explained here: https://kurzweil.com/2024/04/08/k27-selecting-programs-via
   - Banks 32 to 63 are *User programs*
   - Other Banks are unspecified or unused 
 
+#include "part1-hardware.typ"
+
 #include "part1-pram-format.typ"
 
 #include "part1-midi-format.typ"
 
 #include "part1-objects.typ"
+
+#include "part1-soundblocks.typ"
+
+#include "part1-setups.typ"
+
+#include "part1-kdfx.typ"
+
+#include "part1-triple.typ"

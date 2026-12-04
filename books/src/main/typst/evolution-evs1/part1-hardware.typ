@@ -44,7 +44,7 @@ CS8905 with its own clock.
 
 - It is a *Crystal Semiconductor CS8905*, sold as a *programmable music processor*: 16-note polyphony, 16 timbres
   and a 16-bit stereo output at 44.1 kHz.
-- It carries 2 small memories: 256 × 15-bit words for the algorithms and 256 × 19-bit words for the 16 voices.
+- It carries 2 small internal memories: 256 × 15-bit words for the algorithms and 256 × 19-bit words for the 16 voices.
 - It runs from a 45.1584 MHz clock, which gives the 44.1 kHz sample rate.
 - It reads its samples from an external ROM, up to 64 Mi with paging; the EVS-1 fits 1 ROM of 64 KiB.
 

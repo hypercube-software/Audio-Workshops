@@ -10,10 +10,18 @@ import com.hypercube.workshop.midiworkshop.api.sysex.util.BitStreamWriter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 public class KFSoundBlockDeserializer extends KFDeserializer {
+    /**
+     * A sentinel segment closes an envelope: its level is 0 and its rate is strongly negative.
+     * A normal release segment also has level 0, but its rate stays close to 0.
+     */
+    private static final int SENTINEL_RATE = -400;
 
     public KFSoundBlock deserialize(RawData data, int objectId, String name) {
         BitStreamReader in = data.bitStreamReader();
@@ -21,6 +29,7 @@ public class KFSoundBlockDeserializer extends KFDeserializer {
             name = readName(in);
         }
         KFSoundBlock soundBlock = new KFSoundBlock(data, name, objectId, new ArrayList<>(), new ArrayList<>());
+        int sblkStart = in.getBytePos();
 
         soundBlock.setBase(in.readShort());
         soundBlock.setNsfh(in.readShort());
@@ -39,18 +48,44 @@ public class KFSoundBlockDeserializer extends KFDeserializer {
         }
         soundBlock.setHeaders(headers);
 
-        // Deserialize envelopes - assuming they follow the headers directly
-        int remain = data.size() - (in.getBitPos() / 8);
-        int nbEnvelopes = remain / 12; // Assuming 12 bytes per envelope as per previous deserializeSoundBlockEnv
-        List<KFSoundBlockEnvelope> envelopes = new ArrayList<>();
-        // No dedicated deserializer for KFSoundBlockEnvelope yet, so I'll reuse the logic here.
-        for (int i = 0; i < nbEnvelopes; i++) {
-            envelopes.add(deserializeSoundBlockEnv(in));
+        int poolStart = in.getBytePos();
+        Map<Integer, KFSoundBlockEnvelope> envelopesByOffset = new LinkedHashMap<>();
+        for (int i = 0; i < headers.size(); i++) {
+            KFSoundBlockHeader header = headers.get(i);
+            int sfhOffset = sblkStart + 12 + i * 32;
+            readEnvelope(in, data.size(), poolStart, sfhOffset + 0x18 + header.getEnv1(), envelopesByOffset);
+            readEnvelope(in, data.size(), poolStart, sfhOffset + 0x1A + header.getEnv2(), envelopesByOffset);
         }
-        soundBlock.setEnvelopes(envelopes);
+        soundBlock.setEnvelopes(new ArrayList<>(envelopesByOffset.values()));
 
-
+        // Keep the pool raw: two envelopes can share their last segments, so re-emitting each
+        // parsed list separately would move the offsets and duplicate the shared sentinel.
+        soundBlock.setEnvelopeData(Arrays.copyOfRange(data.getContent(), poolStart, data.size()));
         return soundBlock;
+    }
+
+    private void readEnvelope(BitStreamReader in, int objectSize, int poolStart, int offset,
+                              Map<Integer, KFSoundBlockEnvelope> envelopesByOffset) {
+        if (offset < poolStart || offset < 0 || offset + 4 > objectSize) {
+            return;
+        }
+        envelopesByOffset.computeIfAbsent(offset, o -> {
+            KFSoundBlockEnvelope envelope = new KFSoundBlockEnvelope();
+            envelope.setOffset(o);
+            int savedPos = in.getBitPos();
+            in.setBitPos(o * 8);
+            while (in.getBytePos() + 4 <= objectSize) {
+                int rate = in.readSignedShort();
+                int level = in.readSignedShort();
+                envelope.getSegments()
+                        .add(new KFSoundBlockEnvelope.Segment(rate, level));
+                if (level == 0 && rate <= SENTINEL_RATE) {
+                    break;
+                }
+            }
+            in.setBitPos(savedPos);
+            return envelope;
+        });
     }
 
     public void serialize(KFSoundBlock soundBlock, BitStreamWriter out) {
@@ -71,32 +106,8 @@ public class KFSoundBlockDeserializer extends KFDeserializer {
         for (KFSoundBlockHeader header : soundBlock.getHeaders()) {
             headerDeserializer.serialize(header, out);
         }
-
-        // Serialize envelopes
-        for (KFSoundBlockEnvelope env : soundBlock.getEnvelopes()) {
-            serializeSoundBlockEnv(env, out);
+        if (soundBlock.getEnvelopeData() != null) {
+            out.writeBytes(soundBlock.getEnvelopeData());
         }
-    }
-
-    // Re-adding envelope deserialization logic
-    private KFSoundBlockEnvelope deserializeSoundBlockEnv(BitStreamReader in) {
-        KFSoundBlockEnvelope env = new KFSoundBlockEnvelope();
-        env.setAttackRate(in.readSignedShort());
-        env.setAttackLevel(in.readSignedShort());
-        env.setDecayRate(in.readSignedShort());
-        env.setDecayLevel(in.readSignedShort());
-        env.setReleaseRate(in.readSignedShort());
-        env.setReleaseLevel(in.readSignedShort());
-        return env;
-    }
-
-    // Re-adding envelope serialization logic
-    private void serializeSoundBlockEnv(KFSoundBlockEnvelope env, BitStreamWriter out) {
-        out.writeShort(env.getAttackRate());
-        out.writeShort(env.getAttackLevel());
-        out.writeShort(env.getDecayRate());
-        out.writeShort(env.getDecayLevel());
-        out.writeShort(env.getReleaseRate());
-        out.writeShort(env.getReleaseLevel());
     }
 }

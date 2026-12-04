@@ -30,7 +30,10 @@ non-essential patch first.
 
 == SE-02 Design
 
-#image("assets/image.png")
+#figure(
+  image("assets/image.png", width: 92%),
+  caption: [The SE-02#footnote[Photo: Roland.]],
+)
 
 Despite the apparences, *this unit is mainly a sequencer before being a synthesizer*. It is VERY important to get this right.
 - The switch PATCH/SEQ/SONG does not switch the unit into a specific mode like other stynths do (multi-mode, single-mode). It is mostly used to change the goal of various front panel buttons to different parameters.

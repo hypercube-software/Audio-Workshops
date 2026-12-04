@@ -17,30 +17,22 @@ Can be found on their site, for K2600 you have the following on the page `https:
 
 === The bad news
 
-This FTP server is now closed to anonymous access. Nevertheless, its content is still "hidden" in the official HTTP site. In old links, you may find various host names such as `youngchang.com`, `kurzweilmusicsystem.com` or `kurzweil.com`.
+The old Kurzweil FTP is closed, and its HTTP mirror on the current Kurzweil site no longer serves the files. The host names `youngchang.com` and `kurzweilmusicsystem.com`, and the `kurzweil.com/content/migration/...` paths, no longer answer: the old links cannot be followed.
 
-You may ask, "How can I browse the content?" Well... you can't! Fortunately, you can use the *Wayback Machine* to the rescue:
+The *Wayback Machine* keeps a snapshot of the K2600 directory:
 
+#nonum[
 ```
 https://web.archive.org/web/20210312202644/http://kurzweil.com/content/migration/downloads/pub/Kurzweil/Pro_Products/K2600/
 ```
-Old links like:
+]
 
-```
-http://www.youngchang.com/pub/Kurzweil/Pro_Products/K2000-K2vx-K2500/Samples/ElectricPianos
-```
-... need to be changed to:
-```
-http://kurzweil.com/content/migration/downloads/pub/Kurzweil/Pro_Products/K2000-K2vx-K2500/Samples/ElectricPianos/
-```
+The snapshot is partial. Some files are missing, and the `.H` archives are not all present.
+
 === Official specification
 
-The most important .H files are still available here:
+The most important `.H` files were published in `K2KSYSEX.ZIP` and `K25SYSEX.ZIP`. Their original URLs are dead. The Wayback Machine has copies of some of them; when a snapshot is missing, Kurzweil no longer provides the file.
 
-```
-http://kurzweil.com/content/migration/downloads/pub/Kurzweil/Pro_Products/K2000-K2vx-K2500/Information/K2KSYSEX.ZIP
-http://kurzweil.com/content/migration/downloads/pub/Kurzweil/Pro_Products/K2000-K2vx-K2500/Information/K25SYSEX.ZIP
-```
 They were released by Kurzweil but are *not officially supported* by them.
 
 = The K2000 Programmer corner
@@ -65,6 +57,7 @@ This site contains many insights about the format. Chris Martin (aka Frank, from
 
 == KEYMAP DATA
 
+#nonum[
 ```
 Keymaps are an integral part of every layer of a program.  Each
 keymap contains a set of parameters determining which sample(s)
@@ -193,8 +186,10 @@ LineNo.
   796-1563: The Higher Velocity Values for a Multi-Velocity Keymap
             (not included for a Single Velocity Keymap)
 ```
+]
 == Effects
 
+#nonum[
 ```
 The effects processor in the K2000 allows you to create your own
 effects, selecting from 27 different configurations of effects
@@ -898,9 +893,11 @@ EFFECT PARAMETER REAL VALUES APPENDIX
 10- 2.20        22- 18.00
 11- 2.60
 ```
+]
 
 == Velocity and pressure maps
 
+#nonum[
 ```
 Both of these Maps hold eight values, which correspond to the
 eight dynamic levels of standard musical notation.  These values
@@ -931,9 +928,11 @@ LineNo.
    6:   FF VALUE  (0-127)
    7:   FFF VALUE (0-127) 
 ```
+]
 
 == Setups
 
+#nonum[
 ```
 Setups enable you to use three keyboard zones, each of which can
 have its own program, MIDI channel, and control assignments. Its
@@ -1045,7 +1044,9 @@ PITCH BEND             11-off
    0-off               01-MIDI
                        10-Local
 ```
+]
 == Quick Access Banks
+#nonum[
 ```
 In Quick Access Mode, the user can select PROGRAMS and SETUPS
 with the single press of an alphanumeric button (or with the
@@ -1108,9 +1109,11 @@ LineNo.
 
 ***LO VALUE - The remainder....
 ```
+]
 
 == Intonation tables
 
+#nonum[
 ```
  Intonation Tables define the interval between the notes in each
 octave. (Excerpt from the K2000 User Manual)
@@ -1167,9 +1170,11 @@ LineNo.
 Hi Value:= (RealValue MOD 256)
 Lo Value:=   ***remainder***
 ```
+]
 
 = Robert Fries's work (1993)
 
+#nonum[
 ```
 Reply-To:     K2000 user's group <K2000@JHUVM.HCF.JHU.EDU>
 Sender:       K2000 user's group <K2000@JHUVM.HCF.JHU.EDU>
@@ -1198,9 +1203,11 @@ working on this. I'd also be glad to offer some assistance to
 people interested in attempting this kind of thing, and/or those
 having trouble just getting the low-level sysex stuff working.
 ```
+]
 
 == General Info
 
+#nonum[
 ```
 K2000 program objects are in the following format:
 
@@ -1228,8 +1235,10 @@ used. The format for this command is found in the K2000 manual.
 I hope this information helps someone, or serves as a basis for
 further investigation.
 ```
+]
 == Offsets
 
+#nonum[
 ```
 OFFSET
 ------
@@ -1509,7 +1518,9 @@ OFFSET
 270 - * OUTPUT PAIR+GAIN
 271 - * OUTPUT PAN+MODE
 ```
+]
 == Bitmaps
+#nonum[
 ```
 offset 3  COMMON  bitmap MONO,PORT,GLOBALS,ATT PORT,LEGATO
 verified: offset 3 in progs 1 - 199 never > 31
@@ -1565,9 +1576,11 @@ ________ \______/     \__________ Tucson, AZ ___../\./\/
 \____/        \____
 
 ```
+]
 
 = John Krikawa–Fries work (1994)
 
+#nonum[
 ```
 1994 10:41:34 -0500 Date:         Wed, 30 Nov 1994 08:41:28 -0700
 Reply-To:     K2000 user's group <K2000@JHUVM.HCF.JHU.EDU>
@@ -1610,7 +1623,9 @@ To:           Multiple recipients of list K2000
 
 Sorry for the message break, I had to convert it from WordPerfect.
 ```
+]
 == Offsets
+#nonum[
 ```
 OBJECT: Program
 
@@ -1885,7 +1900,9 @@ sense 58   * VTRIG (see bitmaps)
 271   * KEYMAP1 OUTPUT PAN+MODE
 272   9
 ```
+]
 == Bitmaps
+#nonum[
 ```
 
 offset 3PORT                           GLOBALATLEGATO
@@ -1979,7 +1996,9 @@ fff = 111EFFECTS VARIABLES
 46   Graphic4.0K           94   Gate L
 47   Graphic500Hz
 ```
+]
 == Algorithm blocks
+#nonum[
 ```
 0   PITCH                 39   BAL    AMP
 1   AMP                   40   PANNER
@@ -2021,7 +2040,9 @@ fff = 111EFFECTS VARIABLES
 37   LOPAS2                76   NOISE +
 38   AMP U  AMP L
 ```
+]
 == FUNS
+#nonum[
 ```
 0   None                  35   warp1(a,b)
 1   a+b                   36   warp2(a,b)
@@ -2059,7 +2080,9 @@ fff = 111EFFECTS VARIABLES
 33   tri(a+b)              68   diode(a-b-.25)
 34   Not Found             69   Track B While ~A
 ```
+]
 == Master Parameters
+#nonum[
 ```
 1,*MIDI RCV
 2,MIDI RCV SCSI ID
@@ -2140,7 +2163,9 @@ fff = 111EFFECTS VARIABLES
 
 etc, etc.
 ```
+]
 == Bitmaps
+#nonum[
 ```
 1
 0x01 \ MIDI Mode: 00       10=poly
@@ -2219,6 +2244,7 @@ ___        |   |     JKrikawa@CCIT.Arizona.Edu    |    |___
 ________ \______/     \__________ Tucson, AZ ___../\./\/
 \____/        \____
 ```
+]
 
 = Bill Simpson work (1995)
 == Archive
@@ -2227,6 +2253,7 @@ Download his work from https://web.archive.org/web/19990422025731/http://ourworl
 
 == Internal Codes and Parameter Values
 
+#nonum[
 ```                                                                    
     Table Name=AB                                                   
                                                                     
@@ -2304,6 +2331,7 @@ Download his work from https://web.archive.org/web/19990422025731/http://ourworl
 
        ...                              
 ```
+]
 
 = Tools
 

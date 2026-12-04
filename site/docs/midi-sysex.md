@@ -1499,7 +1499,7 @@ Things to know:
   - On Kxx files, data are compressed as much as possible, using optional fields to free space
   - On MIDI, there are no optional fields at all. Everything MUST be properly set.
   - This is why you can't directly send a K26 file via MIDI.
-- Part of the format is available in the form of **official .H files**, but they are really hard to find today
+- Part of the format is available in the form of **official .H files**. The old Kurzweil FTP and its HTTP mirror are closed, so the original URLs no longer work; the [Wayback Machine keeps a partial copy](https://web.archive.org/web/20210312202644/http://kurzweil.com/content/migration/downloads/pub/Kurzweil/Pro_Products/K2600/)
 - Some information is still available in various PDF manuals but they are too "high level"
 - Many people have tried to reverse it and many of them just gave up because this is too huge
 

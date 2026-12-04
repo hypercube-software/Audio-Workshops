@@ -8,6 +8,7 @@
 //     main.typ                this file
 //     lib.typ                 helpers of the chapters
 //     part1-overview.typ      what the unit is, why this document, disclaimer, scope, conventions
+//     part1-hardware.typ      the STM32, the flash map, the main board
 //     part1-protocol.typ      the 4 MIDI ports, the commands of the 2 memories and of the OS
 //     part1-memory.typ        the 3 memories, RAM and flash memory, address spaces, control matrices
 //     part1-sysex.typ         MIDI frames, 14-bit fields, read and write
@@ -54,6 +55,7 @@
 )
 
 #include "part1-overview.typ"
+#include "part1-hardware.typ"
 #include "part1-protocol.typ"
 #include "part1-memory.typ"
 #include "part1-sysex.typ"

@@ -8,6 +8,7 @@
 //     main.typ                this file
 //     lib.typ                 helpers of the chapters
 //     part1-overview.typ
+//     part1-hardware.typ      the 2 boards, the Cortex-M, the analog voice
 //     part1-sysex.typ
 //     part2-encodings.typ
 //     part2-system.typ
@@ -49,6 +50,7 @@
 )
 
 #include "part1-overview.typ"
+#include "part1-hardware.typ"
 #include "part1-sysex.typ"
 #include "part2-encodings.typ"
 #include "part2-system.typ"
