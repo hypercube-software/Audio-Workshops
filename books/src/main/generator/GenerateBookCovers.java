@@ -17,6 +17,8 @@
 //   -Dcover.evs-1.jpg=<file>      output JPEG
 //   -Dcover.emu-morpheus.pdf=<file>  input PDF of the Morpheus / UltraProteus book
 //   -Dcover.emu-morpheus.jpg=<file>  output JPEG
+//   -Dcover.vfx.pdf=<file>        input PDF of the Ensoniq VFX book
+//   -Dcover.vfx.jpg=<file>        output JPEG
 //   -Dcover.dpi=<float>           render resolution (default 150)
 //   -Dcover.quality=<float>       JPEG quality 0..1 (default 0.85)
 //   -Dcover.max-width=<int>       cap the rendered width in pixels (default 800)
@@ -65,6 +67,7 @@ public class GenerateBookCovers {
         new Book("cover.summit.pdf", "cover.summit.jpg"),
         new Book("cover.evs-1.pdf", "cover.evs-1.jpg"),
         new Book("cover.emu-morpheus.pdf", "cover.emu-morpheus.jpg"),
+        new Book("cover.vfx.pdf", "cover.vfx.jpg"),
     };
 
     public static void main(String[] args) throws Exception {

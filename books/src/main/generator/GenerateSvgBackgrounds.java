@@ -37,7 +37,7 @@ import java.util.Random;
 public class GenerateSvgBackgrounds {
 
     static long svgSeed = Long.parseLong(System.getProperty("svg.seed", "2481"));
-    static String svgThemes = System.getProperty("svg.themes", "blue,red,green,purple,azure,amber,indigo");
+    static String svgThemes = System.getProperty("svg.themes", "blue,red,green,purple,azure,amber,indigo,teal");
     static Path svgOut = Path.of(System.getProperty("svg.out", "src/main/typst/common/assets/generated"));
     static boolean svgDebug = Boolean.getBoolean("svg.debug");
 
@@ -48,7 +48,8 @@ public class GenerateSvgBackgrounds {
         "purple", Map.of("base", "#1b0b33", "deep", "#331260", "line", "#3c1468", "accent", "#7a3bd6", "spark", "#c9a2ff"),
         "azure", Map.of("base", "#1a4b7f", "deep", "#123a63", "line", "#163f6b", "accent", "#8fb4de", "spark", "#ffffff"),
         "amber", Map.of("base", "#3b3300", "deep", "#241f00", "line", "#2e2800", "accent", "#af9e00", "spark", "#ffe98a"),
-        "indigo", Map.of("base", "#0a0a2b", "deep", "#1a1a66", "line", "#12124a", "accent", "#5656ff", "spark", "#b9b9ff"));
+        "indigo", Map.of("base", "#0a0a2b", "deep", "#1a1a66", "line", "#12124a", "accent", "#5656ff", "spark", "#b9b9ff"),
+        "teal", Map.of("base", "#062b2e", "deep", "#0b4a52", "line", "#08383c", "accent", "#0f9e94", "spark", "#8ef0e2"));
 
     static String svgColor(String theme, String role) {
         return System.getProperty("svg." + theme + "." + role, svgDefaults.get(theme).get(role));

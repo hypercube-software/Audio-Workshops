@@ -1274,6 +1274,18 @@ checksum. They differ on the sample ROM and on the filter count, so a Morpheus p
 The 14-bit word encoding and the checksum, the 278-word preset with its 2 layers, 23 patchcords, 2 LFOs and 2 function generators, the 242 Morpheus waveforms and 470 UltraProteus waveforms, the 197 and 288 Z-plane filters, the hyperpresets, the midimaps and the global settings, and the complete 242-pair waveform correspondence used to convert a Morpheus bank for the UltraProteus.
 </book-card>
 
+# Ensoniq
+
+## VFX
+
+The VFX (1989) uses a compact SysEx dialect: a 6-byte header, a type byte and a nibble encoding, with no
+checksum. The same protocol moves whole programs of 530 bytes, presets of 48 bytes and the 12-track
+multitimbral setup.
+
+<book-card pdf="ensoniq-vfx-sysex-guide.pdf" cover="assets/ensoniq-vfx-sysex-guide-cover.jpg" title="Ensoniq VFX — Sysex Format Reference.">
+The SysEx protocol of the VFX: the header and the nibble encoding, the command messages and their answers, the 6 dump types, the 530-byte program with its 6 voices, the 48-byte preset and its mirror encoding, the Multi-Set and Track Parameters, the 39 pages of the parameter map, the 109 waves (including the 17 TRANSWAVE waves and their modulation), the 22 effect types, worked example messages and the manual errata.
+</book-card>
+
 # M-Audio
 
 ## Venom
