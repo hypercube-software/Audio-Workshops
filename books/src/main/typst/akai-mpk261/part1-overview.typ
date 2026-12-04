@@ -14,7 +14,10 @@ The 45 assignable controls of the MPK-261 drive 141 programmable controls: 64 pa
 5 DAW buttons. *This insane amount of controls gives you 1441 parameters in 1 single preset!* This book will describe all
 of them.
 
-#image("assets/image.png")
+#figure(
+  image("assets/image.png", width: 92%),
+  caption: [The MPK-261#footnote[Photo: AKAI Professional.]],
+)
 
 The front panel offers:
 

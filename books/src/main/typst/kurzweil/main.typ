@@ -7,7 +7,7 @@
 //   kurzweil/
 //     main.typ              this file
 //     part1*.typ, part2.typ, part3-history.typ
-//     assets/               screenshots used by the chapters
+//     assets/               screenshots and board pictures used by the chapters
 //     scripts/              generators of part1-memory_map.typ
 //
 // Compile from the books/src/main/typst directory:

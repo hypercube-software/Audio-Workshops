@@ -3,7 +3,6 @@
 #chapter("PRAM Format", l: "chap1")
 #index("Sectioning")
 
-
 This is the format used in K26 files. It contains both settings and samples for the unit.
 
 == Endianness
@@ -12,20 +11,40 @@ The PRAM format is Big Endian.
 
 == Header
 
-The `samples offset` points to the footer. The precise sample position in the file is given by *samples offset + (sample
-start \* 2)*, since the bit depth is always 16 bits and the sample start is expressed in samples instead of bytes.
+The header is 32 bytes. Only the first 2 fields matter when the file contains no samples.
 
-#stack(
-  dir: ttb,
-  spacing: 2pt,
-
-  binary_block("Magic: 'PRAM'", "4 bytes", rgb("#e1f5fe")),
-  binary_block("samples offset", "4 bytes", rgb("#fcb3b3")),
+#figure(
+  table(
+    align: left,
+    columns: (auto, auto, auto, 1fr),
+    fill: (x, y) => if y == 0 { luma(230) },
+    stroke: 0.5pt,
+    table.header([*Offset*], [*Size*], [*Field*], [*Role*]),
+    [`0x00`], [4], [`type`], [`PRAM` for settings, `SROM` for a ROM object bank],
+    [`0x04`], [4], [`length`], [Length of the header and the PRAM data; also the start of the sample data when the file contains samples],
+    [`0x08`], [4], [`sampleLen`], [Sample length of a split file, not significant for a single file],
+    [`0x0C`], [4], [`part`], [Part number of a split file, 0 when the file is not split],
+    [`0x10`], [4], [`osVersion`], [Version of the OS that saved the file, as major × 100 + minor],
+    [`0x14`], [4], [`machine`], [Instrument type, `0x05000000` for a K2600],
+    [`0x18`], [8], [reserved], [Zeros],
+  ),
+  caption: [PRAM file header],
 )
+
+The first block starts at `0x20` with its own negative length. That length is not part of the header.
+
+The field at `0x04` has 2 roles:
+- *Settings only*: it equals the length of the file, so there is no sample data.
+- *Settings and samples*: it is the offset where the sample data starts.
+
+The field at `0x08` belongs to the split-file mechanism. A file saved in several parts carries the total sample length in the first part, the remaining length in the next ones, and 0 in the last one. For a file saved in one piece, the value has no meaning and the parser ignores it.
+
 == Body
 
-The PRAM file content is made of multiple blocks. For some unknown reason, the block size is *NEGATIVE* and includes
-itself. So to get the block size from \$FFFFFFA4, you have to compute Abs(\$FFFFFFA4)-4 = Abs(-92)-4 = 88
+The body starts at `0x20` and is a list of blocks. A block starts with a 32-bit signed length:
+- The length is *negative* and includes its own 4 bytes. A block of `Abs(0xFFFFFFA4)` bytes carries `Abs(0xFFFFFFA4) - 4` bytes of content.
+- A length of *0* ends the list.
+- A block holds a sequence of objects. A normal PRAM file uses 1 block per object; an installation bank uses 1 block for all its objects.
 
 #stack(
   dir: ttb,
@@ -36,6 +55,7 @@ itself. So to get the block size from \$FFFFFFA4, you have to compute Abs(\$FFFF
   binary_block("block 2 size", "4 bytes", rgb("#b3fcb9")),
   binary_block("block 2 content", "... bytes", rgb("#61be69")),
   binary_spacer("...", rgb("#ffffff")),
+  binary_block("block size 0", "4 bytes", rgb("#b3fcb9")),
 )
 
 == Block content
@@ -56,11 +76,10 @@ Each block contains multiple Kurzweil objects.
 
 === Generic object structure
 
-Every object has the same header, followed by its data. The header is common to all object types. The data part is
-specific to each type.
+Every object has the same header, followed by its data. The header is common to all object types. The data part is specific to each type.
 - `type/ID` is described in @pram-identifiers[chapter]
-- `size` includes the header itself
-- `offset to data` includes its size
+- `size` includes the header itself and never exceeds 65 535 bytes
+- `offset to data` includes its own size
 - `name` is described in @object-names[chapter]
 
 #figure(
@@ -100,6 +119,8 @@ specific to each type.
   caption: [Generic object structure: header, then data],
 ) <generic-object>
 
+The next object starts at `object + size`. When that offset is odd, one padding byte is added, so every object starts on an even offset.
+
 === Identifiers <pram-identifiers>
 
 The object identifiers used in PRAM files are made of two fields packed into 16 bits:
@@ -133,8 +154,7 @@ This is very common in PRAM files: they try to compact as much as possible, beca
   )
 ]
 
-Here are two examples to illustrate what is going on. Pay attention to *134* and how it is built. We read 00110 and set
-bit 7 to get the unpacked value 10000110.
+Here are two examples to illustrate what is going on. Pay attention to *134* and how it is built. We read 00110 and set bit 7 to get the unpacked value 10000110.
 
 #figure(
   table(
@@ -153,8 +173,7 @@ The name is a null-terminated C string, padded to an even number of bytes (the w
 - max 18 bytes: 16 characters, the null terminator and one pad byte,
 - min 2 bytes: one character and the null terminator.
 
-The pad byte is only added when the characters and the null make an odd count. The name `Bass` has four characters, a
-null and one pad byte, so it takes 6 bytes:
+The pad byte is only added when the characters and the null make an odd count. The name `Bass` has four characters, a null and one pad byte, so it takes 6 bytes:
 
 #figure(
   bytefield(
@@ -192,7 +211,8 @@ The field `offset to data` is the length of the name + null terminating byte + p
 
 == Footer
 
-The footer contains 16-bit PCM samples (in Big Endian, as usual). The sample rate may vary.
+The sample data starts at the offset given by the field at `0x04`. A sample is 16-bit PCM in Big Endian, and its start is expressed in samples, not in bytes:
+$ "sample position" = "offset at 0x04" + ("sample start" times 2) $
 
 #stack(
   dir: ttb,

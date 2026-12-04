@@ -9,6 +9,7 @@ enum KObject {
   INDEX
   X_CODE
   TABLE
+  LFO_SHAPE
   ALG_DESC
   INTONATION_TABLE
   VELOCITY_MAP
@@ -34,6 +35,7 @@ enum KObject {
   DITHER
   KDFX_ALG
   STUDIO_PARAM
+  EXCLUSIVE_ZONE
   UNKNOWN
   - int id
 }
@@ -48,6 +50,9 @@ abstract class KFObject {
   # String name
   # int objectId
   # KObject type
+}
+
+class KFRawObject {
 }
 
 class RawData {
@@ -113,17 +118,19 @@ class MDB {
   - int fxflags_outA_outB_fxSwitch_secsamp_rackMix_V_packed
   - int intKey
   - int intTbl
+  - int kbdTrans
   - int listIndex
   - int listTop
   - int localKbdChan
   - int macroState_rfu3_packed
   - int[] markList
   - int oldSetup
+  - int playflags
   - int rfu2
   - int rmode_rpchg_rANO_displayLink_seqTempoLock_packed
   - int rpmap
   - int rvmap
-  - int sampflags_playflags_packed
+  - int sampflags
   - int samptime
   - int scsiID
   - int seqClickProg
@@ -141,7 +148,7 @@ class MDB {
   - int trans
   - int tvmap
   - int view
-  - int xflags_kbdTrans_packed
+  - int xflags
   - int xpmap
   - int xvmap
 }
@@ -564,6 +571,7 @@ enum ProgramSegmentType {
 class KFSoundBlock {
   - int base
   - int copyID
+  - byte[] envelopeData
   - List envelopes
   - List headers
   - int nsfh
@@ -574,12 +582,13 @@ class KFSoundBlock {
 }
 
 class KFSoundBlockEnvelope {
-  - int attackLevel
-  - int attackRate
-  - int decayLevel
-  - int decayRate
-  - int releaseLevel
-  - int releaseRate
+  - int offset
+  - List segments
+}
+
+class Segment {
+  - int level
+  - int rate
 }
 
 class KFSoundBlockHeader {
@@ -717,6 +726,7 @@ class ObjectWrite {
   - byte[] payload
 }
 
+KFObject <|-- KFRawObject
 KFObject <|-- KFIntonationTable
 KFObject <|-- KFKeyMap
 KFObject <|-- KFMasterParameter
@@ -792,6 +802,7 @@ KFProgramSegment o-- ProgramSegmentIdentifier : id
 KFProgramSegment o-- RawData : segmentContent
 KFSoundBlock o-- "0..*" KFSoundBlockEnvelope : envelopes
 KFSoundBlock o-- "0..*" KFSoundBlockHeader : headers
+KFSoundBlockEnvelope o-- "0..*" Segment : segments
 KFStudio o-- "0..*" FXBus : theBusses
 KFStudio o-- "0..*" FXInput : theInputs
 ObjectLoad o-- StreamFormat : format

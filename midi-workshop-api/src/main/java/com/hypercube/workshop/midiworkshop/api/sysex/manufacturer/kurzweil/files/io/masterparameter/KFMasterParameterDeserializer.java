@@ -96,7 +96,8 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
         mdb.setSysxID(in.readByte() & 0xFF);
         mdb.setTrans(in.readByte() & 0xFF);
         mdb.setDtune(in.readByte() & 0xFF);
-        mdb.setSampflags_playflags_packed(in.readByte() & 0xFF); // Assuming this is 1 byte for now. C struct combines two bytes (sampflags and playflags)
+        mdb.setSampflags(in.readByte() & 0xFF);
+        mdb.setPlayflags(in.readByte() & 0xFF);
         mdb.setRfu2(in.readByte() & 0xFF);
         mdb.setSamptime(in.readByte() & 0xFF);
         mdb.setCurSetup(in.readShort() & 0xFFFF);
@@ -116,7 +117,8 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
         mdb.setContrast(in.readByte() & 0xFF);
         mdb.setView(in.readByte() & 0xFF);
         mdb.setConfirm(in.readByte() & 0xFF);
-        mdb.setXflags_kbdTrans_packed(in.readByte() & 0xFF); // Assuming this is 1 byte from C struct interpretation
+        mdb.setXflags(in.readByte() & 0xFF);
+        mdb.setKbdTrans(in.readByte() & 0xFF);
         mdb.setXvmap(in.readShort() & 0xFFFF);
         mdb.setXpmap(in.readShort() & 0xFFFF);
         mdb.setDchan(in.readByte() & 0xFF);
@@ -152,7 +154,8 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
         out.writeByte((byte) mdb.getSysxID());
         out.writeByte((byte) mdb.getTrans());
         out.writeByte((byte) mdb.getDtune());
-        out.writeByte((byte) mdb.getSampflags_playflags_packed());
+        out.writeByte((byte) mdb.getSampflags());
+        out.writeByte((byte) mdb.getPlayflags());
         out.writeByte((byte) mdb.getRfu2());
         out.writeByte((byte) mdb.getSamptime());
         out.writeShort((short) mdb.getCurSetup());
@@ -172,7 +175,8 @@ public class KFMasterParameterDeserializer extends KFDeserializer {
         out.writeByte((byte) mdb.getContrast());
         out.writeByte((byte) mdb.getView());
         out.writeByte((byte) mdb.getConfirm());
-        out.writeByte((byte) mdb.getXflags_kbdTrans_packed());
+        out.writeByte((byte) mdb.getXflags());
+        out.writeByte((byte) mdb.getKbdTrans());
         out.writeShort((short) mdb.getXvmap());
         out.writeShort((short) mdb.getXpmap());
         out.writeByte((byte) mdb.getDchan());

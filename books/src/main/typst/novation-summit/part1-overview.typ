@@ -11,6 +11,11 @@ The Novation Summit is a bi-timbral synthesizer. Its patches, its global setting
 and written over MIDI with *SysEx* messages. The goal of this book is to describe that protocol precisely enough to
 let people implement editors, librarians and backup tools for the instrument.
 
+#figure(
+  image("assets/summit-crop.jpg", width: 92%),
+  caption: [The Summit#footnote[Photo: Novation.]],
+)
+
 *Novation publishes no SysEx specification for the Summit.* The owner's manual documents the front panel, and the MIDI
 implementation chart documents the controllers. The command set, the patch blocks, the settings block, the wavetable
 container and the encodings belong to the community documentation below.

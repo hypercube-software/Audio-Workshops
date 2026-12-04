@@ -21,7 +21,8 @@ import lombok.Setter;
  * 	ubyte sysxID;
  * 	ubyte trans;
  * 	ubyte dtune;
- * 	ubyte sampflags_playflags_packed; // Combination of bitfields and flags
+ * 	ubyte sampflags;
+ * 	ubyte playflags;
  * 	ubyte rfu2;
  * 	ubyte samptime;
  * 	word curSetup;
@@ -41,7 +42,8 @@ import lombok.Setter;
  * 	ubyte contrast;
  * 	ubyte view;
  * 	ubyte confirm;
- * 	ubyte xflags_kbdTrans_packed; // Combination of bitfields and kbdTrans
+ * 	ubyte xflags;
+ * 	ubyte kbdTrans;
  * 	word xvmap;
  * 	word xpmap;
  * 	ubyte dchan;
@@ -65,10 +67,10 @@ import lombok.Setter;
 @Setter
 @JsonPropertyOrder({
         "tag", "rmode_rpchg_rANO_displayLink_seqTempoLock_packed", "scsiID", "bchan", "rvmap", "rpmap", "intTbl", "intKey", "sysxID", "trans", "dtune",
-        "sampflags_playflags_packed", "rfu2", "samptime", "curSetup", "oldSetup", "curBank", "curEntry",
+        "sampflags", "playflags", "rfu2", "samptime", "curSetup", "oldSetup", "curBank", "curEntry",
         "fxflags_outA_outB_fxSwitch_secsamp_rackMix_V_packed", "curEffect", "localKbdChan", "fxMix", "echan",
         "macroState_rfu3_packed", "curSong", "tvmap", "tpmap", "curDisk", "contrast", "view", "confirm",
-        "xflags_kbdTrans_packed", "xvmap", "xpmap", "dchan", "seqRecDub_seqRecMode_seqLoop_seqSync_packed",
+        "xflags", "kbdTrans", "xvmap", "xpmap", "dchan", "seqRecDub_seqRecMode_seqLoop_seqSync_packed",
         "markList", "seqCountOff_seqClickMode_seqClickChan_packed", "seqClock_seqClickKey_packed",
         "seqKeyWait_seqClickVel_packed", "bootDisk_defaultDisk_packed", "seqClickProg", "seqQuantGrid",
         "seqQuantAmt", "seqQuantSwing", "listIndex", "listTop", "seqTempo"
@@ -113,9 +115,15 @@ public class MDB {
      * master tune cents
      */
     private int dtune;
-    // Packed bitfields for sampgain, sampanalog, spare, sampoptical, samprate, sampAES, intLock, mono, port, portType, smoothSw, monitor, sampstereo (total 2 bytes)
-    // Combined sampflags and playflags in the C struct.
-    private int sampflags_playflags_packed; // This will hold the byte value for these flags
+    /**
+     * Sample flags: sampGain (0x03), sampAnalog (0x04), spare (0x08), sampOptical (0x10), sampRate (0x60), sampAES (0x80)
+     */
+    private int sampflags;
+    /**
+     * Play flags: intLock (0x01), mono (0x02), port (0x04), portType (0x08), smooth (0x10), monitor (0x20),
+     * sampStereo (0xC0: leftOnly 0x40, rightOnly 0x80)
+     */
+    private int playflags;
     /**
      * reserved for future use
      */
@@ -179,8 +187,14 @@ public class MDB {
      * confirmations on/off
      */
     private int confirm;
-    // Packed bitfields for rfumode, xmode, bmode, xbuttons, xpchg and kbdTrans (total 2 bytes)
-    private int xflags_kbdTrans_packed;
+    /**
+     * Transmit flags: rfumode (0x01), xmode (0x02), bmode (0x0C), xbutton (0x10), xpchg (0xE0)
+     */
+    private int xflags;
+    /**
+     * Keyboard transpose, in semitones
+     */
+    private int kbdTrans;
     /**
      * xmit maps, velocity and pressure
      */

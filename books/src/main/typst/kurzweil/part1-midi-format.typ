@@ -110,15 +110,10 @@ Object data is sent in one of two formats, given by the `form` field:
 
 Sizes and offsets are always expressed in unpacked bytes, whatever the format used on the wire.
 
-=== Programs and format versions
+=== Format versions on the wire
 
-A program has a `format` field, always at the same offset, which gives the layout of the rest of the object:
-
-- format 2: K2000 programs,
-- format 3: K2500 programs before KDFX,
-- format 4: K2500 programs after KDFX (version 4 and later).
-
-Two points from the Musician's Reference change how a program must be read or written:
+A program carries its format in the object itself. The tagged segments and the 5 formats are described in
+@program-formats[section]. The MIDI commands add 2 rules:
 
 - a `DUMP` or a `READ` returns the program in the *lowest possible format*. The size given by the `INFO` may therefore
   be larger than the size of the dump. When a dump is received, the size of the `WRITE` message is the one to trust, not

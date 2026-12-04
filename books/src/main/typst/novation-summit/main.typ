@@ -8,6 +8,7 @@
 //     main.typ                    this file
 //     lib.typ                     helpers of the chapters
 //     part1-overview.typ          the instrument, the missing documentation, the sources
+//     part1-hardware.typ          the FPGA oscillators, the Cortex-M, the analog filters
 //     part1-frames.typ            the frame, the commands, the requests, the bank dumps
 //     part1-encodings.typ         the 8-bit and 14-bit encodings, the wave samples
 //     part2-layout.typ            the 510-byte Single patch: name, voice, oscillator common
@@ -59,6 +60,7 @@
 )
 
 #include "part1-overview.typ"
+#include "part1-hardware.typ"
 #include "part1-frames.typ"
 #include "part1-encodings.typ"
 #include "part2-layout.typ"

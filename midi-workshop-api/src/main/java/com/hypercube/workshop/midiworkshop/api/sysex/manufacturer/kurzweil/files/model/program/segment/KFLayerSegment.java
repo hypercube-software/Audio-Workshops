@@ -1,5 +1,6 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.model.program.segment;
 
+import com.fasterxml.jackson.annotation.JsonGetter;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.model.RawData;
 import lombok.Getter;
@@ -29,5 +30,24 @@ public class KFLayerSegment extends KFProgramSegment {
 
     public KFLayerSegment(RawData segmentContent, ProgramSegmentIdentifier id) {
         super(segmentContent, id);
+    }
+
+    @JsonGetter("vMax")
+    public int vMax() {
+        return vRange & 0x07;
+    }
+
+    @JsonGetter("vMin")
+    public int vMin() {
+        return (vRange >> 3) & 0x07;
+    }
+
+    /**
+     * Part number of a Triple: 0 for a normal layer, 1 to 3 for the three layers of a group.
+     * The value lives in the 2 reserved bits of {@code vRange}.
+     */
+    @JsonGetter("triplePart")
+    public int triplePart() {
+        return (vRange >> 6) & 0x03;
     }
 }

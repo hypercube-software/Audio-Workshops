@@ -61,8 +61,8 @@ SysEx messages carry a command byte. The `Command` enum lists all of them, but o
 
 == Known limitations
 
-- Only a subset of object types is deserialized (see the chapter on deserializers). Other types raise an exception in the
-  file reader, or are silently ignored in the SysEx parser.
+- Only a subset of object types is deserialized (see the chapter on deserializers). The other types are kept as raw
+  objects in the file reader, and are silently ignored in the SysEx parser.
 - The stream formats `STREAM` (7 bits per byte) and `NIBBLE` (two bytes per data byte) are both supported when reading. The
   converter only writes `NIBBLE`.
 
@@ -86,6 +86,7 @@ the bit 8 is always 0.
     [`INDEX`], [97], [`$61`], [`00 61`], [Index type],
     [`X_CODE`], [98], [`$62`], [`00 62`], [Executable code],
     [`TABLE`], [100], [`$64`], [`00 64`], [Miscellaneous table (master parameters)],
+    [`LFO_SHAPE`], [101], [`$65`], [`00 65`], [Legacy LFO shape table],
     [`ALG_DESC`], [102], [`$66`], [`00 66`], [C and H wiring diagram],
     [`INTONATION_TABLE`], [103], [`$67`], [`00 67`], [Intonation table],
     [`VELOCITY_MAP`], [104], [`$68`], [`00 68`], [Velocity map],
@@ -111,6 +112,7 @@ the bit 8 is always 0.
     [`DITHER`], [142], [`$8E`], [`01 0E`], [Dither type],
     [`KDFX_ALG`], [143], [`$8F`], [`01 0F`], [KDFX algorithm type],
     [`STUDIO_PARAM`], [144], [`$90`], [`01 10`], [Studio parameter type],
+    [`EXCLUSIVE_ZONE`], [145], [`$91`], [`01 11`], [Exclusive zone (GM banks)],
   ),
 caption: [Object types declared in `KObject`],
 )
@@ -125,7 +127,9 @@ caption: [Object types declared in `KObject`],
 - `objectId`: the object ID inside its type.
 
 Its Jackson annotations allow JSON serialization with a `type` property. Only three subclasses are registered for
-polymorphic JSON: `KFProgram`, `KFSoundBlock` and `KFKeyMap`.
+polymorphic JSON: `KFProgram`, `KFSoundBlock` and `KFKeyMap`. The other types are read into the model classes when a
+deserializer exists, and into `KFRawObject` otherwise: the raw bytes and the name are kept, so a bank that mixes known
+and unknown types can still be read and written back.
 
 == Programs (`KFProgram`)
 
@@ -163,20 +167,30 @@ lists them with their tag, size and the original `.h` file they come from:
   caption: [Program segments declared in `ProgramSegmentType`],
 )
 
-A raw tag is not always the base tag. When a segment type appears several times, the tag values are consecutive: for
-instance `CALSEGTAG` is `0x40` and the next instances are `0x41`, `0x42`... The low part of the raw value is the
-instance ID, and the type is found from the base tag. `ProgramSegmentIdentifier` stores both values.
+A raw tag is not always the base tag. When a segment type appears several times inside one segment list, its tag
+values are consecutive: `ASR` uses `0x10` and `0x11`, `LFO` uses `0x14` and `0x15`, `FCN` uses `0x18` to `0x1B`,
+`ENV` uses `0x21` to `0x23` and `HOBBES` uses `0x50` to `0x53`. The low part of the raw value is the instance ID, and
+the type is found from the base tag. `ProgramSegmentIdentifier` stores both values, and stops on a tag that falls
+between the last instance and the next base tag.
+
+`CALVIN` is not of that kind: it appears once per layer, always with the tag `0x40`, even when the program has several
+layers.
 
 == Sound blocks (`KFSoundBlock`)
 
-A sound block describes a sample. It contains the sample headers (`KFSoundBlockHeader`), which give the sample rate,
-the start and the length of the PCM data, and then the envelope list (`KFSoundBlockEnvelope`, each made of six signed
-16-bit values: attack, decay and release rates and levels).
+A sound block describes a sample. It contains the sample headers (`KFSoundBlockHeader`), which give the sampling
+period, the start and the length of the PCM data, and 2 offsets `env1`/`env2` into a common envelope pool.
+
+`KFSoundBlockEnvelope` holds one parsed envelope: its absolute offset and a list of `Segment` values, each with a
+signed 16-bit rate and level. The list ends on the sentinel, which has `level = 0` and a strongly negative rate. The
+raw pool stays in `KFSoundBlock.envelopeData`, so a read/write cycle keeps the shared segments byte for byte.
 
 == Key maps (`KFKeyMap`)
 
 A keymap links the keys of the keyboard to sound blocks. Its fields are described in the Part I (format) chapter. In
-memory, each entry is a `KeyMapEntry`.
+memory, each entry is a `KeyMapEntry`. `KFKeyMap` exposes `computedEntrySize()`, which follows the method bits, and
+`levelTableOffset(i)`, which applies the self-relative offset of the 8 dynamic levels. The 199 keymaps of the factory
+bank give the same size from the stored `esize` and from `computedEntrySize()`.
 
 == Other types
 
@@ -199,7 +213,7 @@ The following classes exist in the model but are not registered for polymorphic 
     stroke: 0.5pt,
     table.header([*Field*], [*Type*], [*Description*]),
     [`file`], [`File`], [The file that was read],
-    [`header`], [`KFHeader`], [Magic string and `offsetSampleData`, the position of the PCM data],
+    [`header`], [`KFHeader`], [Magic string, `sampleDataOffset`, sample length, part, OS version and machine],
     [`objects`], [`List<KFObject>`], [All the objects found in the file],
   ),
   caption: [Fields of `KurzweilFile`],
@@ -222,11 +236,12 @@ bytes. `readName` and `writeName` follow this rule.
 
 `read()` runs in three steps:
 
-+ It reads the 32-byte header (`KFHeaderDeserializer`), which contains the magic string and the sample data offset.
++ It reads the 32-byte header (`KFHeaderDeserializer`): magic string, length/sample data offset, sample length, part,
+  OS version, machine and first block length.
 + It reads blocks until the size is non-negative. A block size is stored as a negative number that includes itself:
   the real size is `abs(size) - 4`.
 + For each block, `KFObjectDeserializer.deserializeObjects` decodes the objects, then the PCM data of every sound block
-  is extracted at `offsetSampleData + sampleStart * byteDepth`.
+  is extracted at `sampleDataOffset + sampleStart * byteDepth`.
 
 Each extracted PCM is written to `target/sample_<id>_<rate>KHz_16Bits_BE_<length>_<name>.pcm`. The whole file is
 dumped to `target/kurzweil_dump_<file>.json`.
@@ -240,7 +255,9 @@ Inside a block, each object starts with:
 - a 16-bit size, which includes the 4 bytes of the header.
 
 `KFObjectDeserializer` decodes this header and calls the matching deserializer. Types other than `PROGRAM`,
-`SOUND_BLOCK`, `KEYMAP`, `STUDIO` and `TABLE` (master parameters) raise an `IllegalArgumentException`.
+`SOUND_BLOCK`, `KEYMAP`, `STUDIO` and `TABLE` (master parameters) become a `KFRawObject` instead of raising an
+exception. After each object, the reader skips 1 byte when the next offset is odd, because the objects are aligned on
+even offsets.
 
 == Programs and segments
 
@@ -252,8 +269,9 @@ read by the deserializer declared in `ProgramSegmentType` (for example `KFCalvin
 == Sound blocks
 
 `KFSoundBlockDeserializer` reads the sound block fields (`base`, `nsfh`, `off`, `sflags`, `copyID`, `rfu`), then
-`nsfh + 1` headers, then the envelopes. The number of envelopes is computed from the remaining bytes, with 12 bytes per
-envelope.
+`nsfh + 1` headers. For each header it resolves `env1` and `env2` into the common pool and parses the segment list up
+to the sentinel. Two headers, or the 2 envelopes of 1 header, can point to the same offset; the parsed envelopes are
+therefore stored once per offset.
 
 == SysEx messages (`KurzweilSysExParser`)
 

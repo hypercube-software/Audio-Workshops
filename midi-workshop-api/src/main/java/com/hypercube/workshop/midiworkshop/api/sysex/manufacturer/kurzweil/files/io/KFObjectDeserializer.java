@@ -7,6 +7,7 @@ import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.io.sample.KFSoundBlockDeserializer;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.io.studio.KFStudioDeserializer;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.model.KFObject;
+import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.model.KFRawObject;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.model.RawData;
 import com.hypercube.workshop.midiworkshop.api.sysex.util.BitStreamReader;
 import lombok.extern.slf4j.Slf4j;
@@ -64,9 +65,24 @@ public class KFObjectDeserializer extends KFDeserializer {
                 case SOUND_BLOCK -> kfSoundBlockDeserializer.deserialize(objectContent, objectId, null);
                 case KEYMAP -> kfKeyMapDeserializer.deserialize(objectContent, objectId, null);
                 case STUDIO -> kfStudioDeserializer.deserialize(objectContent, objectId, null);
-                case TABLE -> kfMasterParameterDeserializer.deserialize(objectContent, objectId, null);
-                default -> throw new IllegalArgumentException("Not yet supported: " + type);
+                // TABLE is a generic container: only ID 16 is the Master block (mastb, 524 bytes).
+                // The other tables, such as Faders (ID 37), have their own layout.
+                case TABLE -> objectId == 16
+                        ? kfMasterParameterDeserializer.deserialize(objectContent, objectId, null)
+                        : new KFRawObject(objectContent, type, readName(objectContent.bitStreamReader()), objectId);
+                default -> {
+                    // Keep the raw bytes of the types that have no model yet (KDFX_PRESET, SETUP_2...).
+                    // A whole bank can then be read, listed and written back without losing objects.
+                    String name = readName(objectContent.bitStreamReader());
+                    log.debug("No model for type {}, kept as raw object '{}'", type, name);
+                    yield new KFRawObject(objectContent, type, name, objectId);
+                }
             });
+
+            // Objects are aligned on even offsets: the byte after an odd-sized object is padding.
+            if (((position + 4 + size) & 1) != 0) {
+                in.skipBytes(1);
+            }
         }
         return objects;
     }

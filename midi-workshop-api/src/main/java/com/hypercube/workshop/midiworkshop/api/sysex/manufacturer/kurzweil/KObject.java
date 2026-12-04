@@ -34,6 +34,10 @@ public enum KObject {
      */
     TABLE(100),
     /**
+     * Legacy LFO shape table. ID: 101 (0x65)
+     */
+    LFO_SHAPE(101),
+    /**
      * C&H wiring diagram type. ID: 102 (0x66)
      */
     ALG_DESC(102),
@@ -140,6 +144,10 @@ public enum KObject {
      * Studio parameter type. ID: 144 (0x0110)
      */
     STUDIO_PARAM(144),
+    /**
+     * Exclusive zone object, 148 bytes, used by the GM banks. ID: 145 (0x91)
+     */
+    EXCLUSIVE_ZONE(145),
     UNKNOWN(0);
 
     private final int id;

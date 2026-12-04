@@ -91,21 +91,39 @@ tuning and volume information. It is made of a header followed by a variable num
     [`cents`], [2], [Cents per entry],
     [`nelem`], [2], [Number of entries per level],
     [`esize`], [2], [Entry size],
-    [`level`], [16], [Offset to timbre level arrays (8 shorts)],
+    [`level`], [16], [8 signed offsets to the dynamic level tables, each relative to its own word],
     [`entries`], [Variable], [List of `KeyMapEntry` entries (quantity: `1 + nelem`)],
   ),
   caption: [Key map structure (`KFKeyMap`)],
 )
 
-=== Field 'method'
+The name is the name of the object, not a field inside the key map data. The data starts with `block`: there is no
+internal `name` field to skip.
+
+The 8 words of `level` point to the *8 dynamic levels* (ppp, pp, p, mp, mf, f, ff, fff) used by the VTRIG and the
+velocity selection. Each word is a signed 16-bit offset *relative to its own position*, not to `level[0]`:
+
+$ "table"[i] = "data" + "0x0C" + 2 times i + "level"[i] $
+
+Two consecutive levels can point to the same table, which is then stored once. The tables are contiguous from
+`data + 0x1C`, each with `nelem + 1` entries of `esize` bytes.
 
 The *`method`* field is a set of bits describing which fields are present in each entry. A key map read via MIDI
-contains all fields, therefore the field is always `0x17` (00010111).
+contains all fields and uses `0x17` (00010111). A key map stored in a file only carries the fields it uses, and the
+factory bank uses 11 values: `0x01`, `0x03`, `0x05`, `0x07`, `0x09`, `0x0B`, `0x0D`, `0x0F`, `0x11`, `0x15` and
+`0x17`.
 
 The 2 bits tuning type can be:
 - 00: none
 - 01: 8 bit tuning
 - 10: 16 bit tuning
+
+The *`esize`* field is stored, and it follows the method bits:
+
+$ "esize" = 1 + (2 " if " "0x02") + (1 " if " "0x04") + (1 " if " "0x08") + (2 " if " "0x10") $
+
+The count is 1 byte for `root`, 2 for `sblk`, 1 for `atten`, 1 for 8-bit `tuning` and 2 for 16-bit `tuning`. The 199
+keymaps of the factory bank follow this formula without exception.
 
 #figure(
   bytefield(
@@ -153,6 +171,9 @@ The fields of an entry depend on the bits of the `method` field:
   caption: [Key map entry structure (`KeyMapEntry`)],
 )
 
+An entry read via MIDI uses all the fields, so it takes 6 bytes: `tuning` at offsets 0-1, `atten` at 2, `sblk` at
+3-4 and `root` at 5. The entry exists for every key from 0 to `nelem`; the key map has no `loKey` field.
+
 == Master block
 
 The master parameter block (type `TABLE`, 100 defined in *`mastb.h`*) stores the global settings of the unit. It is made
@@ -169,7 +190,7 @@ of four blocks:
     fill: (x, y) => if y == 0 { luma(230) },
     stroke: 0.5pt,
     table.header([*Field Name*], [*Size in Bytes*], [*Description*]),
-    [`m`], [71], [Master Parameter Block (MDB) structure],
+    [`m`], [72], [Master Parameter Block (MDB) structure],
     [`z`], [16], [Keyboard Zone Parameter Block (ZDB) structure],
     [`c`], [256], [Array of 16 MIDI Channel Parameter Block (CDB) structures, 16 bytes each],
     [`sb`], [180], [Search buffers (10 x 18 ubytes array)],
@@ -211,7 +232,8 @@ It is defined in *`mdb.h`*. This object cover many things about kurzweil units:
     [`sysxID`], [1], [System exclusive id number],
     [`trans`], [1], [Master receive transpose semitones],
     [`dtune`], [1], [Master tune cents],
-    [`bitfield2`], [1], [Combined bitfields for sampflags and playflags],
+    [`sampflags`], [1], [Sample flags: gain, analog, optical, rate, AES],
+    [`playflags`], [1], [Play flags: intLock, mono, port, portType, smooth, monitor, stereo],
     [`rfu2`], [1], [Reserved for future use],
     [`samptime`], [1], [Time to sample for],
     [`curSetup`], [2], [Actual current setup, 0 means use master zone],
@@ -234,7 +256,8 @@ It is defined in *`mdb.h`*. This object cover many things about kurzweil units:
     [`contrast`], [1], [Contrast adjust for LCD display],
     [`view`], [1], [Display mode; big name or list],
     [`confirm`], [1], [Confirmations on/off],
-    [`bitfield5`], [1], [Combined bitfields for rfumode, xmode, bmode, xbuttons, xpchg and kbdTrans],
+    [`xflags`], [1], [Transmit flags: rfumode, xmode, bmode, xbutton, xpchg],
+    [`kbdTrans`], [1], [Keyboard transpose, in semitones],
     [`xvmap`], [2], [Xmit maps, velocity and pressure],
     [`xpmap`], [2], [Xmit maps, velocity and pressure],
     [`dchan`], [1], [Drum channel],
@@ -259,6 +282,36 @@ It is defined in *`mdb.h`*. This object cover many things about kurzweil units:
     [`seqTempo`], [2], [Sequencer tempo],
   ),
   caption: [Master parameter block (MDB)],
+)
+
+The 72 bytes of `mdb` add up to the first field of `mastb`: 72 + 16 + 256 + 180 = 524 bytes. The 2 tables below give the masks of the flag bytes that carry several settings.
+
+#figure(
+  table(
+    align: left,
+    columns: (auto, auto, 1fr),
+    fill: (x, y) => if y == 0 { luma(230) },
+    stroke: 0.5pt,
+    table.header([*Field*], [*Mask*], [*Meaning*]),
+    [`sampflags`], [`03`], [Sample gain],
+    [], [`04`], [Analog input],
+    [], [`10`], [Optical input],
+    [], [`60`], [Sample rate],
+    [], [`80`], [AES input],
+    [`playflags`], [`01`], [Intonation lock],
+    [], [`02`], [Mono],
+    [], [`04`], [Portamento],
+    [], [`08`], [Portamento type],
+    [], [`10`], [Smooth release],
+    [], [`20`], [Monitor],
+    [], [`C0`], [Stereo sample: left only `40`, right only `80`],
+    [`xflags`], [`01`], [Reserved mode],
+    [], [`02`], [Transmit mode],
+    [], [`0C`], [Bank mode],
+    [], [`10`], [Transmit button],
+    [], [`E0`], [Transmit program change],
+  ),
+  caption: [Masks of the MDB flag bytes],
 )
 
 The `bitfield1` meaning:
@@ -576,9 +629,49 @@ It is related to the following page:
   caption: [MIDI channel parameter block (CDB)],
 )
 
+#pagebreak(weak: true)
 == Program
 
 A program is made of multiple segments identified by a tag.
+
+=== Program format versions <program-formats>
+
+A program has a `fmt` byte, at offset 1 of `PGM_COMMON`, which gives the version of the whole object. The 5 versions
+share the same grammar of tagged segments; they differ by 2 runtime sizes and by the segments they carry.
+
+#block(breakable: false, figure(
+  table(
+    align: left,
+    columns: (auto, auto, auto, auto, 1fr),
+    fill: (x, y) => if y == 0 { luma(230) },
+    stroke: 0.5pt,
+    table.header([*`fmt`*], [*Platform*], [*Runtime header*], [*Runtime layer*], [*Change*]),
+    [`1`], [K2000 v1/v2], [`0x32`], [`0xE0`], [Original format],
+    [`2`], [K2000 v3], [`0x32`], [`0xE0`], [Adds the tags `0x11`, `0x15`, `0x19` and `0x1B`],
+    [`3`], [K2500], [`0x15A`], [`0xF0`], [Adds `ATK` (`0x27`); `FXRT` and `HAM` inline],
+    [`4`], [K2500/K2600], [`0x15A`], [`0xF0`], [Tagged `FX_ROOT` (`0x68`), `FX_PART` (`0x69`) and `HAM` (`0x78`-`0x7A`)],
+    [`5`], [K2600 v2+], [`0x15A`], [`0xF0`], [Runtime and edit format; the Triple programs use it],
+  ),
+  caption: [The 5 program formats],
+))
+
+The runtime sizes are the sizes of the C structures in memory, not offsets in the file:
+
+- the header is `0x32` bytes in formats 1 and 2, `0x15A` bytes in formats 3, 4 and 5,
+- a layer is `0xE0` bytes in formats 1 and 2, `0xF0` bytes in formats 3, 4 and 5.
+
+The stored stream is *sparse*: a segment that keeps its default value is omitted, not written as zeros. Consequently:
+- the first `LAYER` is not at a fixed offset: it depends on the header segments that are present,
+- the distance between 2 `LAYER` segments is not fixed: it depends on the layer segments that are present,
+- `ATK` (`0x27`) is optional, so a layer without it is shorter in the stream even though its runtime size stays `0xF0`.
+
+A parser therefore walks the tags and their sizes. It never jumps over `0x32`, `0x15A`, `0xE0` or `0xF0` in the file.
+
+The K2600 opens formats 2 to 5 and writes them back as format 5. Format 1 is not accepted directly: a K2000 v3 OS first converts it to format 2. The conversion only adds segments and rewrites `fmt`.
+
+Format 5 is the runtime and edit format of the K2600, so every program read by the unit ends up in it. It is not a
+synonym of *Triple*: a Triple is a group of 3 layers marked in `vRange`, whatever the format. The marker and the
+grouping rules are given in @triple[chapter]
 
 === Program Common segment
 
@@ -737,17 +830,17 @@ _Global size: 32 bytes_
     stroke: 0.5pt,
     table.header([*Field Name*], [*Size in Bytes*], [*Description*]),
     [`tag`], [1], [Identification tag (value `0x40`)],
-    [`subTag`], [1], [Secondary tag],
-    [`trans`], [1], [Transpose],
+    [`subTag`], [1], [Secondary tag, `0x7F` on the 1 394 layers of the factory bank],
+    [`trans`], [1], [Transpose, from -123 to +127 semitones],
     [`dtune`], [1], [Fine tuning (cents)],
     [`tkScale`], [1], [Key tracking scale],
     [`tvScale`], [1], [Velocity tracking scale],
     [`tcontrol`], [1], [Control source],
     [`trange`], [1], [Range],
-    [`skeymap`], [2], [Object ID of the stereo keymap],
+    [`skeymap`], [2], [Object ID of the stereo keymap (`KEYMAP`, type `0x85`)],
     [`sroot`], [1], [Stereo root key],
-    [`slegato`], [1], [Stereo legato],
-    [`keymap`], [2], [Object ID of the mono keymap],
+    [`slegato`], [1], [Stereo legato, bit 4 is the alternative start flag],
+    [`keymap`], [2], [Object ID of the mono keymap (`KEYMAP`, type `0x85`)],
     [`root`], [1], [Mono root key],
     [`legato`], [1], [Mono legato],
     [`tshift`], [1], [Pitch shift],
@@ -762,12 +855,16 @@ _Global size: 32 bytes_
     [`pmin`], [1], [Pitch minimum],
     [`pmax`], [1], [Pitch maximum],
     [`psource`], [1], [Pitch modulation source],
-    [`ccr`], [2], [Pitch tracking parameters],
-    [`alg`], [1], [Algorithm chosen],
+    [`ccr`], [2], [Pitch tracking; the second byte carries `umumum` (bit 0), `pbmode` (bits 1-2) and `umumum2` (bits 3-7)],
+    [`alg`], [1], [Algorithm chosen, from 1 to 123 in the factory bank],
     [`fineHz`], [1], [Fine frequency (Hz)],
   ),
   caption: [Calvin segment (CALSEGTAG)],
 )
+
+The pitch bend mode of a layer is therefore `(ccr >> 1) & 3`, read on the 16-bit field. The algorithm range is the
+one of the factory bank: 48 distinct values between 1 and 123. The segment is also the only place where a layer
+names its key maps, one mono and one stereo.
 
 === Channel segment
 
@@ -824,7 +921,7 @@ _Global size: 8 bytes_
     table.header([*Field Name*], [*Size in Bytes*], [*Description*]),
     [`tag`], [1], [Identification tag (value `0x0F`)],
     [`chan`], [1], [Associated channel],
-    [`prog`], [1], [Program],
+    [`prog`], [1], [Object ID of the `KDFX_PRESET` used by the program],
     [`mix`], [1], [Mix],
     [`ctl1`], [1], [Control 1],
     [`out1`], [1], [Output 1],
@@ -834,13 +931,16 @@ _Global size: 8 bytes_
   caption: [Effect segment (EFXSEGTAG)],
 )
 
+Only `prog` varies in the factory bank: it names a `KDFX_PRESET` on 241 of the 247 programs. The other fields keep
+their default value, which is 0 in the whole bank.
+
 === ENC/ATK segment
 
 The ENC segment (`ENCSEGTAG`) and the ATK segment (`ATKSEGTAG`) share the same structure. The tag value tells them
 apart: `0x20` for ENC, `0x27` for ATK. Both appear in each layer.
 
-- ENV stands for "Enveloppe control"
-- ATK stands for "Impact/attack control" which is not avaiable in K2000 units
+- ENV stands for *envelope control*
+- ATK stands for *impact/attack control*, which is not available on K2000 units
 
 They are related to the following pages:
 
@@ -1077,7 +1177,7 @@ _Global size: 8 bytes_
     table.header([*Field Name*], [*Size in Bytes*], [*Description*]),
     [`tag`], [1], [Identification tag (value `0x69`)],
     [`num`], [1], [Effect slot number],
-    [`strip`], [1], [Effect strip],
+    [`strip`], [1], [4-bit mask of the strips inside the preset or the algorithm],
     [`param`], [1], [Parameter number],
     [`adjust`], [1], [Adjustment],
     [`source`], [1], [Modulation source],
@@ -1086,6 +1186,10 @@ _Global size: 8 bytes_
   ),
   caption: [Effect part segment (FXPTSEGTAG)],
 )
+
+`strip` is a mask, not an index from 0 to 3. The factory bank uses exactly the 10 values `01`, `03`, `05`, `07`,
+`09`, `0A`, `0B`, `0C`, `0D` and `0E`. It selects strips inside the preset or the algorithm; it does not select the
+buses of the STUDIO.
 
 === Hobbes segment
 
@@ -1103,7 +1207,7 @@ _Global size: 16 bytes_
     stroke: 0.5pt,
     table.header([*Field Name*], [*Size in Bytes*], [*Description*]),
     [`tag`], [1], [Identification tag (value `0x50`)],
-    [`subTag`], [1], [Secondary tag],
+    [`subTag`], [1], [Secondary tag, from 0 to 255; it is a parameter, not an index],
     [`coarse`], [1], [Coarse value],
     [`fine`], [1], [Fine value],
     [`kScale`], [1], [Key tracking scale],
@@ -1114,13 +1218,16 @@ _Global size: 16 bytes_
     [`minDepth`], [1], [Minimum depth],
     [`maxDepth`], [1], [Maximum depth],
     [`source`], [1], [Modulation source],
-    [`bitfield1`], [1], [Bitfield (downShift, filtAlg)],
+    [`tscr`], [1], [Bitfield: `downShift` in bits 0-1, `filtAlg` in bits 2-7],
     [`moreTscr`], [1], [Additional parameters],
-    [`bitfield2`], [1], [Bitfield (headRoom, pair, rfu2)],
-    [`bitfield3`], [1], [Bitfield (rfu, panMode, pan)],
+    [`output1`], [1], [Bitfield: `headRoom` in bits 0-2, `pair` in bits 3-4, reserved in bits 5-7],
+    [`output2`], [1], [Bitfield: reserved in bits 0-1, `panMode` in bits 2-3, `pan` in bits 4-7],
   ),
   caption: [Hobbes segment (HOBSEGTAG)],
 )
+
+The `pair` field (2 bits) and the `panMode` field (2 bits) agree with the output routing of KDFX. The `subTag` values
+`0x1B` and `0x1D` classify special programs.
 
 === Layer segment
 
@@ -1143,7 +1250,7 @@ _Global size: 16 bytes_
     [`tune`], [1], [Tune],
     [`loKey`], [1], [Layer low key],
     [`hiKey`], [1], [Layer high key],
-    [`vRange`], [1], [Velocity range (vMax, vMin, vRfu)],
+    [`vRange`], [1], [Velocity range: `vMax` bits 0-2, `vMin` bits 3-5, `vRfu` bits 6-7],
     [`eSwitch`], [1], [Enable switch],
     [`flags`], [1], [Flags (ignRels, ignSust, ignSost, ignSusp, atkHold, susHold)],
     [`moreFlags`], [1], [More flags (pwlDis, enbRev, opaque, stereo, channum, keyUp)],
@@ -1156,6 +1263,12 @@ _Global size: 16 bytes_
   ),
   caption: [Layer segment (LYRSEGTAG)],
 )
+
+The 2 bits `vRfu` are the part number of a *Triple*: 0 for a normal layer, 1 to 3 for the 3 layers of a group. They
+hold `0x40`, `0x80` and `0xC0` in `vRange`. @triple[chapter] gives the grouping rules.
+
+`trans` and `tune` are real fields of the format. The factory bank keeps them at 0 on all its 1 394 layers: the
+transposition that plays is the one of `CALVIN.trans`.
 
 === KB3 Hammond segment 1
 

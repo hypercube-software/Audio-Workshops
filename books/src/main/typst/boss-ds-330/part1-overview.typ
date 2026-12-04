@@ -15,6 +15,11 @@ written over MIDI with *SysEx* messages.
 The goal of this book is to describe the format precisely enough to let people implement editors and backup
 tools for the instrument.
 
+#figure(
+  image("assets/ds330.jpg", width: 80%),
+  caption: [The DS-330#footnote[Photo: the author, from the Audio-Gears collection.]],
+)
+
 == Disclaimer
 
 This document is *not* an official Roland or Boss documentation. Neither Roland nor Boss has reviewed,
