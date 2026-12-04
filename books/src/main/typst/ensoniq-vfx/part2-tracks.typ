@@ -52,7 +52,7 @@ The 4 bytes of the program pointer hold the program number `N` and a 24-bit poin
 The unit rebuilds the pointer from the program number when it receives the message; only `N` is significant
 for a host.
 
-The bytes of a Track Parameters message are not reversed.
+The decoded bytes of a Track Parameters message are not mirrored.
 
 == The 287 bytes
 

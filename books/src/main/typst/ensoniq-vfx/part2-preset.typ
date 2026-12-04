@@ -20,10 +20,10 @@ holds 48 logical bytes:
   caption: [The blocks of a preset],
 ) <tab-preset-blocks>
 
-== The mirror encoding
+== The mirror layout
 
-The bytes of a preset travel in *mirror* order: bit 7 and bit 0 are swapped, bit 6 and bit 1, and so on. This
-is a bit reversal, not a complement, so a byte is decoded with:
+After the MIDI decoding, the preset bytes are stored in *mirror* order: bit 7 and bit 0 are swapped, bit 6 and
+bit 1, and so on. This is a bit reversal, not a complement, so a decoded byte is read with:
 
 #nonum[
   ```text
@@ -33,15 +33,18 @@ is a bit reversal, not a complement, so a byte is decoded with:
   ```
 ]
 
-The rule applies to bytes `0` to `9` of each track and to the 11 bytes of the effect block. Byte `10` of a
-track, the number of the internal program, travels as it is.
+The mirror applies to bytes `0` to `9` of each track and to the 11 bytes of the effect block. Byte `10` of a
+track, the number of the internal program, is not mirrored.
 
-The 3 status bytes at offsets `33` to `35` are not documented and are not reversed. A host preserves them when
+The 3 status bytes at offsets `33` to `35` are not documented and are not mirrored. A host preserves them when
 it dumps and loads a preset.
+
+*The manual gives no reason for this layout.* It is the way the preset object is stored, and the dump preserves
+it.
 
 == A track
 
-After the mirror, a track shows these fields:
+After the MIDI decoding and the mirror, a track shows these fields:
 
 #kfigure(
   ptable(
@@ -57,7 +60,7 @@ After the mirror, a track shows these fields:
     [`7`], [`llllllpp`], [Release, 6 bits (7 to 2); Pan, 2 bits (1 to 0)],
     [`8`], [`ppppppee`], [Pan, 6 bits (7 to 2); Effect Routing, 2 bits (1 to 0)],
     [`9`], [`esxxxxxx`], [Effect Routing, 1 bit (7); Sustain, 1 bit (6); 6 reserved bits],
-    [`10`], [`iiiiiiii`], [Number of the internal program, `0` to `179`, not reversed],
+    [`10`], [`iiiiiiii`], [Number of the internal program, `0` to `179`, not mirrored],
   ),
   caption: [The fields of a track],
 ) <tab-preset-track>
@@ -84,7 +87,7 @@ bytes `0` to `9` after the mirror and `b10` the raw byte 10, the fields rebuild 
   ```
 ]
 
-A real track starts with these raw bytes:
+A real track has these decoded bytes:
 
 #nonum[
   ```text
@@ -92,7 +95,7 @@ A real track starts with these raw bytes:
   ```
 ]
 
-After the mirror of bytes `0` to `9`, and with byte `10` read as it is, the track gives:
+After the MIDI decoding, and after the mirror of bytes `0` to `9`, the track gives (byte `10` read as it is):
 
 #kfigure(
   ptable(
@@ -160,7 +163,7 @@ The bits are written from the most significant on the left. The fields rebuild a
 The same pattern gives parameters 3 to 8. The effect select uses 7 bits and runs from `0` to `21`; each mix
 uses 7 bits and each parameter 8 bits.
 
-A real effect block starts with these bytes, before and after the mirror:
+A real effect block has these decoded bytes, before and after the mirror:
 
 #nonum[
   ```text

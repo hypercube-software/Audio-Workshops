@@ -70,7 +70,7 @@ for a host. The odd bytes that the table does not name are left at `0`.
 The *control block* at offset `4` records the state of the controllers of the track. It belongs to the live
 state of the Multi, and a host that writes a track keeps it.
 
-The bytes of a *Multi-Set* are not reversed. This is the difference with the *preset* blocks of
+The decoded bytes of a *Multi-Set* are not mirrored. This is the difference with the *preset* blocks of
 #cref(<chap-preset>).
 
 == The status and the effect

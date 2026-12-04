@@ -77,5 +77,5 @@ MIDI key and its fine tuning as 2 fields of 7 bits.
 
 == The byte order
 
-The bytes of a *program* travel as they are, without inversion. This is the difference with the *preset* blocks
-of #cref(<chap-preset>), whose bytes are reversed bit by bit.
+The decoded bytes of a *program* keep their order, without mirror. This is the difference with the *preset* blocks
+of #cref(<chap-preset>), whose decoded bytes are mirrored bit by bit.

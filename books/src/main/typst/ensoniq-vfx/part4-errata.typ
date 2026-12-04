@@ -24,7 +24,7 @@ differences between the OS versions.
   caption: [The corrections of the manual],
 ) <tab-errata>
 
-The *mirror* of a preset is a reversal of the bits, not a complement. A host that applies `^ 0xFF` reads every
+The *mirror* of a preset is a reversal of the bits, after the MIDI decoding, not a complement. A host that applies `^ 0xFF` reads every
 field wrong. Byte `10` of a track keeps its normal order, so the mirror covers bytes `0` to `9` only.
 
 == Limits
