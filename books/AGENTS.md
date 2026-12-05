@@ -95,6 +95,8 @@ everything the build and the Docsify site know about the book:
 | `models`       | YAML list of models                                           |
 | `description`  | Book presentation, for Docsify (free text, multi-line)        |
 | `theme`        | Artwork theme, defined in `config/themes.yaml`                |
+| `device`       | Device name in the Docsify table (optional; default: brand + models) |
+| `site-title`   | Book title in the Docsify table (optional; default: subtitle or title) |
 | `root`         | Typst root, relative to `books/` (`src/main/typst`)           |
 | `entry`        | Entry point, relative to `root` (`kurzweil/main.typ`)         |
 | `pdf`          | PDF name produced in `books/target/`                          |
@@ -120,6 +122,22 @@ The `>-` block folds the description onto one logical line; `|` keeps the line b
 relative to the `books/` module, never to the current directory: the build works from the repository
 root as well as from `books/`. Adding a book = adding a file here and a directory under
 `src/main/typst/`, without touching the POM.
+
+## Docsify books page
+
+`src/main/generator/GenerateDocsifyBooksPage.java` reads `config/books/*.yaml` and rewrites 2 things
+in `site/docs/midi-sysex.md`:
+
+- the block between `<!-- BEGIN BOOKS TABLE -->` and `<!-- END BOOKS TABLE -->`;
+- every `<book-card>...</book-card>` element, matched by its `pdf` attribute.
+
+It runs at `generate-resources`, right after the books are compiled. The table columns are Cover,
+Manufacturer, Device, Title, Description and Download; rows are sorted by brand, then device. A card
+title is `title`, an em dash, `subtitle` and a final period. Never edit the block or the cards by
+hand: change the book YAML and rebuild.
+
+The optional `device` and `site-title` keys override the generated labels when the brand/model pair
+is not the name shown on the site.
 
 ## Book settings
 

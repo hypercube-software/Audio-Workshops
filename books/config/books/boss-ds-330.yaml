@@ -1,9 +1,10 @@
 # Boss DS-330 Sysex Format Reference
 title: Boss DS-330
-subtitle: Sysex Format Reference
+subtitle: SysEx Format Reference
 brand: Roland
 models:
   - DS-330
+device: Boss DS-330 (Sound Canvas)
 description: >-
   A 16-part multitimbral sound module of the early 1990s, and a Roland Sound
   Canvas rebadged by Boss. This book documents its SysEx protocol: the system
