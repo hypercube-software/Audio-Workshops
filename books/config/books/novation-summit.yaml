@@ -1,0 +1,15 @@
+# Novation Summit Sysex Format Reference
+title: Novation Summit
+subtitle: Sysex Format Reference
+brand: Novation
+models:
+  - Summit
+description: >-
+  A bi-timbral synthesizer from Novation. Novation publishes no SysEx
+  specification for it, so this book restates the community spreadsheet
+  attributed to SerErris and adds the frame layouts and the encodings.
+theme: azure
+root: src/main/typst
+entry: novation-summit/main.typ
+pdf: novation-summit-sysex-guide.pdf
+cover: ../site/docs/assets/novation-summit-sysex-guide-cover.jpg

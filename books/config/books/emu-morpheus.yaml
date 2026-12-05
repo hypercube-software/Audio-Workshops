@@ -1,0 +1,16 @@
+# E-mu Morpheus & UltraProteus Sysex Format Reference
+title: E-mu Morpheus & UltraProteus
+subtitle: Sysex Format Reference
+brand: E-mu
+models:
+  - Morpheus
+  - UltraProteus
+description: >-
+  Two rack modules of the 1990s built around the E-mu Z-plane synthesis: the
+  Morpheus (1993) and the UltraProteus (1994). They share one SysEx dialect,
+  documented here once, with the points where the 2 machines differ.
+theme: indigo
+root: src/main/typst
+entry: emu-morpheus/main.typ
+pdf: emu-morpheus-ultraproteus-sysex-guide.pdf
+cover: ../site/docs/assets/emu-morpheus-ultraproteus-sysex-guide-cover.jpg

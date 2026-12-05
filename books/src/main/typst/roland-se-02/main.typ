@@ -24,16 +24,16 @@
 // =============================================================================
 #import "../common/settings.typ": *
 
+#let book-theme = sys.inputs.at("book-theme", default: "red")
+
 #show: init.with(
   title: "Roland SE-02",
   subtitle: "Sysex Format Reference",
   author: "2026",
   lang: "en",
-  // Red artwork for this book; the Kurzweil book uses the blue variant.
-  cover: red-book-cover,
-  part-background: red-part-background,
-  banners: red-banners,
-  image-index: red-outline-banner,
+  // Theme selected by config/books/roland-se-02.yaml. The default keeps a
+  // direct `typst compile` working without --input.
+  theme-name: book-theme,
   // Colours of this book. Any key not set here falls back to `default-theme`.
   theme: (
     main: rgb("#c8102e"),

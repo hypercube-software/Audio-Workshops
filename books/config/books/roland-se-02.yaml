@@ -1,0 +1,15 @@
+# Roland SE-02 Sysex Format Reference
+title: Roland SE-02
+subtitle: Sysex Format Reference
+brand: Roland
+models:
+  - SE-02
+description: >-
+  A monophonic analog synthesizer of the Roland Boutique line, designed with
+  Studio Electronics. This book documents its SysEx protocol: the system
+  settings, the patches and the sequencer patterns and songs.
+theme: red
+root: src/main/typst
+entry: roland-se-02/main.typ
+pdf: roland-se02-sysex-guide.pdf
+cover: ../site/docs/assets/roland-se02-sysex-guide-cover.jpg

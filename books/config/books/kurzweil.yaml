@@ -1,0 +1,15 @@
+# Inside V.A.S.T Data model - Kurzweil K2600
+title: Inside V.A.S.T Data model
+subtitle: MIDI Development Guide
+brand: Kurzweil
+models:
+  - K2600
+description: >-
+  The K2600 is a Kurzweil V.A.S.T synthesizer. Its patches use a compact PRAM
+  format on disk and a full MIDI format on the wire; this book documents both,
+  with the Java API built around them.
+theme: blue
+root: src/main/typst
+entry: kurzweil/main.typ
+pdf: kurzweil-sysex-guide.pdf
+cover: ../site/docs/assets/kurzweil-sysex-guide-cover.jpg

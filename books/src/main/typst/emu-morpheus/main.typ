@@ -35,17 +35,16 @@
 #import "../common/settings.typ": *
 #import "@preview/codly:1.3.0": codly
 
+#let book-theme = sys.inputs.at("book-theme", default: "indigo")
+
 #show: init.with(
   title: "E-mu Morpheus & UltraProteus",
   subtitle: "Sysex Format Reference",
   author: "2026",
   lang: "en",
-  // Indigo artwork for this book. The other books use blue, red, green, purple,
-  // azure and amber.
-  cover: indigo-book-cover,
-  part-background: indigo-part-background,
-  banners: indigo-banners,
-  image-index: indigo-outline-banner,
+  // Theme selected by config/books/emu-morpheus.yaml. The default keeps a
+  // direct `typst compile` working without --input.
+  theme-name: book-theme,
   // Colours of this book. Any key not set here falls back to `default-theme`.
   theme: (
     main: rgb("#5656ff"),

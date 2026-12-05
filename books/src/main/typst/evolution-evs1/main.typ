@@ -33,17 +33,16 @@
 // =============================================================================
 #import "../common/settings.typ": *
 
+#let book-theme = sys.inputs.at("book-theme", default: "amber")
+
 #show: init.with(
   title: "Evolution EVS-1",
   subtitle: "Sysex Format Reference",
   author: "2026",
   lang: "en",
-  // Amber artwork for this book. The other books use blue, red, green, purple
-  // and azure.
-  cover: amber-book-cover,
-  part-background: amber-part-background,
-  banners: amber-banners,
-  image-index: amber-outline-banner,
+  // Theme selected by config/books/evolution-evs1.yaml. The default keeps
+  // a direct `typst compile` working without --input.
+  theme-name: book-theme,
   // Colours of this book. Any key not set here falls back to `default-theme`.
   theme: (
     main: rgb("#af9e00"),

@@ -24,17 +24,16 @@
 // =============================================================================
 #import "../common/settings.typ": *
 
+#let book-theme = sys.inputs.at("book-theme", default: "purple")
+
 #show: init.with(
   title: "Boss DS-330",
   subtitle: "Sysex Format Reference",
   author: "2026",
   lang: "en",
-  // Purple artwork for this book: a distinct colour from the SE-02 book, which
-  // shares the red variant. Both are Roland machines.
-  cover: purple-book-cover,
-  part-background: purple-part-background,
-  banners: purple-banners,
-  image-index: purple-outline-banner,
+  // Theme selected by config/books/boss-ds-330.yaml. The default keeps a
+  // direct `typst compile` working without --input.
+  theme-name: book-theme,
   // Colours of this book. Any key not set here falls back to `default-theme`.
   theme: (
     main: rgb("#7a3bd6"),

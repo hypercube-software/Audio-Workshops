@@ -34,16 +34,16 @@
 // =============================================================================
 #import "../common/settings.typ": *
 
+#let book-theme = sys.inputs.at("book-theme", default: "azure")
+
 #show: init.with(
   title: "Novation Summit",
   subtitle: "Sysex Format Reference",
   author: "2026",
   lang: "en",
-  // Azure artwork for this book. The other books use blue, red, green and purple.
-  cover: azure-book-cover,
-  part-background: azure-part-background,
-  banners: azure-banners,
-  image-index: azure-outline-banner,
+  // Theme selected by config/books/novation-summit.yaml. The default
+  // keeps a direct `typst compile` working without --input.
+  theme-name: book-theme,
   // Colours of this book. Any key not set here falls back to `default-theme`.
   theme: (
     main: rgb("#1a4b7f"),

@@ -1,0 +1,15 @@
+# Ensoniq VFX Sysex Format Reference
+title: Ensoniq VFX
+subtitle: Sysex Format Reference
+brand: Ensoniq
+models:
+  - VFX
+description: >-
+  A 61-key digital synthesizer released in 1989, with 21 voices, 109 waves, 22
+  effect types and a 12-track multitimbral setup. This book documents its SysEx
+  protocol and its memory layout.
+theme: teal
+root: src/main/typst
+entry: ensoniq-vfx/main.typ
+pdf: ensoniq-vfx-sysex-guide.pdf
+cover: ../site/docs/assets/ensoniq-vfx-sysex-guide-cover.jpg
