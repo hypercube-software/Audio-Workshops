@@ -1,12 +1,6 @@
 # Inside V.A.S.T Data model (Kurzweil K2600)
 
-Blue book of `books/`, text in English, PDF `kurzweil-sysex-guide.pdf`. This file does not repeat what
-`books/AGENTS.md` says (layout, theme, artwork, compilation): it only describes what is specific to
-this book.
-
-```powershell
-.\mvnw.cmd -B -f books\pom.xml "-Dbooks.only=kurzweil" package
-```
+Blue book of `books/`, id `kurzweil`, text in English, PDF `kurzweil-sysex-guide.pdf`.
 
 ## Files
 

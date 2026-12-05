@@ -17,6 +17,27 @@ shared by the whole repository are in the root `AGENTS.md`; they apply to the 8 
   next change will forget one.
 - Rules that concern the whole repository, outside the books, stay in the root `AGENTS.md`.
 
+## Per-book AGENTS.md
+
+Each book may have an `AGENTS.md` next to its `main.typ`. It contains only what is specific to that
+book:
+
+- its theme, directory, `books.only` id and PDF name in the first paragraph;
+- its file list;
+- its parts and chapters;
+- its vocabulary;
+- its own writing rules and specific sections.
+
+Shared rules (configuration, theme, artwork, helpers, tables, captions, compilation) live in this
+file and are never copied into a book file. A book file does not repeat the build command: the only
+parameter is its id, the name of `config/books/<id>.yaml`:
+
+```powershell
+.\mvnw.cmd -B -f books\pom.xml "-Dbooks.only=<id>" package
+```
+
+When a book repeats its file list in the header comment of `main.typ`, keep the 2 lists in sync.
+
 ## The 8 books
 
 | Book | Directory | Theme | Id `books.only` | PDF |
@@ -147,6 +168,24 @@ overrides, ignored when `theme-name` is provided), `copyright:` (`copyright-noti
 A book without artwork passes `theme-name: none, cover: none, image-index: none`: the banners are
 then painted with the theme colours.
 
+## Typst helpers
+
+The books with a `lib.typ` share these helpers. The last rows name the books that provide the extra
+helpers; a book file does not repeat this table.
+
+| Helper | Usage |
+|--------|-------|
+| `ptable(..)` | Parameter table, 8.5pt body, grey header. Same arguments as `table` |
+| `head(..)` | Header row of a `ptable` |
+| `kfigure(..)` | Unbreakable `figure`: the caption stays with the table. For small tables |
+| `cref(<label>)` | Cross-reference to a chapter of another part: prints "Part III, chapter 1", remains clickable |
+| `caveat(body)` | Warning box for an unestablished point, or for a write that damages the memory |
+| `frame(figure, ..fields)` | Bytefield with its colour legend (`evolution-evs1`, `novation-summit`) |
+| `addr(a)` | An address in the book's space, in code font (`roland-se-02`, `boss-ds-330`) |
+| `val(v, hex: ..)` | A parameter value, with its hexadecimal form when it helps (`roland-se-02`, `boss-ds-330`) |
+| `song-part(payload)` | A song part as 8 coloured bytes (`roland-se-02`) |
+| `pattern-step(payload)` | A pattern step as 8 coloured bytes (`roland-se-02`) |
+
 ## Generated artwork
 
 `src/main/generator/GenerateSvgBackgrounds.java` reads `config/themes.yaml` and writes the SVG files
@@ -235,6 +274,8 @@ cells.
   reproduce.
 - A table that compares 2 parameters on the same row of values (for example `FS1` and `FS2`) remains a
   3-column table: it is not 2 glued tables.
+- A large table can break across 2 pages: it remains in an ordinary `figure`. A small table whose
+  caption must stay attached goes in `kfigure`.
 
 ### Bytefields
 
