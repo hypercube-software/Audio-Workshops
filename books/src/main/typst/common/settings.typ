@@ -14,6 +14,7 @@
 //     evolution-evs1/         book "Evolution EVS-1 Sysex Format Reference", entry point main.typ
 //     emu-morpheus/           book "E-mu Morpheus & UltraProteus Sysex Format Reference", entry point main.typ
 //     ensoniq-vfx/            book "Ensoniq VFX Sysex Format Reference", entry point main.typ
+//     m-audio-venom/          book "M-Audio Venom Sysex Format Reference", entry point main.typ
 //
 // A book entry point reuses this file and only overrides what differs. The
 // theme id comes from config/books/<book>.yaml; CompileTypstBooks passes
@@ -52,7 +53,7 @@
 )
 
 // -----------------------------------------------------------------------------
-// Artwork shared by the books, in eight colour variants. Files are produced by
+// Artwork shared by the books, in nine colour variants. Files are produced by
 // books/src/main/generator/GenerateSvgBackgrounds.java during the initialize phase of
 // books/pom.xml, and sized to the real print area: A4 for the cover, 21 x 9.4 cm
 // for the banners. config/themes.yaml gives each variant its seed and its
@@ -109,6 +110,12 @@
 #let teal-outline-banner = image("assets/generated/teal/banner-wave.svg")
 #let teal-bands-banner = image("assets/generated/teal/banner-bands.svg")
 
+#let orange-book-cover = image("assets/generated/orange/cover.svg")
+#let orange-part-background = image("assets/generated/orange/part.svg")
+#let orange-chapter-banner = image("assets/generated/orange/banner-hexagon.svg")
+#let orange-outline-banner = image("assets/generated/orange/banner-wave.svg")
+#let orange-bands-banner = image("assets/generated/orange/banner-bands.svg")
+
 // Backward-compatible names used by the Kurzweil book.
 #let book-cover = blue-book-cover
 #let chapter-banner = blue-chapter-banner
@@ -139,6 +146,7 @@
 #let amber-banners = (amber-chapter-banner, amber-outline-banner, amber-bands-banner)
 #let indigo-banners = (indigo-chapter-banner, indigo-outline-banner, indigo-bands-banner)
 #let teal-banners = (teal-chapter-banner, teal-outline-banner, teal-bands-banner)
+#let orange-banners = (orange-chapter-banner, orange-outline-banner, orange-bands-banner)
 
 // -----------------------------------------------------------------------------
 // Default colours, overridable per book with `init.with(theme: (..))`.

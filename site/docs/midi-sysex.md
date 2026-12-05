@@ -421,6 +421,7 @@ Every guide below is a **free and open source** PDF book dedicated to the SysEx 
 | <a class="guide-cover-link" href="ensoniq-vfx-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/ensoniq-vfx-sysex-guide-cover.jpg" alt="Ensoniq VFX cover"></a> | [Ensoniq](#ensoniq) | **Ensoniq VFX** | SysEx Format Reference | A 61-key digital synthesizer released in 1989, with 21 voices, 109 waves, 22 effect types and a 12-track multitimbral setup. This book documents its SysEx protocol and its memory layout. | [PDF](ensoniq-vfx-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="evolution-evs1-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/evolution-evs1-sysex-guide-cover.jpg" alt="Evolution EVS-1 cover"></a> | [Evolution](#evolution) | **Evolution EVS-1** | SysEx Format Reference | A 16-voice, 8-part multitimbral expander of the early 1990s, with 98 sounds, 20 groups and 1 block of global settings. This book documents its SysEx protocol and the layout of every field. | [PDF](evolution-evs1-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="kurzweil-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/kurzweil-sysex-guide-cover.jpg" alt="Kurzweil K2600 cover"></a> | [Kurzweil](#kurzweil) | **Kurzweil K2600** | Inside V.A.S.T Data model | The K2600 is a Kurzweil V.A.S.T synthesizer. Its patches use a compact PRAM format on disk and a full MIDI format on the wire; this book documents both, with the Java API built around them. | [PDF](kurzweil-sysex-guide.pdf) |
+| <a class="guide-cover-link" href="m-audio-venom-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/m-audio-venom-sysex-guide-cover.jpg" alt="M-Audio Venom cover"></a> | [M-Audio](#m-audio) | **M-Audio Venom** | SysEx Format Reference | A 49-key virtual-analog synthesizer designed by Taiho Yamada and engineers from Alesis, sold under the M-Audio logo in 2011. Often considered the last Alesis synthesizer, it is documented here from its SysEx protocol: the message format, the Single and Multi blocks, the global settings and the arpeggiator patterns. | [PDF](m-audio-venom-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="novation-summit-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/novation-summit-sysex-guide-cover.jpg" alt="Novation Summit cover"></a> | [Novation](#novation) | **Novation Summit** | SysEx Format Reference | A bi-timbral synthesizer from Novation. Novation publishes no SysEx specification for it, so this book restates the community spreadsheet attributed to SerErris and adds the frame layouts and the encodings. | [PDF](novation-summit-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="boss-ds-330-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/boss-ds-330-sysex-guide-cover.jpg" alt="Boss DS-330 (Sound Canvas) cover"></a> | [Roland](#roland) | **Boss DS-330 (Sound Canvas)** | SysEx Format Reference | A 16-part multitimbral sound module of the early 1990s, and a Roland Sound Canvas rebadged by Boss. This book documents its SysEx protocol: the system settings, the patch parameters and the drum maps. | [PDF](boss-ds-330-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="roland-se02-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/roland-se02-sysex-guide-cover.jpg" alt="Roland SE-02 cover"></a> | [Roland](#roland) | **Roland SE-02** | SysEx Format Reference | A monophonic analog synthesizer of the Roland Boutique line, designed with Studio Electronics. This book documents its SysEx protocol: the system settings, the patches and the sequencer patterns and songs. | [PDF](roland-se02-sysex-guide.pdf) |
@@ -1313,29 +1314,41 @@ A 61-key digital synthesizer released in 1989, with 21 voices, 109 waves, 22 eff
 
 ## Venom
 
+<book-card pdf="m-audio-venom-sysex-guide.pdf" cover="assets/m-audio-venom-sysex-guide-cover.jpg" title="M-Audio Venom — SysEx Format Reference.">
+A 49-key virtual-analog synthesizer designed by Taiho Yamada and engineers from Alesis, sold under the M-Audio logo in 2011. Often considered the last Alesis synthesizer, it is documented here from its SysEx protocol: the message format, the Single and Multi blocks, the global settings and the arpeggiator patterns.
+</book-card>
+
 VENOM MIDI implementation can be found in the manual [here](https://synth.market/media/shop_items_docs/M_Audio_Venom_UG_EN.pdf).
 
-- Note the error on page 91: in Chapter "ACK", the `0x7F` Command ID is **ACK**, not **Cancel** as stated
-- The Venom uses packed data, so a decoding key is required. It is a regular one (same as Korg), not a crazy one (like Alesis). This was explained earlier in the chapter [Decoding Key](#decoding-key).
+- Note the error on page 91: in Chapter "ACK", the `0x7F` Command ID is **ACK**, not **Cancel** as stated.
+- Block dumps use the 8-to-7 packing described in [Decoding Key](#decoding-key): 7 useful bytes become 8 MIDI bytes.
+- Individual parameters use a 14-bit value on 2 bytes; names are raw ASCII. Neither is packed and neither carries a checksum.
 
 **Inquiry Request** and response:
 
 ```
 F0 7E 00 06 01 F7
 F0 7E 7F 06 02 00 01 05 63 0E 04 41 31 31 35 34 F7
-               00 01 05                          => M-Audio manufacturer ID
-                        63 0E 04 41              => Unknown (Venom ID?)
-                                   " 1  1  5  4" => Firmware 1.15.4
+00 01 05       => M-Audio manufacturer ID
+63 0E          => family 0x0E63, least significant byte first
+04 41          => member 0x4104, least significant byte first
+31 31 35 34    => ASCII "1154", firmware 1.15.4
+7F             => device ID of the answer
 ```
 
 **Requests format**:
 
 ```
-F0 00 01 05 21 00 cc aa aa aa ck F7
-   00 01 05       => M-Audio manufacturer ID
-            21    => Venom ID
-               00 => Device ID
-cc:
+F0 00 01 05 21 <id> <cmd> [<a1> <a2> <a3>] [<data>] [<ck>] F7
+   00 01 05 => M-Audio manufacturer ID
+          21 => device class of the Venom
+      <id>   => device ID, 00 to 7F; 7F addresses every instrument
+      <cmd>  => command
+<a1> <a2> <a3> => address, present on the commands that carry data
+     <data> => block, 14-bit value or ASCII name
+       <ck> => checksum, block dumps only
+
+Command:
  00 Request ASCII code firmware version
  01 Request Data Dump
  02 Write Data Dump
@@ -1343,35 +1356,38 @@ cc:
  06 Store Patch
  09 Restore factory defaults
  7D Cancel data transfer
- 7E Transfer received successfully (ACK), used when checksums are involved
- 7F Transfer received unsuccessfully (NAK), used when checksums are involved
-aa: memory address
-ck: checksum (for dump only)
+ 7E Transfer received unsuccessfully (NAK), used when checksums are involved
+ 7F Transfer received successfully (ACK), used when checksums are involved
+
+Commands 00, 09, 7D, 7E and 7F carry no address.
 ```
 
 **Memory map**:
 
 ```
-xx:
-	00 = All Patches
-	01 = Individual Patch
-yy:	
-	Patch number when xx = 01
-	00 otherwise
-zz: 
-	packed 14 bit offset
-	$0134 = 0000000100110100 packed 
-	      =  0000001 0110100
-	      =   00000010110100 unpacked
-	      = $B4
-	      = param 180 as stated in the doc
+<a1> is the data type or the object:
+  00 Edit buffer: a2 selects the block (00 to 11), a3 = 00
+  01 Single patch: a2 = bank, a3 = program
+  02 Multi: a2 = bank, a3 = program
+  03 Arp data: a2 = bank, a3 = program
+  04 Arp pattern: a2 = bank, a3 = program
+  05 Single name: a2 = bank, a3 = program
+  06 Multi name: a2 = bank, a3 = program
+  07 Arp name: a2 = bank, a3 = program
+  08 to 14 Individual parameter: offset = a2 * 128 + a3
+  15 Internal data, not documented
+
+The 2 address bytes 01 34 encode the offset 180:
+offset = a2 * 128 + a3 = 1 * 128 + 0x34 = 180 = 0xB4
 ```
 
 
 
+The address column is `<a1> <a2> <a3>` in hex: the first 2 digits are the data type or object, the next 2 the block selector or bank, and the last 2 the program or the low byte of the offset.
+
 | Address  | Section                 | Field                        |
 | -------- | ----------------------- | ---------------------------- |
-| `00....` | Edit Buffer Dump        |                              |
+| `00nn00` | Edit Buffer Dump        | `nn` = block selector, `00` to `11` |
 | `000000` |                         | Global Edit Dump             |
 | `000100` |                         | Single Edit Dump             |
 | `000200` |                         | Multi Edit Dump              |
@@ -1416,11 +1432,12 @@ zz:
 ```shell
 F0 00 01 05 21 00 00 F7
 
-F0 00 01 05 21 7F 76 65 6E 6F 6D 20 31 2E 31 ... F7
-   00 01 05                                   => M-Audio manufacturer ID
-            21                                => Device Class ID
-               7F                             => ACK?
-                   76 65 6E 6F 6D 20 31 2E 31 => ASCII
+F0 00 01 05 21 7F 00 76 65 6E 6F 6D 20 31 2E 31 ... F7
+   00 01 05 => M-Audio manufacturer ID
+          21 => device class
+             7F => device ID
+                00 => command: version string
+                   76 65 ... => ASCII
 
 venom 1.15.4-3904 by pmaresh on Thu Sep 29 09:53:21 2011 
 *** (c) [2009] Avid Technology, Inc.  All rights reserved. 
@@ -1431,7 +1448,7 @@ venom 1.15.4-3904 by pmaresh on Thu Sep 29 09:53:21 2011
 
 Fun fact: `pmaresh` is **Peter Maresh**, a DSP programmer from Alesis now at [Apple](https://www.zoominfo.com/p/Peter-Maresh/1937666090)
 
-**Edit Buffer** request and response:
+**Global edit buffer** request and response:
 
 ```
 F0 00 01 05 21 00 01 00 00 00 F7
@@ -1443,36 +1460,34 @@ Unpacked Data:
 40 40 40 00 78 00 01 7F 01 7F 02 00 7F 7F 00 40 0B 01 7F 00 00
 ```
 
+The 3 address bytes `00 00 00` select the Global block of the edit buffer: `a1` = `00`, `a2` = `00`, `a3` = `00`.
+
 **Single PatchName** request and response:
 
 ```
 F0 00 01 05 21 00 01 05 01 00 F7
 
 Response:
-F0 00 01 05 21 7F 02 05 01 00 00 56 65 6E 6F 6D 6F 75 00 73 20 20 5C F7
-                              <--- PACKED DATA -----------------> CK
+F0 00 01 05 21 7F 02 05 01 00 56 65 6E 6F 6D 6F 75 73 20 20 F7
 
-Unpacked Data:
-56 65 6E 6F 6D 6F 75 73 20 20 00 00 00 00
-V  e  n  o  m  o  u  s                         
+56 65 6E 6F 6D 6F 75 73 20 20 => "Venomous  "
 ```
+
+A name message carries the 10 ASCII characters directly: no packing and no checksum.
 
 **Single PatchName Param** request and response:
 
 ```
 Request first character of Single Patch name:
-As stated in the doc, $013C is the 14 bits address of the value, but we need to pack it
-013C =    000001 00111100
-     =  .0000010 .0111100 (expand every 7 bits)
-     =  00000010 00111100 (Packed MIDI format where bit 8 has to be 0)
-     = $13C
+The 2 address bytes 01 3C encode the parameter offset of PatchName[0]:
+offset = a2 * 128 + a3 = 1 * 128 + 0x3C = 188 = 0xBC
 
 F0 00 01 05 21 00 01 09 01 3C F7
 
-Response:     
+Response:
 F0 00 01 05 21 7F 02 09 01 3C 00 56 F7
 
-0056 is the packed 14 bit value which is 56, the ASCII code of the first letter of the patch 'Venomous'
+00 56 is the 14-bit value: 0 * 128 + 0x56 = 0x56, the ASCII code of 'V'.
 ```
 
 
