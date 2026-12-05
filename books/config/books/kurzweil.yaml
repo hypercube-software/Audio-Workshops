@@ -1,6 +1,7 @@
 # Inside V.A.S.T Data model - Kurzweil K2600
 title: Inside V.A.S.T Data model
 subtitle: MIDI Development Guide
+site-title: Inside V.A.S.T Data model
 brand: Kurzweil
 models:
   - K2600

@@ -16,11 +16,12 @@
                                        brand, models and description of one book
 
         Adding a book is a new file in config/books/, not an edit here. The POM
-        only wires the 3 Java tools, one per build step:
+        only wires the 4 Java tools, one per build step:
 
-          initialize         GenerateSvgBackgrounds  generates the SVG artwork
-          generate-resources CompileTypstBooks      compiles every configured book
-          prepare-package    GenerateBookCovers     renders the Docsify thumbnails
+          initialize          GenerateSvgBackgrounds      generates the SVG artwork
+          generate-resources  CompileTypstBooks          compiles every configured book
+          generate-resources  GenerateDocsifyBooksPage   regenerates the Docsify books page
+          prepare-package     GenerateBookCovers         renders the Docsify thumbnails
 
         By default every book is built, which is what CI and the release need.
         `-Dbooks.only` accepts one or more book ids (the name of their config
@@ -133,6 +134,27 @@
                                 <argument>-Dbooks.target=${books.target}</argument>
                                 <argument>-Dbooks.only=${books.only}</argument>
                                 <argument>${project.basedir}/src/main/generator/CompileTypstBooks.java</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+
+                    <!-- Rewrites the books table and every <book-card> element
+                         of site/docs/midi-sysex.md, from the same book configs.
+                         Runs right after the books are compiled. -->
+                    <execution>
+                        <id>generate-docsify-books-page</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <workingDirectory>${project.basedir}</workingDirectory>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>-cp</argument>
+                                <argument>${project.build.directory}/tool-lib/*</argument>
+                                <argument>-Dbooks.config=${books.config}</argument>
+                                <argument>${project.basedir}/src/main/generator/GenerateDocsifyBooksPage.java</argument>
                             </arguments>
                         </configuration>
                     </execution>
