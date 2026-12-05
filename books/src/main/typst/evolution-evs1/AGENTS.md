@@ -1,12 +1,7 @@
 # Evolution EVS-1 Sysex Format Reference
 
-Amber book of `books/`, in `evolution-evs1/`, text in English, PDF
-`evolution-evs1-sysex-guide.pdf`. This file does not repeat what `books/AGENTS.md` says (layout,
-theme, artwork, compilation): it only describes what is specific to this book.
-
-```powershell
-.\mvnw.cmd -B -f books\pom.xml "-Dbooks.only=evolution-evs1" package
-```
+Amber book of `books/`, id `evolution-evs1`, text in English, PDF
+`evolution-evs1-sysex-guide.pdf`.
 
 ## Specificity: partial manufacturer documentation
 
@@ -44,8 +39,6 @@ tools, without a listing and without a reverse engineering report.
 | `assets/` | Pictures and captures of the chapters (`evs1-board.jpg`, `evs1-editor-01.jpg`, `evs1-editor-02.jpg`) |
 | `assets/algorithms/` | The 28 algorithm diagrams from the manual, `01-fm1.svg` to `28-pmfb.svg` |
 
-The header comment of `main.typ` repeats this list: keep the 2 in sync.
-
 ## Parts and chapters
 
 | Part | Chapters |
@@ -56,17 +49,6 @@ The header comment of `main.typ` repeats this list: keep the 2 in sync.
 | IV. Front panel and examples | 1 Front panel LEDs, 2 Example frames, 3 The editors |
 
 Chapter 1 of part II establishes the 2-offset rule; the following chapters refer to it.
-
-## Helpers of `lib.typ`
-
-| Helper | Usage |
-|--------|-------|
-| `ptable(..)` | Parameter table, 8.5pt body, grey header. Same arguments as `table` |
-| `head(..)` | Header row of a `ptable` |
-| `kfigure(..)` | Unbreakable `figure`: the caption stays with the table. For small tables |
-| `cref(<label>)` | Cross-reference to a chapter of another part: prints "Part III, chapter 1", remains clickable |
-| `frame(figure, ..fields)` | Bytefield with its colour legend |
-| `caveat(body)` | Box for an unestablished point, or for a write that damages the memory |
 
 ## Vocabulary
 

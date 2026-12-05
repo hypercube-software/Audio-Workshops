@@ -1,12 +1,6 @@
 # Boss DS-330 Sysex format
 
-Purple book of `books/`, in `boss-ds-330/`, text in English, PDF `boss-ds-330-sysex-guide.pdf`. This
-file does not repeat what `books/AGENTS.md` says (layout, theme, artwork, compilation): it only
-describes what is specific to this book.
-
-```powershell
-.\mvnw.cmd -B -f books\pom.xml "-Dbooks.only=boss-ds-330" package
-```
+Purple book of `books/`, id `boss-ds-330`, text in English, PDF `boss-ds-330-sysex-guide.pdf`.
 
 ## Files
 

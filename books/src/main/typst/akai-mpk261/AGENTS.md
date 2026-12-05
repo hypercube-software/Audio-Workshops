@@ -1,12 +1,7 @@
 # AKAI MPK-261 Sysex and Memory Reference
 
-Green book of `books/`, text in English (like the 2 other books), PDF
-`akai-mpk-261-sysex-guide.pdf`. This file does not repeat what `books/AGENTS.md` says (layout, theme,
-artwork, compilation): it only describes what is specific to this book.
-
-```powershell
-.\mvnw.cmd -B -f books\pom.xml "-Dbooks.only=akai-mpk261" package
-```
+Green book of `books/`, id `akai-mpk261`, text in English (like the 2 other books), PDF
+`akai-mpk-261-sysex-guide.pdf`.
 
 ## Files
 
@@ -30,8 +25,6 @@ artwork, compilation): it only describes what is specific to this book.
 | `part3-examples.typ` | Chapter 3: writing 1 control, writing 1 colour |
 | `assets/` | Screenshots and board picture |
 
-The header comment of `main.typ` repeats this list: keep the 2 in sync.
-
 ## Parts and chapters
 
 | Part | Chapters |
@@ -42,19 +35,6 @@ The header comment of `main.typ` repeats this list: keep the 2 in sync.
 
 Chapter 1 establishes the memory model; the following chapters refer to it and do not explain it
 again.
-
-## Helpers of `lib.typ`
-
-| Helper | Usage |
-|--------|-------|
-| `ptable(..)` | Parameter table, 8.5pt body, grey header. Same arguments as `table` |
-| `head(..)` | Header row of a `ptable` |
-| `kfigure(..)` | Unbreakable `figure`: the caption stays with the table. For small tables |
-| `cref(<label>)` | Cross-reference to a chapter of another part: prints "Part III, chapter 1", remains clickable |
-| `caveat(body)` | Warning box for a field whose semantics are not fully established |
-
-A large table can break across 2 pages: it remains in an ordinary `figure`. A small table whose
-caption must stay attached goes in `kfigure`.
 
 ## Vocabulary
 
