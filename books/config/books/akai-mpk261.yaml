@@ -1,0 +1,15 @@
+# AKAI MPK-261 Sysex and Memory Reference
+title: AKAI MPK-261
+subtitle: Sysex and Memory Reference
+brand: AKAI
+models:
+  - MPK-261
+description: >-
+  A 61-key MIDI controller of the AKAI MPK2 series, with 141 programmable
+  controls and 30 presets. AKAI never published the memory format of the unit,
+  so this book documents it from the device itself.
+theme: green
+root: src/main/typst
+entry: akai-mpk261/main.typ
+pdf: akai-mpk-261-sysex-guide.pdf
+cover: ../site/docs/assets/akai-mpk-261-sysex-guide-cover.jpg

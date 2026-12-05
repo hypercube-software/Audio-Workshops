@@ -15,16 +15,16 @@
 // =============================================================================
 #import "../common/settings.typ": *
 
+#let book-theme = sys.inputs.at("book-theme", default: "blue")
+
 #show: init.with(
   title: "Inside V.A.S.T Data model",
   subtitle: "MIDI Development Guide",
   author: "2026",
   lang: "en",
-  // Shared artwork, see common/settings.typ
-  cover: blue-book-cover,
-  part-background: blue-part-background,
-  banners: blue-banners,
-  image-index: blue-outline-banner,
+  // Theme selected by config/books/kurzweil.yaml. The default keeps a
+  // direct `typst compile` working without --input.
+  theme-name: book-theme,
   // Colours of this book. Only the accent colour differs from the shared
   // defaults (`default-theme`): cover band, chapter titles and running header
   // keep their values from common/settings.typ.

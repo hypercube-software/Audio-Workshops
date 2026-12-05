@@ -1,0 +1,15 @@
+# Evolution EVS-1 Sysex Format Reference
+title: Evolution EVS-1
+subtitle: Sysex Format Reference
+brand: Evolution
+models:
+  - EVS-1
+description: >-
+  A 16-voice, 8-part multitimbral expander of the early 1990s, with 98 sounds,
+  20 groups and 1 block of global settings. This book documents its SysEx
+  protocol and the layout of every field.
+theme: amber
+root: src/main/typst
+entry: evolution-evs1/main.typ
+pdf: evolution-evs1-sysex-guide.pdf
+cover: ../site/docs/assets/evolution-evs1-sysex-guide-cover.jpg

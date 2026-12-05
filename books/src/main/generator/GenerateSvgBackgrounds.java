@@ -2,25 +2,30 @@
 // Generates the abstract SVG backgrounds shared by the books.
 //
 // Launched by books/pom.xml (exec-maven-plugin, initialize phase) in source-file
-// mode (`java GenerateSvgBackgrounds.java`), with:
-//   -Dsvg.seed=<long>            common seed, the output is reproducible
-//   -Dsvg.<theme>.seed=<long>    seed offset of one theme (its own grid)
-//   -Dsvg.themes=blue,red,...    colour variants to write
-//   -Dsvg.<theme>.<role>=#hex    colour overrides
-//                                (role: base, deep, line, accent, spark)
-//   -Dsvg.out=<dir>              output directory, one sub directory per theme
-//   -Dsvg.debug=true             debug rendering (black background, red and blue meshes)
-//   -Dsvg.force=true             rewrite everything even when nothing changed
+// mode (`java -cp <tool-libs> GenerateSvgBackgrounds.java`), with:
 //
-// The stamp: generated/.stamp holds the SHA-256 of the svg.* properties and of this
-// file. When it matches and the 5 pictures of every theme exist, nothing is written
-// and the run costs a JVM startup only. `mvn clean` keeps the folder (see
-// books/pom.xml), so a clean build reuses the pictures.
+// This is the JDK 11+ single-file source-code launcher, JEP 330 ("Launch
+// Single-File Source-Code Programs"): the JDK compiles this file in memory and
+// runs it, with no build step and no installed class. A marvel of the JDK.
 //
-// Every file has its own Random seeded from svg.seed plus the theme offset, so the
-// same seeds always give the same bytes.
+//   -Dsvg.config=<file>   theme configuration (default: config/themes.yaml)
+//   -Dsvg.debug=true      debug rendering (black background, red and blue meshes)
+//   -Dsvg.force=true      rewrite everything even when nothing changed
 //
-// Output, per theme, in svg.out/<theme>/:
+// The configuration owns the seed, the colours and the output directory. One
+// block per theme under `themes`, the file is shared by every book (see
+// config/themes.yaml). Every path in it is relative to the books module.
+//
+// The stamp: generated/.stamp holds the SHA-256 of the configuration, of the
+// debug switch and of this file. When it matches and the 5 pictures of every
+// theme exist, nothing is written and the run costs a JVM startup only.
+// `mvn clean` keeps the folder (see books/pom.xml), so a clean build reuses
+// the pictures.
+//
+// Every file has its own Random seeded from the common seed plus the theme
+// offset, so the same seeds always give the same bytes.
+//
+// Output, per theme, in <output>/<theme>/:
 //   cover.svg           A4 page (210 x 297 mm), cover of the book: gradient + mesh
 //   part.svg            A4 page, same gradient and glow as the cover but without the mesh
 //   banner-hexagon.svg  21 x 9.4 cm, hexagon pattern (chapter banner)
@@ -30,33 +35,35 @@
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+
 public class GenerateSvgBackgrounds {
 
-    static long svgSeed = Long.parseLong(System.getProperty("svg.seed", "2481"));
-    static String svgThemes = System.getProperty("svg.themes", "blue,red,green,purple,azure,amber,indigo,teal");
-    static Path svgOut = Path.of(System.getProperty("svg.out", "src/main/typst/common/assets/generated"));
-    static boolean svgDebug = Boolean.getBoolean("svg.debug");
+    static final List<String> ROLES = List.of("base", "deep", "line", "accent", "spark");
+    static final String[] SVG_FILES =
+        {"cover.svg", "part.svg", "banner-hexagon.svg", "banner-wave.svg", "banner-bands.svg"};
 
-    static Map<String, Map<String, String>> svgDefaults = Map.of(
-        "blue", Map.of("base", "#0e2a47", "deep", "#00459e", "line", "#03305d", "accent", "#3379c2", "spark", "#3fe0a0"),
-        "red", Map.of("base", "#2b070d", "deep", "#4a0b16", "line", "#5a0b18", "accent", "#c8102e", "spark", "#ffb020"),
-        "green", Map.of("base", "#0c3323", "deep", "#123a2b", "line", "#06402a", "accent", "#34a86c", "spark", "#7fe0c0"),
-        "purple", Map.of("base", "#1b0b33", "deep", "#331260", "line", "#3c1468", "accent", "#7a3bd6", "spark", "#c9a2ff"),
-        "azure", Map.of("base", "#1a4b7f", "deep", "#123a63", "line", "#163f6b", "accent", "#8fb4de", "spark", "#ffffff"),
-        "amber", Map.of("base", "#3b3300", "deep", "#241f00", "line", "#2e2800", "accent", "#af9e00", "spark", "#ffe98a"),
-        "indigo", Map.of("base", "#0a0a2b", "deep", "#1a1a66", "line", "#12124a", "accent", "#5656ff", "spark", "#b9b9ff"),
-        "teal", Map.of("base", "#062b2e", "deep", "#0b4a52", "line", "#08383c", "accent", "#0f9e94", "spark", "#8ef0e2"));
+    record Theme(String id, String name, long seed, Map<String, String> colors) {}
 
-    static String svgColor(String theme, String role) {
-        return System.getProperty("svg." + theme + "." + role, svgDefaults.get(theme).get(role));
+    static Path svgOut;
+    static boolean svgDebug;
+
+    static String svgColor(Theme theme, String role) {
+        return theme.colors().get(role);
     }
 
-    static long svgThemeSeed(String theme) {
-        return svgSeed + Long.parseLong(System.getProperty("svg." + theme + ".seed", "0"));
+    static long svgThemeSeed(Theme theme) {
+        return theme.seed();
     }
 
     static String svgNum(double v) {
@@ -273,7 +280,7 @@ public class GenerateSvgBackgrounds {
         }
     }
 
-    static String svgRender(String theme, String kind, double w, double h) {
+    static String svgRender(Theme theme, String kind, double w, double h) {
         long offset = switch (kind) {
             case "cover" -> 1;
             case "banner" -> 2;
@@ -397,58 +404,156 @@ public class GenerateSvgBackgrounds {
     }
 
     public static void main(String[] args) throws Exception {
-        String[] svgFiles = {"cover.svg", "part.svg", "banner-hexagon.svg", "banner-wave.svg", "banner-bands.svg"};
-        var svgThemeList = new java.util.ArrayList<String>();
-        for (String t : svgThemes.split(",")) {
-            svgThemeList.add(t.trim());
-        }
+        Path configFile = discoverConfig();
+        Path booksRoot = configFile.getParent().getParent().normalize();
+        Map<String, Object> root = loadYaml(configFile);
+        long seed = longValue(root, "seed", configFile, -1);
+        svgOut = booksRoot.resolve(required(root, "output", configFile)).normalize();
+        svgDebug = Boolean.getBoolean("svg.debug");
+        List<Theme> themes = loadThemes(root, configFile, seed);
 
-        // Fingerprint of everything that drives the output: the svg.* properties and the
-        // generator itself. When it matches the stored stamp and every expected file
-        // exists, nothing is written, so a rebuild only pays the JVM startup.
-        // `-Dsvg.force=true` bypasses the check.
-        var svgFp = new StringBuilder();
-        var svgNames = new java.util.ArrayList<>(System.getProperties().stringPropertyNames());
-        java.util.Collections.sort(svgNames);
-        for (String n : svgNames) {
-            // svg.script and svg.out locate the inputs and the output, svg.force is a
-            // one-shot switch: none of them describes the pictures.
-            if (n.startsWith("svg.") && !n.equals("svg.script") && !n.equals("svg.out") && !n.equals("svg.force")) {
-                svgFp.append(n).append('=').append(System.getProperty(n)).append('\n');
-            }
-        }
-        String svgScriptPath = System.getProperty("svg.script", "");
-        if (!svgScriptPath.isEmpty() && Files.exists(Path.of(svgScriptPath))) {
-            svgFp.append("script=").append(Files.readString(Path.of(svgScriptPath), StandardCharsets.UTF_8));
-        }
-        String svgStamp = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(svgFp.toString().getBytes(StandardCharsets.UTF_8)));
-        Path svgStampFile = svgOut.resolve(".stamp");
-        boolean svgStampOk = Files.exists(svgStampFile) && Files.readString(svgStampFile, StandardCharsets.UTF_8).trim().equals(svgStamp);
-        boolean svgUpToDate = !Boolean.getBoolean("svg.force") && svgStampOk;
-        if (svgUpToDate) {
-            for (String t : svgThemeList) {
-                for (String f : svgFiles) {
-                    if (!Files.exists(svgOut.resolve(t).resolve(f))) {
-                        svgUpToDate = false;
+        // Fingerprint of everything that drives the output: the configuration,
+        // the debug switch and the generator itself. When it matches the stored
+        // stamp and every expected file exists, nothing is written, so a rebuild
+        // only pays the JVM startup. `-Dsvg.force=true` bypasses the check.
+        String configText = Files.readString(configFile, StandardCharsets.UTF_8);
+        Path generator = booksRoot.resolve("src/main/generator/GenerateSvgBackgrounds.java");
+        String generatorText = Files.isRegularFile(generator)
+            ? Files.readString(generator, StandardCharsets.UTF_8)
+            : "";
+        String fingerprint = "config=" + configText
+            + "\ndebug=" + svgDebug
+            + "\ngenerator=" + generatorText;
+        String stamp = HexFormat.of().formatHex(
+            MessageDigest.getInstance("SHA-256").digest(fingerprint.getBytes(StandardCharsets.UTF_8)));
+        Path stampFile = svgOut.resolve(".stamp");
+        boolean upToDate = !Boolean.getBoolean("svg.force")
+            && Files.isRegularFile(stampFile)
+            && Files.readString(stampFile, StandardCharsets.UTF_8).trim().equals(stamp);
+        if (upToDate) {
+            for (Theme theme : themes) {
+                for (String name : SVG_FILES) {
+                    if (!Files.isRegularFile(svgOut.resolve(theme.id()).resolve(name))) {
+                        upToDate = false;
                     }
                 }
             }
         }
 
-        if (svgUpToDate) {
+        if (upToDate) {
             System.out.println("svg backgrounds up to date in " + svgOut);
-        } else {
-            for (String theme : svgThemeList) {
-                Path dir = svgOut.resolve(theme);
-                Files.createDirectories(dir);
-                Files.writeString(dir.resolve("cover.svg"), svgRender(theme, "cover", 210, 297), StandardCharsets.UTF_8);
-                Files.writeString(dir.resolve("part.svg"), svgRender(theme, "part", 210, 297), StandardCharsets.UTF_8);
-                Files.writeString(dir.resolve("banner-hexagon.svg"), svgRender(theme, "banner", 210, 94), StandardCharsets.UTF_8);
-                Files.writeString(dir.resolve("banner-wave.svg"), svgRender(theme, "wave", 210, 94), StandardCharsets.UTF_8);
-                Files.writeString(dir.resolve("banner-bands.svg"), svgRender(theme, "bands", 210, 94), StandardCharsets.UTF_8);
-                System.out.println("generated " + dir);
-            }
-            Files.writeString(svgStampFile, svgStamp + "\n", StandardCharsets.UTF_8);
+            return;
         }
+
+        Files.createDirectories(svgOut);
+        for (Theme theme : themes) {
+            Path dir = svgOut.resolve(theme.id());
+            Files.createDirectories(dir);
+            Files.writeString(dir.resolve("cover.svg"), svgRender(theme, "cover", 210, 297), StandardCharsets.UTF_8);
+            Files.writeString(dir.resolve("part.svg"), svgRender(theme, "part", 210, 297), StandardCharsets.UTF_8);
+            Files.writeString(dir.resolve("banner-hexagon.svg"), svgRender(theme, "banner", 210, 94), StandardCharsets.UTF_8);
+            Files.writeString(dir.resolve("banner-wave.svg"), svgRender(theme, "wave", 210, 94), StandardCharsets.UTF_8);
+            Files.writeString(dir.resolve("banner-bands.svg"), svgRender(theme, "bands", 210, 94), StandardCharsets.UTF_8);
+            System.out.println("generated " + dir + " (" + theme.name() + ")");
+        }
+        Files.writeString(stampFile, stamp + "\n", StandardCharsets.UTF_8);
+    }
+
+    static List<Theme> loadThemes(Map<String, Object> root, Path file, long seed) {
+        Map<String, Object> themeMap = mapValue(root, "themes", file);
+        List<Theme> themes = new ArrayList<>();
+        for (String id : themeMap.keySet()) {
+            Map<String, Object> theme = asMap(themeMap.get(id), file, "themes." + id);
+            String name = required(theme, "name", file);
+            long offset = longValue(theme, "seed", file, 0);
+            Map<String, String> colors = new LinkedHashMap<>();
+            for (String role : ROLES) {
+                colors.put(role, color(theme, role, file));
+            }
+            themes.add(new Theme(id, name, seed + offset, colors));
+        }
+        if (themes.isEmpty()) {
+            throw new IllegalArgumentException(file + ": 'themes' is empty");
+        }
+        return themes;
+    }
+
+    static String color(Map<String, Object> map, String key, Path file) {
+        String value = required(map, key, file);
+        if (!value.matches("#[0-9a-fA-F]{6}")) {
+            throw new IllegalArgumentException(file + ": key '" + key
+                + "' must be a #rrggbb colour, got '" + value + "'");
+        }
+        return value;
+    }
+
+    static long longValue(Map<String, Object> map, String key, Path file, long fallback) {
+        Object value = map.get(key);
+        if (value == null) {
+            if (fallback >= 0) {
+                return fallback;
+            }
+            throw new IllegalArgumentException(file + ": missing key '" + key + "'");
+        }
+        try {
+            return Long.parseLong(value.toString().trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(file + ": key '" + key + "' must be an integer, got '"
+                + value + "'", e);
+        }
+    }
+
+    // `config/themes.yaml` from the current directory, or from its `books`
+    // sub-directory when the tool runs from the repository root.
+    static Path discoverConfig() {
+        String configured = System.getProperty("svg.config");
+        if (configured != null && !configured.isBlank()) {
+            return Path.of(configured).toAbsolutePath().normalize();
+        }
+        Path cwd = Path.of("").toAbsolutePath().normalize();
+        for (Path candidate : List.of(
+                cwd.resolve("config").resolve("themes.yaml"),
+                cwd.resolve("books").resolve("config").resolve("themes.yaml"))) {
+            if (Files.isRegularFile(candidate)) {
+                return candidate.normalize();
+            }
+        }
+        return cwd.resolve("config").resolve("themes.yaml");
+    }
+
+    static Map<String, Object> loadYaml(Path file) throws Exception {
+        if (!Files.isRegularFile(file)) {
+            throw new IllegalArgumentException("Missing configuration file: " + file);
+        }
+        LoaderOptions options = new LoaderOptions();
+        options.setAllowDuplicateKeys(false);
+        Object data;
+        try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            data = new Yaml(options).load(reader);
+        }
+        return asMap(data, file, "root");
+    }
+
+    static Map<String, Object> mapValue(Map<String, Object> map, String key, Path file) {
+        return asMap(map.get(key), file, key);
+    }
+
+    static Map<String, Object> asMap(Object value, Path file, String path) {
+        if (!(value instanceof Map<?, ?> raw)) {
+            throw new IllegalArgumentException(file + ": '" + path + "' must be a YAML mapping");
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (var entry : raw.entrySet()) {
+            map.put(String.valueOf(entry.getKey()), entry.getValue());
+        }
+        return map;
+    }
+
+    static String required(Map<String, Object> map, String key, Path file) {
+        Object value = map.get(key);
+        if (value == null || value.toString().isBlank()) {
+            throw new IllegalArgumentException(file + ": missing key '" + key + "'");
+        }
+        return value.toString().trim();
     }
 }

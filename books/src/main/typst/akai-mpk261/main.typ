@@ -28,16 +28,16 @@
 // =============================================================================
 #import "../common/settings.typ": *
 
+#let book-theme = sys.inputs.at("book-theme", default: "green")
+
 #show: init.with(
   title: "AKAI MPK-261",
   subtitle: "Sysex and Memory Reference",
   author: "2026",
   lang: "en",
-  // Green artwork for this book; the Kurzweil book is blue and the SE-02 red.
-  cover: green-book-cover,
-  part-background: green-part-background,
-  banners: green-banners,
-  image-index: green-outline-banner,
+  // Theme selected by config/books/akai-mpk261.yaml. The default keeps a
+  // direct `typst compile` working without --input.
+  theme-name: book-theme,
   // Colours of this book. Any key not set here falls back to `default-theme`,
   // which keeps the running page header transparent (`header-background: none`).
   theme: (

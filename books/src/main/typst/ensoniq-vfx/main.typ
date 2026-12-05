@@ -33,17 +33,16 @@
 #import "../common/settings.typ": *
 #import "@preview/codly:1.3.0": codly
 
+#let book-theme = sys.inputs.at("book-theme", default: "teal")
+
 #show: init.with(
   title: "Ensoniq VFX",
   subtitle: "Sysex Format Reference",
   author: "2026",
   lang: "en",
-  // Teal artwork for this book. The other books use blue, red, green, purple,
-  // azure, amber and indigo.
-  cover: teal-book-cover,
-  part-background: teal-part-background,
-  banners: teal-banners,
-  image-index: teal-outline-banner,
+  // Theme selected by config/books/ensoniq-vfx.yaml. The default keeps a
+  // direct `typst compile` working without --input.
+  theme-name: book-theme,
   // Colours of this book. Any key not set here falls back to `default-theme`.
   theme: (
     main: rgb("#0f9e94"),

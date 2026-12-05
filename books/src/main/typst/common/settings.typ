@@ -15,12 +15,17 @@
 //     emu-morpheus/           book "E-mu Morpheus & UltraProteus Sysex Format Reference", entry point main.typ
 //     ensoniq-vfx/            book "Ensoniq VFX Sysex Format Reference", entry point main.typ
 //
-// A book entry point reuses this file and only overrides what differs:
+// A book entry point reuses this file and only overrides what differs. The
+// theme id comes from config/books/<book>.yaml; CompileTypstBooks passes
+// it with --input, and the same id is the default for a direct compilation:
 //
 //   #import "../common/settings.typ": *
 //
+//   #let book-theme = sys.inputs.at("book-theme", default: "blue")
+//
 //   #show: init.with(
 //     title: "My book",
+//     theme-name: book-theme,
 //     theme: (
 //       main: rgb("#19a3f3"),                // accent colour
 //       cover-background: rgb("#e1f5fe"),    // title band of the cover page
@@ -50,8 +55,8 @@
 // Artwork shared by the books, in eight colour variants. Files are produced by
 // books/src/main/generator/GenerateSvgBackgrounds.java during the initialize phase of
 // books/pom.xml, and sized to the real print area: A4 for the cover, 21 x 9.4 cm
-// for the banners. `svg.<theme>.seed` in books/pom.xml gives each variant its own
-// grid, `svg.<theme>.*` its colours.
+// for the banners. config/themes.yaml gives each variant its seed and its
+// colours; config/books/<book>.yaml names the variant the book uses.
 //
 // Those paths are resolved relative to THIS file, so a book can reuse them whatever
 // its own sub-directory is. A book which needs its own picture simply passes another
@@ -109,6 +114,21 @@
 #let chapter-banner = blue-chapter-banner
 #let outline-banner = blue-outline-banner
 #let bands-banner = blue-bands-banner
+
+// Artwork of one theme. CompileTypstBooks passes the theme of
+// config/books/<book>.yaml with `--input book-theme=<id>`; each main.typ
+// gives the same id as a default, so a direct `typst compile` keeps working
+// without the input.
+#let theme-artwork(theme) = (
+  cover: image("assets/generated/" + theme + "/cover.svg"),
+  part-background: image("assets/generated/" + theme + "/part.svg"),
+  banners: (
+    image("assets/generated/" + theme + "/banner-hexagon.svg"),
+    image("assets/generated/" + theme + "/banner-wave.svg"),
+    image("assets/generated/" + theme + "/banner-bands.svg"),
+  ),
+  image-index: image("assets/generated/" + theme + "/banner-wave.svg"),
+)
 
 // Chapter banners cycled by `chapter` when no `image:` is given, one set per colour.
 #let blue-banners = (blue-chapter-banner, blue-outline-banner, blue-bands-banner)
@@ -189,6 +209,7 @@
   date: datetime.today,
   lang: "en",
   theme: (:),
+  theme-name: none,
   cover: book-cover,
   image-index: outline-banner,
   banners: (),
@@ -204,10 +225,18 @@
   // Book specific colours on top of the shared defaults
   let palette = default-theme + theme
 
-  // Banners cycled by `chapter`: the chapter number picks one, so a book only
-  // declares its palette (`blue-banners`, `red-banners`, `green-banners`).
-  chapter-banners.update(x => banners)
-  part-background-state.update(x => part-background)
+  // When the build names a theme, it supplies the artwork: the book
+  // configuration remains the single source of truth for its colour variant.
+  let art = if theme-name == none { (:) } else { theme-artwork(theme-name) }
+  let actual-cover = art.at("cover", default: cover)
+  let actual-image-index = art.at("image-index", default: image-index)
+  let actual-banners = art.at("banners", default: banners)
+  let actual-part-background = art.at("part-background", default: part-background)
+
+  // Banners cycled by `chapter`: the chapter number picks one from the theme,
+  // so a book only names its theme with `theme-name`.
+  chapter-banners.update(x => actual-banners)
+  part-background-state.update(x => actual-part-background)
 
   show: codly-init.with()
   codly(
@@ -227,8 +256,8 @@
     heading-background: palette.heading-background,
     header-background: palette.header-background,
     lang: lang,
-    cover: cover,
-    image-index: image-index,
+    cover: actual-cover,
+    image-index: actual-image-index,
     list-of-figure-title: list-of-figure-title,
     list-of-table-title: list-of-table-title,
     supplement-chapter: supplement-chapter,
@@ -239,7 +268,7 @@
     lowercase-references: false,
   )
 
-  // Force footer init afeter template init
+  // Force footer init after template init
   set page(
     footer: context {
       if here().page() > 1 {

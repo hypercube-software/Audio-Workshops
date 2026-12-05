@@ -1,0 +1,102 @@
+# =============================================================================
+# Themes of the generated book artwork.
+#
+# One block per theme under `themes`. GenerateSvgBackgrounds.java writes the
+# SVG files of every theme here; each book picks one of them in
+# config/books/<book>.yaml (`theme: <id>`).
+#
+# All paths are relative to the books module.
+#
+#   seed                   common seed: same seed, same geometry, bit for bit
+#   output                 output directory, one sub-directory per theme
+#   themes.<id>.name       human-readable theme name
+#   themes.<id>.seed       seed offset of the theme (its own grid)
+#   themes.<id>.base       dark background colours
+#              .deep
+#              .line
+#   themes.<id>.accent     mesh, curve and highlight colours
+#              .spark
+# =============================================================================
+seed: 2481
+output: src/main/typst/common/assets/generated
+
+themes:
+  # Blue - Kurzweil
+  blue:
+    name: Blue
+    seed: 0
+    base: "#0e2a47"
+    deep: "#00459e"
+    line: "#03305d"
+    accent: "#3379c2"
+    spark: "#3fe0a0"
+
+  # Red - Roland SE-02
+  red:
+    name: Red
+    seed: 17
+    base: "#2b070d"
+    deep: "#4a0b16"
+    line: "#5a0b18"
+    accent: "#c8102e"
+    spark: "#ffb020"
+
+  # Green - AKAI MPK-261
+  green:
+    name: Green
+    seed: 42
+    base: "#0c3323"
+    deep: "#123a2b"
+    line: "#06402a"
+    accent: "#34a86c"
+    spark: "#7fe0c0"
+
+  # Purple - Boss DS-330
+  purple:
+    name: Purple
+    seed: 71
+    base: "#1b0b33"
+    deep: "#331260"
+    line: "#3c1468"
+    accent: "#7a3bd6"
+    spark: "#c9a2ff"
+
+  # Azure - Novation Summit
+  azure:
+    name: Azure
+    seed: 137
+    base: "#1a4b7f"
+    deep: "#123a63"
+    line: "#163f6b"
+    accent: "#8fb4de"
+    spark: "#ffffff"
+
+  # Amber - Evolution EVS-1
+  amber:
+    name: Amber
+    seed: 199
+    base: "#3b3300"
+    deep: "#241f00"
+    line: "#2e2800"
+    accent: "#af9e00"
+    spark: "#ffe98a"
+
+  # Indigo - E-mu Morpheus & UltraProteus
+  indigo:
+    name: Indigo
+    seed: 263
+    base: "#0a0a2b"
+    deep: "#1a1a66"
+    line: "#12124a"
+    accent: "#5656ff"
+    spark: "#b9b9ff"
+
+  # Teal - Ensoniq VFX
+  teal:
+    name: Teal
+    seed: 331
+    base: "#062b2e"
+    deep: "#0b4a52"
+    line: "#08383c"
+    accent: "#0f9e94"
+    spark: "#8ef0e2"
