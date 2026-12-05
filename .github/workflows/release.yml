@@ -39,19 +39,19 @@ jobs:
       # Build
       # ------------------------------------------------------------------------------------------------------------
       - name: Jar Build with Maven
-        run: mvn clean install --file pom.xml -DskipTests
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp clean install --file pom.xml -DskipTests
 
       - name: Native Build Synth-ripper with Maven
-        run: mvn -Pnative native:compile --file synth-ripper/pom.xml -DskipTests
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp -Pnative native:compile --file synth-ripper/pom.xml -DskipTests
 
       - name: Native Build midi-backup-translator with Maven
-        run: mvn -Pnative native:compile --file midi-backup-translator/pom.xml -DskipTests
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp -Pnative native:compile --file midi-backup-translator/pom.xml -DskipTests
 
       - name: Build midi-preset-manager for all macOS archs
         if: ${{ runner.os == 'macOS' }}
         run: |
-          mvn -Posx-intel --file midi-preset-manager/pom.xml -DskipTests package
-          mvn -Posx-arm --file midi-preset-manager/pom.xml -DskipTests package
+          bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-intel --file midi-preset-manager/pom.xml -DskipTests package
+          bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-arm --file midi-preset-manager/pom.xml -DskipTests package
 
       # ------------------------------------------------------------------------------------------------------------
       # Midi Device Library
