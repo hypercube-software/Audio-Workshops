@@ -100,3 +100,13 @@ themes:
     line: "#08383c"
     accent: "#0f9e94"
     spark: "#8ef0e2"
+
+  # Orange - M-Audio Venom
+  orange:
+    name: Orange
+    seed: 389
+    base: "#3b1c06"
+    deep: "#5c2c0a"
+    line: "#4a2307"
+    accent: "#d97a24"
+    spark: "#ffd9a8"

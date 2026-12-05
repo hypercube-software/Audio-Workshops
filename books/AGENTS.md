@@ -5,9 +5,9 @@ One book = one sub-directory of `books/src/main/typst` whose entry point is alwa
 The final PDF name is not imposed by the directory: it is declared in
 `books/config/books/<book>.yaml` (key `pdf`, for example `kurzweil-sysex-guide.pdf`).
 
-This file contains only what the 8 books share. Each book can have its own `AGENTS.md`, next to its
+This file contains only what the 9 books share. Each book can have its own `AGENTS.md`, next to its
 `main.typ`: it lists its files, its Typst helpers and its own writing rules. The writing rules
-shared by the whole repository are in the root `AGENTS.md`; they apply to the 8 books.
+shared by the whole repository are in the root `AGENTS.md`; they apply to the 9 books.
 
 ## Where to write a rule
 
@@ -38,7 +38,7 @@ parameter is its id, the name of `config/books/<id>.yaml`:
 
 When a book repeats its file list in the header comment of `main.typ`, keep the 2 lists in sync.
 
-## The 8 books
+## The 9 books
 
 | Book | Directory | Theme | Id `books.only` | PDF |
 |------|-----------|-------|-----------------|-----|
@@ -50,6 +50,7 @@ When a book repeats its file list in the header comment of `main.typ`, keep the 
 | Evolution EVS-1 Sysex Format Reference | `evolution-evs1/` | amber | `evolution-evs1` | `evolution-evs1-sysex-guide.pdf` |
 | E-mu Morpheus & UltraProteus Sysex Format Reference | `emu-morpheus/` | indigo | `emu-morpheus` | `emu-morpheus-ultraproteus-sysex-guide.pdf` |
 | Ensoniq VFX Sysex Format Reference | `ensoniq-vfx/` | teal | `ensoniq-vfx` | `ensoniq-vfx-sysex-guide.pdf` |
+| M-Audio Venom Sysex Format Reference | `m-audio-venom/` | orange | `m-audio-venom` | `m-audio-venom-sysex-guide.pdf` |
 
 ## Structure
 
@@ -73,11 +74,12 @@ books/
     evolution-evs1/
     emu-morpheus/
     ensoniq-vfx/
+    m-audio-venom/
     playground/                  # Sandbox (not versioned)
 ```
 
 The shared artwork is generated in `common/assets/generated/` (sub-directories `blue/`, `red/`,
-`green/`, `purple/`, `azure/`, `amber/`, `indigo/`, `teal/`) by
+`green/`, `purple/`, `azure/`, `amber/`, `indigo/`, `teal/`, `orange/`) by
 `src/main/generator/GenerateSvgBackgrounds.java`, and exposed by `settings.typ` as `*-book-cover`,
 `*-chapter-banner`, `*-outline-banner` and `*-bands-banner`.
 
@@ -243,7 +245,7 @@ formatting and LF line endings: 2 successive builds produce identical files.
 
 ## Writing rules
 
-These rules apply to the 8 books. They cover the published text: prose, titles, captions and table
+These rules apply to the 9 books. They cover the published text: prose, titles, captions and table
 cells.
 
 ### Prose and titles
@@ -302,8 +304,11 @@ cells.
 - The granularity of a MIDI frame bytefield is the byte: the header numbers bytes (`0`, `1`, `2`…),
   never bits (`0`, `8`, `16`…). A bit scale makes sense only for an isolated bit field.
 - The `bpr` covers exactly the MIDI bytes drawn: header, fields and `F7` included. A payload that is
-  too long can be replaced by a `…` field with its size in the caption, but the row leaves no empty
+  too long can be replaced by a `…` field with its size in the body, but the row leaves no empty
   bit. If 8 bits remain, group them into 1 single empty byte, never into 8 bit cells.
+- An example message is drawn with a bytefield, even when it fits in a code block. A payload that is
+  too long uses an ellipsis field; the body gives the number of omitted bytes. The caption stays a
+  short title and carries no size.
 
 ### Vocabulary
 
@@ -410,9 +415,10 @@ typst compile --root . novation-summit/main.typ novation-summit-sysex-guide.pdf
 typst compile --root . evolution-evs1/main.typ evolution-evs1-sysex-guide.pdf
 typst compile --root . emu-morpheus/main.typ emu-morpheus-ultraproteus-sysex-guide.pdf
 typst compile --root . ensoniq-vfx/main.typ ensoniq-vfx-sysex-guide.pdf
+typst compile --root . m-audio-venom/main.typ m-audio-venom-sysex-guide.pdf
 ```
 
-Or all eight books at once, with PDFs named by the `pdf` key of each file in
+Or all nine books at once, with PDFs named by the `pdf` key of each file in
 `books/config/books/`, in `books/target/`:
 
 ```powershell

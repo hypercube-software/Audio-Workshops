@@ -1,0 +1,17 @@
+# M-Audio Venom Sysex Format Reference
+title: M-Audio Venom
+subtitle: SysEx Format Reference
+brand: M-Audio
+models:
+  - Venom
+description: >-
+  A 49-key virtual-analog synthesizer designed by Taiho Yamada and engineers
+  from Alesis, sold under the M-Audio logo in 2011. Often considered the last
+  Alesis synthesizer, it is documented here from its SysEx protocol: the message
+  format, the Single and Multi blocks, the global settings and the arpeggiator
+  patterns.
+theme: orange
+root: src/main/typst
+entry: m-audio-venom/main.typ
+pdf: m-audio-venom-sysex-guide.pdf
+cover: ../site/docs/assets/m-audio-venom-sysex-guide-cover.jpg
