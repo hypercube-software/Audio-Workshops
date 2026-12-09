@@ -5,7 +5,7 @@
 
 The voice model is 83 bytes long and repeats 6 times in a program, at offsets `0`, `83`, `166`, `249`, `332` and
 `415`. Its first 42 bytes describe the 3 envelopes, then come the pitch, the 2 filters, the output, the LFO, the
-wave and the modulation mixer.
+waveform and the modulation mixer.
 
 #figure(
   ptable(
@@ -90,7 +90,7 @@ wave and the modulation mixer.
     [`76`], [Wave Mod Amount],
     [`77`], [Wave Start Index],
     [`78`], [Noise Source Rate],
-    [`79`], [Wave Delay Time],
+    [`79`], [Waveform Delay Time],
     [`80`], [Mixer Curve (high nibble) and Mixer Mod Source 1 (low nibble)],
     [`81`], [Mixer Scaler (high nibble) and Mixer Mod Source 2 (low nibble)],
     [`82`], [Velocity Threshold],
@@ -147,13 +147,13 @@ and the speed modulation source in the low nibble.
 
 The 7 waveshapes and the restart switch are listed in #cref(<chap-values>).
 
-== The wave
+== The waveform
 
-The wave block selects the wave, its class, its modulation, its start index, its delay and the rate of the noise
-source. Offset `75` holds the wave class in the high nibble and the wave modulation source in the low nibble.
+The waveform block selects the waveform, its class, its modulation, its start index, its delay and the rate of the noise
+source. Offset `75` holds the waveform class in the high nibble and the waveform modulation source in the low nibble.
 
-The wave number selects 1 of the 109 waves of #cref(<chap-waves>). The class selects the page that an editor
-uses to write the wave parameters, as #cref(<chap-parameters>) explains.
+The waveform number selects 1 of the 109 waveforms of #cref(<chap-waveforms>). The class selects the page that an editor
+uses to write the waveform parameters, as #cref(<chap-parameters>) explains.
 
 == The mixer
 

@@ -35,7 +35,7 @@ follow, `0x05000130` to `0x0500014F`, are unused and read as `00`.
 == The name
 
 The name is 16 ASCII characters at `0x05000150`. Short names are padded with `00`, not with spaces, and the parser must
-stop at the first `00`. The reference patch of this book, `Inbound`, occupies `0x05000150` to `0x05000156` and is followed by nine
+stop at the first `00`. The reference patch of this guide, `Inbound`, occupies `0x05000150` to `0x05000156` and is followed by nine
 zeros.
 
 The name can be read alone, which spares a 240-byte read just to display a program name:

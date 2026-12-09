@@ -58,7 +58,7 @@ port and the power input.
 )
 
 The audio inputs and outputs belong to the USB audio interface. The MIDI ports and the USB MIDI
-ports carry the SysEx messages described in this book.
+ports carry the SysEx messages described in this guide.
 
 == The mainboard
 
@@ -93,7 +93,7 @@ selected in the sequencer.
 
 #caveat[
   *Select the right port.* A SysEx tool that opens *Venom MIDI* instead of *Venom Synth* talks to the
-  DIN ports. The patch requests and the block dumps of this book need *Venom Synth*.
+  DIN ports. The patch requests and the block dumps of this guide need *Venom Synth*.
 ]
 
 == The control CPU

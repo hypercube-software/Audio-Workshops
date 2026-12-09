@@ -7,7 +7,8 @@
 //   ensoniq-vfx/
 //     main.typ                    this file
 //     lib.typ                     helpers of the chapters
-//     part1-overview.typ          the instrument, the 3 objects, the conventions
+//     part1-overview.typ          the instrument, the 3 blocks, the conventions
+//     part1-history.typ           Yannes, Mauchly and the Transwave, the Mirage, the VFX, the Fizmo
 //     part1-machine.typ           the 68000, OTIS, ESP, the memory map, the voices
 //     part1-frames.typ            the message, the device ID, the nibble encoding
 //     part1-commands.typ          the 11 command messages and the error messages
@@ -21,7 +22,7 @@
 //     part2-tracks.typ            the 287-byte Track Parameters
 //     part2-parameters.typ        the 39 pages of the parameter path
 //     part2-values.typ            the names of the enumerated parameters
-//     part3-waves.typ             the 109 waves and their 10 classes
+//     part3-waves.typ             the 109 waveforms and their 10 classes
 //     part3-effects.typ           the 22 effect types and their parameters
 //     part4-examples.typ          complete messages for the common operations
 //     part4-errata.typ            the manual errata, the limits, the versions
@@ -62,6 +63,7 @@
 #codly(display-name: false)
 
 #include "part1-overview.typ"
+#include "part1-history.typ"
 #include "part1-machine.typ"
 #include "part1-frames.typ"
 #include "part1-commands.typ"

@@ -55,14 +55,14 @@ CS8905 with its own clock.
 - The *sample ROM* (IC6) is 64 KiB: the PCM waves, 1 page of 256 bytes per period of a waveform. Its header reads
   `Sample Rom Version 1.3 09/08/90`.
 
-The EVS-1 of this book runs OS v1.4, with the sample ROM of version 1.3.
+The EVS-1 of this guide runs OS v1.4, with the sample ROM of version 1.3.
 
 == The firmware
 
 The manufacturer's documentation covers the front panel and a MIDI implementation chart. The SysEx command set, the
-block layouts and the checksum rules of this book come from the OS ROM.
+block layouts and the checksum rules of this guide come from the OS ROM.
 
-- The command set and the dump formats come from the code: the frames of this book are the ones the OS accepts and
+- The command set and the dump formats come from the code: the frames of this guide are the ones the OS accepts and
   emits.
 - The checksum routine adds the logical bytes, which is why the checksum of #cref(<chap-encodings>) runs on the
   logical bytes.

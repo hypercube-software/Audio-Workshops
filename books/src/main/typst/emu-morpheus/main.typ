@@ -8,6 +8,7 @@
 //     main.typ                    this file
 //     lib.typ                     helpers of the chapters
 //     part1-overview.typ          the 2 machines, the preset model, the editor, the conventions
+//     part1-history.typ           Rossum, the samplers, the Z-plane filter
 //     part1-hardware.typ          the 68020, the 2 ROMs, the Z-plane filter, the panels
 //     part1-frames.typ            the message, the device ID, the product ID, the commands
 //     part1-encodings.typ         the 14-bit words, the names, the checksum
@@ -64,6 +65,7 @@
 #codly(display-name: false)
 
 #include "part1-overview.typ"
+#include "part1-history.typ"
 #include "part1-hardware.typ"
 #include "part1-frames.typ"
 #include "part1-encodings.typ"

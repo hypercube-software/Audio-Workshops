@@ -1,15 +1,15 @@
 #import "../common/settings.typ": *
 #import "lib.typ": *
 
-#part("Waves and effects")
+#part("Waveforms and effects")
 
-#chapter("Waves", l: "chap-waves")
+#chapter("Waveforms", l: "chap-waveforms")
 
-The VFX carries 109 *waves*. Ensoniq uses that word: the front panel has a *Wave* button and the parameter is
-*Wave Name*. The waves are numbered `0` to `108`; the number is the value of *Wave Name*, page `7`, slot `0`.
+The VFX carries 109 *waveforms*. Ensoniq uses that word: the front panel has a *Waveform* button and the parameter is
+*Wave Name*. The waveforms are numbered `0` to `108`; the number is the value of *Wave Name*, page `7`, slot `0`.
 The *Wave Class* parameter, page `7`, slot `1`, splits the list into 10 classes:
 
-#let wave-class-fills = (
+#let waveform-class-fills = (
   rgb("#e8f1fb"),
   rgb("#fdeee3"),
   rgb("#e6f7ee"),
@@ -22,7 +22,7 @@ The *Wave Class* parameter, page `7`, slot `1`, splits the list into 10 classes:
   rgb("#f0f0f0"),
 )
 
-#let wave-class(row) = {
+#let waveform-class(row) = {
   if row <= 15 { 0 }
   else if row <= 23 { 1 }
   else if row <= 29 { 2 }
@@ -38,8 +38,8 @@ The *Wave Class* parameter, page `7`, slot `1`, splits the list into 10 classes:
 #kfigure(
   ptable(
     columns: (auto, auto, auto),
-    fill: (x, y) => if y == 0 { luma(230) } else { wave-class-fills.at(y - 1) },
-    head([*Class*], [*Name*], [*Waves*]),
+    fill: (x, y) => if y == 0 { luma(230) } else { waveform-class-fills.at(y - 1) },
+    head([*Class*], [*Name*], [*Waveforms*]),
     [`0`], [`STRING-SOUND`], [15],
     [`1`], [`BRASS-SOUND`], [8],
     [`2`], [`BASS-SOUND`], [6],
@@ -51,20 +51,20 @@ The *Wave Class* parameter, page `7`, slot `1`, splits the list into 10 classes:
     [`8`], [`INHARMONIC`], [5],
     [`9`], [`MULTI-WAVE`], [1],
   ),
-  caption: [The 10 wave classes],
-) <tab-wave-classes>
+  caption: [The 10 waveform classes],
+) <tab-waveform-classes>
 
-The class also decides which page an editor uses to write the wave parameters, as #cref(<chap-parameters>)
+The class also decides which page an editor uses to write the waveform parameters, as #cref(<chap-parameters>)
 explains.
 
-== The 109 waves
+== The 109 waveforms
 
-The background colour of each row follows the wave class.
+The background colour of each row follows the waveform class.
 
 #figure(
   ptable(
     columns: (auto, auto, 1fr),
-    fill: (x, y) => if y == 0 { luma(230) } else { wave-class-fills.at(wave-class(y)) },
+    fill: (x, y) => if y == 0 { luma(230) } else { waveform-class-fills.at(waveform-class(y)) },
     head([*No.*], [*Class*], [*Name*]),
     [`0`], [`STRING-SOUND`], [`STRINGS`],
     [`1`], [`STRING-SOUND`], [`PIZZI-STR`],
@@ -176,15 +176,15 @@ The background colour of each row follows the wave class.
     [`107`], [`INHARMONIC`], [`NOISE-LP`],
     [`108`], [`MULTI-WAVE`], [`ALL-WAVES`],
   ),
-  caption: [The 109 waves],
-) <tab-waves>
+  caption: [The 109 waveforms],
+) <tab-waveforms>
 
 == The classes and their parameters
 
 The class selects the slots that follow the name, the class and the delay on the Wave page:
 
-- *Sampled classes*, `0` to `5`, use the wave start, the velocity start modulation and the direction.
-- *TRANSWAVE*, class `6`, uses the wave modulation source and amount on page `8`.
+- *Sampled classes*, `0` to `5`, use the waveform start, the velocity start modulation and the direction.
+- *TRANSWAVE*, class `6`, uses the waveform modulation source and amount on page `8`.
 - *WAVEFORM* and *INHARMONIC*, classes `7` and `8`, use no extra slot.
 - *MULTI-WAVE*, class `9`, uses the loop start, the loop length and the loop direction on page `10`.
 
@@ -195,8 +195,8 @@ The class selects the slots that follow the name, the class and the delay on the
 
 == MULTI-WAVE
 
-`ALL-WAVES` is alone in its class. It sweeps the other waves of the ROM: the *Loop Wave Start* parameter sets the
-first wave of the sweep, *Loop Length* the number of waves and *Loop Direction* the direction of the scan.
+`ALL-WAVES` is alone in its class. It sweeps the other waveforms of the ROM: the *Loop Wave Start* parameter sets the
+first waveform of the sweep, *Loop Length* the number of waveforms and *Loop Direction* the direction of the scan.
 
 The sweep turns 1 voice into a moving wavetable. The start runs from `0` to `243` and the length from `1` to
-`243`; the 2 values address the list of waves, and the direction selects `FORWARD` or `REVERSE`.
+`243`; the 2 values address the list of waveforms, and the direction selects `FORWARD` or `REVERSE`.

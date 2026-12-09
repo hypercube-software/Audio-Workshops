@@ -61,14 +61,14 @@ cable. It is a byte of the message, from `00` to `0F`, and it has nothing to do 
 carry a device ID on any channel, and a channel message never carries one.
 
 The setting lives in the Master menu, at global parameter 274. A request and its answer use the same device ID. A
-unit ignores a message addressed to another ID, without an error message. Every example of this book uses `00`, the
+unit ignores a message addressed to another ID, without an error message. Every example of this guide uses `00`, the
 factory setting.
 
 == The commands
 
-The command byte selects the object and the direction. The book names each command after the operation that it
+The command byte selects the object and the direction. This guide names each command after the operation that it
 performs: `Q` marks a query, and the matching answer drops the `Q`. This table is the only place where the code
-appears; the rest of the book names the command.
+appears; the rest of this guide names the command.
 
 #kfigure(
   ptable(

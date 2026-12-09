@@ -81,11 +81,11 @@
 
 A Single patch is a block of 510 bytes. It contains the name, the voice settings, the 3 oscillators, the mixer, the
 filter, the 3 envelopes, the 4 LFOs, the effects, the arpeggiator and the 2 modulation matrices. The block is sent in a
-527-byte frame; #cref(<chap-frames>) gives the frame layout.
+527-byte message; #cref(<chap-frames>) gives the message layout.
 
-The offsets of this chapter are relative to the start of the patch block. To find a field in a complete frame, add
+The offsets of this chapter are relative to the start of the patch block. To find a field in a complete message, add
 `0x10` to its offset. To find it in the 512-byte internal record of the receiver, add 2: the record starts with the 2
-filler bytes of the frame.
+filler bytes of the message.
 
 == The regions of the patch
 
@@ -114,7 +114,7 @@ filler bytes of the frame.
     [`0x0ED`], [10], [Arpeggiator], [@chap-arp],
     [`0x0F7`], [2], [Animate holds], [@chap-animate],
     [`0x0F9`], [97], [Mod matrix selector, 16 mod slots, 4 FX mod slots, reserved slots], [@chap-modulation],
-    [`0x15A`], [6], [LFO 3 and LFO 4 wave and rate], [@chap-lfos],
+    [`0x15A`], [6], [LFO 3 and LFO 4 waveform and rate], [@chap-lfos],
     [`0x160`], [18], [Tuning table, dual filter, audio input, FM oscillators], [@chap-patch-params],
     [`0x172`], [3], [LFO 3/4 select and sync], [@chap-lfos],
     [`0x175`], [6], [Envelope loop and delay], [@chap-filter-envelopes],

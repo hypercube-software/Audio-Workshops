@@ -24,7 +24,7 @@ CC 38 = value, low 7 bits
 ```
 ]
 
-This book writes an NRPN number as `group:index` in hexadecimal, for instance `0:52` or `64:2A`. The group and index
+This guide writes an NRPN number as `group:index` in hexadecimal, for instance `0:52` or `64:2A`. The group and index
 are hexadecimal: `64:2A` means group `0x64`, index `0x2A`. In MIDI CC terms, that is `CC 99 = 100` and `CC 98 = 42`.
 The group is the high 7 bits of the parameter number and the index is the low 7 bits.
 
@@ -66,8 +66,8 @@ table is the reference.
     [Oscillator 1 fine], [CC pair], [15, 47], [28 to 228], [128], [−100 to +100 cents, 128 is 0],
     [Oscillator 1 mod envelope 2 > pitch], [CC], [9], [1 to 127], [64], [−63 to +63, 64 is 0],
     [Oscillator 1 LFO 2 > pitch], [CC pair], [16, 48], [1 to 255], [128], [−127 to +127, 128 is 0],
-    [Oscillator 1 wave], [NRPN], [0:14], [0 to 4], [0], [0 Sine, 1 Triangle, 2 Saw, 3 Square, 4 More],
-    [Oscillator 1 wave more], [NRPN], [0:15], [4 to 63], [0], [The wavetable of *More*],
+    [Oscillator 1 waveform], [NRPN], [0:14], [0 to 4], [0], [0 Sine, 1 Triangle, 2 Saw, 3 Square, 4 More],
+    [Oscillator 1 waveform more], [NRPN], [0:15], [4 to 63], [0], [The wavetable of *More*],
     [Oscillator 1 shape source], [NRPN], [0:16], [0 to 2], [0], [],
     [Oscillator 1 manual shape], [CC], [12], [0 to 127], [64], [−64 to +63, 64 is 0],
     [Oscillator 1 mod envelope 1 > shape], [CC], [119], [0 to 127], [64], [−64 to +63, 64 is 0],
@@ -82,8 +82,8 @@ table is the reference.
     [Oscillator 2 fine], [CC pair], [18, 50], [28 to 228], [64], [−100 to +100 cents, 128 is 0],
     [Oscillator 2 mod envelope 2 > pitch], [CC], [38], [1 to 127], [64], [−63 to +63, 64 is 0],
     [Oscillator 2 LFO 2 > pitch], [CC pair], [19, 51], [1 to 255], [64], [−127 to +127, 128 is 0],
-    [Oscillator 2 wave], [NRPN], [0:23], [0 to 4], [0], [0 Sine, 1 Triangle, 2 Saw, 3 Square, 4 More],
-    [Oscillator 2 wave more], [NRPN], [0:24], [4 to 63], [0], [The wavetable of *More*],
+    [Oscillator 2 waveform], [NRPN], [0:23], [0 to 4], [0], [0 Sine, 1 Triangle, 2 Saw, 3 Square, 4 More],
+    [Oscillator 2 waveform more], [NRPN], [0:24], [4 to 63], [0], [The wavetable of *More*],
     [Oscillator 2 shape source], [NRPN], [0:25], [0 to 2], [0], [],
     [Oscillator 2 manual shape], [CC], [39], [0 to 127], [64], [−64 to +63, 64 is 0],
     [Oscillator 2 mod envelope 1 > shape], [CC], [40], [0 to 127], [64], [−64 to +63, 64 is 0],
@@ -98,8 +98,8 @@ table is the reference.
     [Oscillator 3 fine], [CC pair], [21, 53], [28 to 228], [128], [−100 to +100 cents, 128 is 0],
     [Oscillator 3 mod envelope 2 > pitch], [CC], [43], [1 to 127], [64], [−63 to +63, 64 is 0],
     [Oscillator 3 LFO 2 > pitch], [CC pair], [22, 54], [1 to 255], [128], [−127 to +127, 128 is 0],
-    [Oscillator 3 wave], [NRPN], [0:32], [0 to 4], [0], [0 Sine, 1 Triangle, 2 Saw, 3 Square, 4 More],
-    [Oscillator 3 wave more], [NRPN], [0:33], [4 to 63], [0], [The wavetable of *More*],
+    [Oscillator 3 waveform], [NRPN], [0:32], [0 to 4], [0], [0 Sine, 1 Triangle, 2 Saw, 3 Square, 4 More],
+    [Oscillator 3 waveform more], [NRPN], [0:33], [4 to 63], [0], [The wavetable of *More*],
     [Oscillator 3 shape source], [NRPN], [0:34], [0 to 2], [0], [],
     [Oscillator 3 manual shape], [CC], [71], [0 to 127], [64], [−64 to +63, 64 is 0],
     [Oscillator 3 mod envelope 1 > shape], [CC], [72], [0 to 127], [64], [−64 to +63, 64 is 0],
@@ -189,7 +189,7 @@ table is the reference.
     [LFO 1 range], [NRPN], [0:68], [0 to 2], [0], [0 Low, 1 High, 2 Sync],
     [LFO 1 rate], [CC pair], [30, 62], [0 to 255], [128], [],
     [LFO 1 sync rate], [CC], [81], [0 to 34], [16], [See @sec-lfo-sync],
-    [LFO 1 wave], [NRPN], [0:69], [0 to 3], [0], [0 Triangle, 1 Saw, 2 Square, 3 Sample and hold],
+    [LFO 1 waveform], [NRPN], [0:69], [0 to 3], [0], [0 Triangle, 1 Saw, 2 Square, 3 Sample and hold],
     [LFO 1 phase], [NRPN], [0:70], [0 to 120], [0], [0 Free, 1 to 120 in 3° steps],
     [LFO 1 slew], [NRPN], [0:71], [0 to 127], [0], [],
     [LFO 1 fade time], [CC], [82], [0 to 127], [0], [],
@@ -199,7 +199,7 @@ table is the reference.
     [LFO 2 range], [CC], [83], [0 to 2], [0], [0 Low, 1 High, 2 Sync],
     [LFO 2 rate], [CC pair], [31, 63], [0 to 255], [128], [],
     [LFO 2 sync rate], [CC], [84], [0 to 34], [0], [See @sec-lfo-sync],
-    [LFO 2 wave], [NRPN], [0:78], [0 to 3], [0], [0 Triangle, 1 Saw, 2 Square, 3 Sample and hold],
+    [LFO 2 waveform], [NRPN], [0:78], [0 to 3], [0], [0 Triangle, 1 Saw, 2 Square, 3 Sample and hold],
     [LFO 2 phase], [NRPN], [0:79], [0 to 120], [0], [0 Free, 1 to 120 in 3° steps],
     [LFO 2 slew], [NRPN], [0:80], [0 to 127], [0], [],
     [LFO 2 fade time], [CC], [85], [0 to 127], [0], [],
@@ -207,14 +207,14 @@ table is the reference.
     [LFO 2 repeats], [NRPN], [0:84], [0 to 127], [0], [0 off, 1 to 127 single repeats],
     [LFO 2 common], [NRPN], [0:85], [0 to 1], [0], [0 off, 1 on],
     [LFO 3/4 select], [NRPN], [25:24], [0 to 1], [0], [0 LFO 3, 1 LFO 4],
-    [LFO 3 wave], [NRPN], [25:00], [0 to 3], [0], [0 Triangle, 1 Saw, 2 Square, 3 Sample and hold],
+    [LFO 3 waveform], [NRPN], [25:00], [0 to 3], [0], [0 Triangle, 1 Saw, 2 Square, 3 Sample and hold],
     [LFO 3 rate], [NRPN], [25:01], [0 to 127], [0], [],
     [LFO 3 sync rate], [NRPN], [25:02], [0 to 34], [0], [See @sec-lfo-sync],
     [LFO 3 phase], [NRPN], [25:38], [0 to 120], [0], [0 Free, 1 to 120 in 3° steps],
     [LFO 3 slew], [NRPN], [25:39], [0 to 127], [0], [],
     [LFO 3 fade time], [NRPN], [25:40], [0 to 127], [0], [],
     [LFO 3 sync], [NRPN], [25:25], [0 to 1], [0], [0 off, 1 on],
-    [LFO 4 wave], [NRPN], [25:03], [0 to 3], [0], [0 Triangle, 1 Saw, 2 Square, 3 Sample and hold],
+    [LFO 4 waveform], [NRPN], [25:03], [0 to 3], [0], [0 Triangle, 1 Saw, 2 Square, 3 Sample and hold],
     [LFO 4 rate], [NRPN], [25:04], [0 to 127], [0], [],
     [LFO 4 sync rate], [NRPN], [25:05], [0 to 34], [0], [See @sec-lfo-sync],
     [LFO 4 phase], [NRPN], [25:41], [0 to 120], [—], [0 Free, 1 to 120 in 3° steps],

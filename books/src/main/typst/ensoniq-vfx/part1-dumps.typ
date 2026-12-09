@@ -140,22 +140,41 @@ The manual gives 294 bytes for this message. The structure makes 287 bytes, so t
 
 A host that writes a dump follows 3 rules:
 
-- Build the message with the type of the object, not with a command.
-- Nibble-ise every data byte, from the first byte of the object to the last.
+- Build the message with the type of the data, not with a command.
+- Nibble-ise every data byte, from the first byte of the block to the last.
 - End with `F7`, and keep the count of logical bytes exact.
 
 A truncated block stays a valid message for the unit, which reads it as a shorter content. Compare the length of
-a block with the table above before sending it.
+a block with the table below before sending it.
+
+#wireframe(
+  (
+    bytes(1, fill: l_gray)[F0],
+    bytes(1, fill: l_gray)[0F],
+    bytes(1, fill: l_gray)[05],
+    bytes(1, fill: l_gray)[00],
+    bytes(1, fill: l_blue)[ch],
+    bytes(1, fill: l_orange)[tt],
+    bytes(1, fill: l_payload)[data…],
+    bytes(1, fill: l_gray)[F7],
+  ),
+  8,
+  [The dump message],
+  (l_gray, [F0, manufacturer 0F, family 05 00, F7]),
+  (l_blue, [channel]),
+  (l_orange, [type of the data]),
+  (l_payload, [nibble-ised data]),
+) <fig-dump-message>
 
 #kfigure(
   ptable(
-    columns: (auto, auto, auto),
-    head([*Object*], [*Message*], [*Bytes on the wire*]),
-    [Program], [`DMP_PROGRAM`], [`F0 0F 05 00 ch 02` + 1060 bytes + `F7`],
-    [Program bank], [`DMP_ALLPROG`], [`F0 0F 05 00 ch 03` + 63600 bytes + `F7`],
-    [Preset], [`DMP_PRESET`], [`F0 0F 05 00 ch 04` + 96 bytes + `F7`],
-    [Preset bank], [`DMP_ALLPRESET`], [`F0 0F 05 00 ch 05` + 1920 bytes + `F7`],
-    [Track Parameters], [`DMP_TRACKS`], [`F0 0F 05 00 ch 0B` + 574 bytes + `F7`],
+    columns: (auto, auto, auto, auto),
+    head([*Data*], [*Message*], [*Type `tt`*], [*Data bytes*]),
+    [Program], [`DMP_PROGRAM`], [`02`], [1060],
+    [Program bank], [`DMP_ALLPROG`], [`03`], [63600],
+    [Preset], [`DMP_PRESET`], [`04`], [96],
+    [Preset bank], [`DMP_ALLPRESET`], [`05`], [1920],
+    [Track Parameters], [`DMP_TRACKS`], [`0B`], [574],
   ),
-  caption: [The message of each dump],
+  caption: [The type and the size of each dump],
 ) <tab-dump-messages>

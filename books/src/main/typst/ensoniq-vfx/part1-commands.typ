@@ -34,14 +34,14 @@ type `00` of the header and the command `00` of the body stay distinct fields.
   caption: [The commands and their answers],
 ) <tab-commands>
 
-The names in the *Name* column are the mnemonics of this book. The manual describes each command in words and
+The names in the *Name* column are the mnemonics of this guide. The manual describes each command in words and
 gives no short name; the *Manual name* column keeps that wording.
 
 A command message carries the type `00`. The answer to a dump request is not a command: it is a *dump
 message*, whose type is `02` to `06` or `0B`. #cref(<chap-dumps>) gives the 6 dump types, their sizes and the
 request that returns each.
 
-A dump message is also a write. The bytes of an answer sent back to the unit load the same object, so the
+A dump message is also a write. The bytes of an answer sent back to the unit load the same data, so the
 answer of a request on 1 unit becomes the message that writes it on another unit. This is why the protocol
 needs no separate write command for a program, a preset or the tracks.
 
@@ -193,7 +193,7 @@ range produces the error `02`.
 The manual gives the page range `0` to `31`. The unit also accepts page `38`, which carries the status of the 6
 voices. Pages `29` to `31` hold the effect parameters.
 
-A parameter must exist for the current voice. The wave pages `7` to `10` and the effect pages `29` to `31`
+A parameter must exist for the current voice. The waveform pages `7` to `10` and the effect pages `29` to `31`
 follow their own addressing rules, given in #cref(<chap-parameters>).
 
 The cutoff of filter 1 is page `13`, slot `1`; the voice is `0`.
@@ -250,7 +250,7 @@ The documented example writes `0x00` to `0x002E0000`.
 #caveat[
   *This command writes the machine memory directly.* The address reaches the RAM or the cartridge, and an
   invalid address can corrupt the memory or block the instrument. The manual marks the command *use at your own
-  risk*, and this book keeps that warning.
+  risk*, and this guide keeps that warning.
 ]
 
 == MSG_ERROR

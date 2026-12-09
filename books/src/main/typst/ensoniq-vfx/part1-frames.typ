@@ -89,15 +89,13 @@ leaves alone.
 
 == The nibble encoding
 
-Every *logical byte*, the 8-bit value that the machine holds, travels as 2 MIDI bytes. The first MIDI byte
-carries the 4 high bits, the second the 4 low bits:
+Every *logical byte*, the 8-bit value that the machine holds, travels as 2 MIDI bytes:
 
-#nonum[
-  ```text
-  logical byte 0x2E = 0010 1110
-  wire bytes       02   0E
-  ```
-]
+#encoding-figure(
+  "00101110",
+  (4, 4),
+  caption: [A logical byte and its 2 MIDI bytes],
+)
 
 The 2 wire bytes are always in `0x00` to `0x0F`, so no data byte can be mistaken for a MIDI status byte. The
 rule applies to every data byte, including the command of a command message, the parameter numbers and the
@@ -130,54 +128,58 @@ proprietary protocol: they use the Non-Real Time universal header `F0 7E`.
 
 === Device Inquiry
 
-#nonum[
-  ```text
-  F0 7E <ch> 06 01 F7
-  ```
-]
+#wireframe(
+  (
+    bytes(1, fill: l_gray)[F0],
+    bytes(1, fill: l_gray)[7E],
+    bytes(1, fill: l_blue)[ch],
+    bytes(1, fill: l_orange)[06],
+    bytes(1, fill: l_orange)[01],
+    bytes(1, fill: l_gray)[F7],
+  ),
+  6,
+  [The Device Inquiry],
+  (l_gray, [F0, 7E and F7]),
+  (l_blue, [channel, or 7F for a broadcast]),
+  (l_orange, [06 01, General Information, Device Inquiry]),
+)
 
 The channel byte may be the base channel of the unit or `7F`, the broadcast value. The unit answers with an
 Identity Reply on its base channel.
 
 === Identity Reply
 
-#nonum[
-  ```text
-  F0 7E <ch> 06 02 0F 05 00 00 00 00 00 <maj> <min> F7
-  ```
-]
-
-#kfigure(
-  ptable(
-    columns: (auto, auto, 1fr),
-    head([*Offset*], [*Size*], [*Field*]),
-    [`0`], [1], [`F0`],
-    [`1`], [1], [`7E`, Non-Real Time],
-    [`2`], [1], [Base channel],
-    [`3`], [1], [`06`, General Information],
-    [`4`], [1], [`02`, Device ID Reply],
-    [`5`], [1], [`0F`, Ensoniq],
-    [`6`], [1], [`05`, family ID, least significant byte],
-    [`7`], [1], [`00`, family ID, most significant byte],
-    [`8`], [1], [`00`, model ID, least significant byte],
-    [`9`], [1], [`00`, model ID, most significant byte],
-    [`10`], [1], [`00`, revision information, unused],
-    [`11`], [1], [`00`, unused],
-    [`12`], [1], [`maj`, major version],
-    [`13`], [1], [`min`, minor version],
-    [`14`], [1], [`F7`],
+#wireframe(
+  (
+    bytes(1, fill: l_gray)[F0],
+    bytes(1, fill: l_gray)[7E],
+    bytes(1, fill: l_blue)[ch],
+    bytes(1, fill: l_orange)[06],
+    bytes(1, fill: l_orange)[02],
+    bytes(1, fill: l_purple)[0F],
+    bytes(1, fill: l_purple)[05],
+    bytes(1, fill: l_purple)[00],
+    bytes(1, fill: l_purple)[00],
+    bytes(1, fill: l_purple)[00],
+    bytes(1, fill: l_purple)[00],
+    bytes(1, fill: l_purple)[00],
+    bytes(1, fill: l_green)[maj],
+    bytes(1, fill: l_green)[min],
+    bytes(1, fill: l_gray)[F7],
   ),
-  caption: [The Identity Reply],
-) <tab-identity>
+  15,
+  [The Identity Reply],
+  (l_gray, [F0, 7E and F7]),
+  (l_blue, [channel]),
+  (l_orange, [06 02, Device ID Reply]),
+  (l_purple, [0F: Ensoniq; 05 00: family; 00 00: model; 00 00: revision, unused]),
+  (l_green, [version, major then minor]),
+)
+
 
 The minor version is a decimal fraction. OS 2.30 sends `maj = 02` and `min = 1E`, the hexadecimal form of 30.
-OS 2.10b sends `02` and `0A`. An inquiry on channel 1 of an OS 2.30 unit answers:
-
-#nonum[
-  ```text
-  F0 7E 00 06 02 0F 05 00 00 00 00 00 02 1E F7
-  ```
-]
+OS 2.10b sends `02` and `0A`. An inquiry on channel 1 of an OS 2.30 unit therefore answers with `ch = 00`, `maj = 02` and
+`min = 1E`.
 
 == Reading a message
 

@@ -128,7 +128,7 @@ A single program:
 The answer is a `DMP_PROGRAM` message of 1067 bytes. When the Compare LED is on, the answer carries the program
 of the comparison buffer.
 
-Every object, 3 messages:
+Every block, 3 messages:
 
 #wireframe(
   (
@@ -136,7 +136,7 @@ Every object, 3 messages:
     b("00", l_green), b("08", l_green), b("F7", l_gray),
   ),
   9,
-  [Requesting all 3 objects],
+  [Requesting the 3 blocks],
   (l_gray, [F0, manufacturer 0F, family 05 00, F7]),
   (l_blue, [device ID]),
   (l_orange, [type 00]),

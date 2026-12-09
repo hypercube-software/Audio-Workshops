@@ -63,8 +63,8 @@
 #codly(display-name: false)
 
 #include "part1-overview.typ"
-#include "part1-hardware.typ"
 #include "part1-history.typ"
+#include "part1-hardware.typ"
 #include "part1-frames.typ"
 #include "part1-encodings.typ"
 #include "part1-addressing.typ"

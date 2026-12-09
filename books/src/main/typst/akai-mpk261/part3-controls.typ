@@ -3,7 +3,7 @@
 
 #chapter("Controls", l: "chap-controls")
 
-// A field table. The body is hyphenated like the rest of the book, the header
+// A field table. The body is hyphenated like the rest of this guide, the header
 // words are not: "Ad-dress" in a header is unreadable.
 #let ftable(..args) = ptable(..args)
 #let fhead(cell) = text(hyphenate: false, cell)

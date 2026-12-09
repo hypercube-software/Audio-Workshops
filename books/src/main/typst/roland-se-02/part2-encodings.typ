@@ -33,16 +33,20 @@ An address is a number of 28 bits. It is written in 2 forms:
     caption: [The 2 forms of an address in the current patch],
 ) <tbl-addresses>
 
-The 2 columns are the same number. `0x050000D0` is written `05 00 01 50` because the 2 last
-bytes carry the low 14 bits of the number: `0xD0 = 0x01 * 0x80 + 0x50`. Nothing above `0x7F` fits in 1
-byte, so `0xD0` never appears alone in a MIDI frame.
-
 == Sizes
 
 A size says how many data bytes a `RQ1` asks for. So we are talking about *packed data size* here ! Don't be confused.
 By the way, a `DT1` has no size field: the number of bytes it carries is given by the length of the MIDI frame itself.
 
 Like an address, a size exists in 2 forms: an unpacked form in device memory, and a packed form written in the request. So here we encode the size of a packed payload, and we encode this value in a packed value.
+
+#encoding-figure(
+    "0000000000000000000011110000",
+    (7, 7, 7, 7),
+    value-label: [*Unpacked*],
+    wire-label: [*Packed*],
+    caption: [A 28-bit size and its 4 MIDI bytes],
+)
 
 #figure(
     table(
@@ -59,9 +63,8 @@ Like an address, a size exists in 2 forms: an unpacked form in device memory, an
     caption: [The 2 forms of a size],
 ) <tbl-sizes>
 
-`240` is written `00 00 01 70` because `1 * 128 + 112 = 240`. The size counts data bytes only: the
-address, the command, the model identifier and the checksum are never included. Asking for more than
-the block holds is allowed, the answer stops at the end of the block.
+The size counts data bytes only: the address, the command, the model identifier and the checksum are never
+included. Asking for more than the block holds is allowed, the answer stops at the end of the block.
 
 == Values
 

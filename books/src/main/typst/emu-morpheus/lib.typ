@@ -64,6 +64,51 @@
   #frame-legend(..fields)
 ]
 
+// 2 hexadecimal digits for a byte index.
+#let hex2(i) = if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }
+
+// The byte scale of a bytefield: 1 label per byte, from 00 to the last byte.
+#let byte-ruler(count) = bitheader(
+  marker: false,
+  angle: 0deg,
+  numbers: none,
+  ..range(count).map(i => (i * 8, text(size: 7pt, hex2(i)))).flatten(),
+)
+
+// A figure of 1 or more example messages: each message is an array of items
+// `(text, fill)` or `(text, fill, size)`, `size` in bytes (1 by default). The
+// byte scale above each row counts the bytes.
+#let message-figure(rows, labels: none, legend: (), caption: []) = {
+  let size-of(item) = if item.len() > 2 { item.at(2) } else { 1 }
+  let cells-of(spec) = spec.map(item => {
+    let n = size-of(item)
+    bytes(n, fill: item.at(1))[#item.at(0)]
+  })
+  let total-of(spec) = spec.fold(0, (a, item) => a + size-of(item))
+  let items = ()
+  for (i, spec) in rows.enumerate() {
+    items.push(if labels == none { [] } else { [*#labels.at(i)*] })
+    items.push(bytefield(
+      bpr: 8 * total-of(spec),
+      byte-ruler(total-of(spec)),
+      ..cells-of(spec),
+    ))
+  }
+  figure(
+    block[
+      #grid(
+        columns: (auto, auto),
+        column-gutter: 1em,
+        row-gutter: 0.4em,
+        align: (right + horizon, left + horizon),
+        ..items,
+      )
+      #frame-legend(..legend)
+    ],
+    caption: caption,
+  )
+}
+
 // Callout used for a behaviour that damages the sound memory, or for a point
 // the book states with a reservation.
 #let caveat(body) = block(

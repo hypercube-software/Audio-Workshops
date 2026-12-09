@@ -34,11 +34,19 @@ A Morpheus bank is a sequence of `PRESET` messages of 566 bytes. The 6 official 
 the 4 ROM cards *Expanded* (9200), *Film Score* (9201), *Dance* (9202) and *Song Writer* (9203), plus the factory
 RAM bank and the factory ROM bank. Each message starts with the 8-byte header, and the 12 name words follow:
 
-#nonum[
-  ```text
-  F0 18 0C 00 01 01 00 01  4D 00 70 00 68 00 …  F7
-  ```
-]
+#message-figure(
+  (
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("00", l_blue), ("01", l_orange),
+      ("01", l_payload), ("00", l_payload), ("01", l_payload), ("4D", l_purple), ("00", l_purple),
+      ("70", l_purple), ("00", l_purple), ("68", l_purple), ("00", l_purple), ("…", l_purple),
+      ("F7", l_gray)),
+  ),
+  legend: (
+    (l_gray, [header]), (l_blue, [device ID]), (l_orange, [command]),
+    (l_payload, [version and index]), (l_purple, [name, 1 character per word, then the body]),
+  ),
+  caption: [The first preset of the factory ROM bank],
+)
 
 That message is the first preset of the factory ROM bank, `Mph:Morpheus`; the name is `4D 00 70 00 68 00 …`, one
 ASCII character per word. A reader takes the index `ll mm` of each message to know its slot.
@@ -67,12 +75,20 @@ the 2 filter IDs.
 The checksum is the sum of bytes 8 to 564, modulo 128 (#cref(<chap-encodings>)). On `Mph:Morpheus`, the 4 bytes
 that change move the sum by `-4`, `+6`, `-4` and `+6`, so the checksum moves from `61` to `65`:
 
-#nonum[
-  ```text
-  before : … 08 0E … 08 0E … 61 F7
-  after  : … 04 14 … 04 14 … 65 F7
-  ```
-]
+#message-figure(
+  (
+    (("…", l_payload), ("08", l_purple), ("0E", l_purple), ("…", l_payload), ("08", l_purple),
+      ("0E", l_purple), ("…", l_payload), ("61", l_orange), ("F7", l_gray)),
+    (("…", l_payload), ("04", l_purple), ("14", l_purple), ("…", l_payload), ("04", l_purple),
+      ("14", l_purple), ("…", l_payload), ("65", l_orange), ("F7", l_gray)),
+  ),
+  labels: ([Before], [After]),
+  legend: (
+    (l_purple, [the 2 waveform words]), (l_orange, [checksum]),
+    (l_payload, [bytes that do not change]), (l_gray, [end of SysEx]),
+  ),
+  caption: [The 2 waveform words and the checksum, before and after],
+)
 
 A writer that forgets the checksum produces a message whose last 2 bytes do not match the sum of its data. The check
 is cheap: `sum(bytes[8 .. len-2]) & 0x7F == bytes[len-2]`.

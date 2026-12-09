@@ -1,7 +1,7 @@
 #import "../common/settings.typ": *
 #import "lib.typ": *
 
-#part("The objects")
+#part("Programs, presets and multisets")
 
 #chapter("Program layout", l: "chap-program")
 

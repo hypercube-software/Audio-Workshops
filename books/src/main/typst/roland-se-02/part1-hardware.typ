@@ -59,4 +59,4 @@ The installed system is v1.11. The update file `se02_sys_v111.zip` contains `SE0
 - The *application* is the normal image, loaded at the same address.
 - Both modules are compressed with LZSS, and the decompressor sits in the clear part of the container.
 
-The protocol chapters use the same boundary as the rest of this book: the SysEx frames and the parameter values are described as the behaviour of the machine.
+The protocol chapters use the same boundary as the rest of this guide: the SysEx frames and the parameter values are described as the behaviour of the machine.

@@ -29,10 +29,10 @@ caveat.
 | File | Content |
 |------|---------|
 | `main.typ` | Entry point, `init`, orange theme `#D97A24`, `include` of the parts |
-| `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `byte-ruler`, `caveat`) |
+| `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `byte-ruler`, `block-encoding-figure`, `caveat`) |
 | `part1-overview.typ` | Part I, chapter 1: the data model, the scope, the conventions |
-| `part1-hardware.typ` | Chapter 2: the rear panel and its photo, the mainboard, the 2 USB MIDI ports, the control CPU, the DSP and sound data, the USB interfaces, the audio path, the front panel |
-| `part1-history.typ` | Chapter 3: the Alesis lineage, the instrument, the design and the end of the line |
+| `part1-history.typ` | Chapter 2: the Alesis lineage, the instrument, the design and the end of the line |
+| `part1-hardware.typ` | Chapter 3: the rear panel and its photo, the mainboard, the 2 USB MIDI ports, the control CPU, the DSP and sound data, the USB interfaces, the audio path, the front panel |
 | `part1-frames.typ` | Chapter 4: the message, the 9 commands, the lengths, the identity |
 | `part1-encodings.typ` | Chapter 5: the 8-to-7 packing, the checksum, the 14-bit values, the names |
 | `part1-addressing.typ` | Chapter 6: the data types, the edit buffers, the banks, recall and store |
@@ -54,12 +54,14 @@ caveat.
 | `assets/venom-rear.jpg` | Rear panel in Hardware, from the M-Audio Venom legacy page |
 | `assets/venom-mainboard.jpg` | Mainboard in Hardware, from a public teardown |
 | `assets/dream-sam5704b.jpg` | Dream SAM5704B DSP in Hardware |
+| `assets/taiho-yamada.jpg` | Taiho Yamada at the 2012 NAMM Show, in History, from MatrixSynth |
+| `assets/venom-purple.png` | The purple prototype in History, from MatrixSynth |
 
 ## Parts and chapters
 
 | Part | Chapters |
 |------|----------|
-| I. The instrument and its protocol | 1 Overview, 2 Hardware, 3 History, 4 MIDI Protocol, 5 Value encodings, 6 Addressing and edit buffers |
+| I. The instrument and its protocol | 1 Overview, 2 History, 3 Hardware, 4 MIDI Protocol, 5 Value encodings, 6 Addressing and edit buffers |
 | II. The Single patch | 1 Single patch block, 2 Envelopes and oscillators, 3 LFOs and the modulation matrix, 4 Filter and voice, 5 Tone and dynamics, 6 Reverb, delay and master |
 | III. The Multi and the global blocks | 1 Multi block, 2 Multi parts, 3 Global settings |
 | IV. Arpeggiator and transfers | 1 Arp header, 2 Arp pattern, 3 Block transfers, 4 Complete messages, 5 Cautions |

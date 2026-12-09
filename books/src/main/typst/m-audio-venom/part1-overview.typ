@@ -7,7 +7,7 @@
 
 The M-Audio Venom is a virtual-analog synthesizer. Its patches, its multitimbral setups, its
 arpeggiator patterns and its global settings can be read and written over MIDI with *SysEx*
-messages. This book describes that protocol precisely enough to implement editors, librarians and
+messages. This guide describes that protocol precisely enough to implement editors, librarians and
 backup tools for the instrument.
 
 #figure(
@@ -52,12 +52,12 @@ parameters, and the Multi holds the part mapping together with the settings of t
 
 == Scope
 
-The book covers the protocol of the instrument. 3 areas belong to other documents:
+This guide covers the protocol of the instrument. 3 areas belong to other documents:
 
-- *The sound engine*: the book gives the name, the range and the position of each parameter; the
+- *The sound engine*: this guide gives the name, the range and the position of each parameter; the
   owner's manual describes how a parameter affects the sound.
 - *The front panel*: the owner's manual covers the menus, the display and the performance controls.
-- *The MIDI implementation*: the book covers the SysEx messages; the MIDI implementation chart covers
+- *The MIDI implementation*: this guide covers the SysEx messages; the MIDI implementation chart covers
   the channel messages.
 
 == Conventions
@@ -77,5 +77,5 @@ A *value* is written in decimal when it is the number shown by the instrument or
 controller, and in hexadecimal when it is the encoded byte. A value that has a meaning is described
 by that meaning, for instance `64` for the centre of a bipolar parameter.
 
-This book names each command after the operation it performs; the table of #cref(<chap-frames>) is
+This guide names each command after the operation it performs; the table of #cref(<chap-frames>) is
 the reference of those names. The command byte itself appears only in the tables that list the codes.

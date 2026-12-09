@@ -5,9 +5,9 @@ One book = one sub-directory of `books/src/main/typst` whose entry point is alwa
 The final PDF name is not imposed by the directory: it is declared in
 `books/config/books/<book>.yaml` (key `pdf`, for example `kurzweil-sysex-guide.pdf`).
 
-This file contains only what the 9 books share. Each book can have its own `AGENTS.md`, next to its
+This file contains only what the 13 books share. Each book can have its own `AGENTS.md`, next to its
 `main.typ`: it lists its files, its Typst helpers and its own writing rules. The writing rules
-shared by the whole repository are in the root `AGENTS.md`; they apply to the 9 books.
+shared by the whole repository are in the root `AGENTS.md`; they apply to the 13 books.
 
 ## Where to write a rule
 
@@ -38,7 +38,30 @@ parameter is its id, the name of `config/books/<id>.yaml`:
 
 When a book repeats its file list in the header comment of `main.typ`, keep the 2 lists in sync.
 
-## The 9 books
+## Adding a book
+
+Do not read the other books to write a new one. `m-audio-venom/` is the reference: it is recent, it
+uses the shared settings and helpers without a local copy, and its chapters are short and regular.
+
+Read only these 4 files before writing:
+
+- `m-audio-venom/main.typ` (entry point, `init`, theme, `include` list);
+- `m-audio-venom/lib.typ` (the local helpers worth copying: `ptable`, `head`, `kfigure`, `frame`);
+- `m-audio-venom/part1-frames.typ` (a chapter with frames and tables);
+- this file.
+
+Never read the other books, their `AGENTS.md` or their chapters: a pattern found in 13 places is
+not more correct, it only costs tokens. Copy the reference, then keep only the helpers the new book
+actually uses.
+
+The minimum to add a book:
+
+1. `config/books/<id>.yaml` (see *Book configuration*).
+2. `config/themes.yaml`: a theme entry with its own `seed`, unless the book reuses an existing theme.
+3. `src/main/typst/<id>/`: `main.typ`, `lib.typ`, the chapter files, and its `AGENTS.md`.
+4. The rows of *The 13 books*, of *Structure* and of *Compilation* in this file.
+
+## The 13 books
 
 | Book | Directory | Theme | Id `books.only` | PDF |
 |------|-----------|-------|-----------------|-----|
@@ -51,6 +74,10 @@ When a book repeats its file list in the header comment of `main.typ`, keep the 
 | E-mu Morpheus & UltraProteus Sysex Format Reference | `emu-morpheus/` | indigo | `emu-morpheus` | `emu-morpheus-ultraproteus-sysex-guide.pdf` |
 | Ensoniq VFX Sysex Format Reference | `ensoniq-vfx/` | teal | `ensoniq-vfx` | `ensoniq-vfx-sysex-guide.pdf` |
 | M-Audio Venom Sysex Format Reference | `m-audio-venom/` | orange | `m-audio-venom` | `m-audio-venom-sysex-guide.pdf` |
+| Yamaha TX-81z Sysex Format Reference | `yamaha-tx81z/` | crimson | `yamaha-tx81z` | `yamaha-tx81z-sysex-guide.pdf` |
+| Yamaha TG-500 Sysex Format Reference | `yamaha-tg500/` | slate | `yamaha-tg500` | `yamaha-tg500-sysex-guide.pdf` |
+| Yamaha TG-33 Sysex Format Reference | `yamaha-tg33/` | violet | `yamaha-tg33` | `yamaha-tg33-sysex-guide.pdf` |
+| Yamaha TQ-5 Sysex Format Reference | `yamaha-tq5/` | magenta | `yamaha-tq5` | `yamaha-tq5-sysex-guide.pdf` |
 
 ## Structure
 
@@ -75,13 +102,17 @@ books/
     emu-morpheus/
     ensoniq-vfx/
     m-audio-venom/
+    yamaha-tx81z/
+    yamaha-tg500/
+    yamaha-tg33/
+    yamaha-tq5/
     playground/                  # Sandbox (not versioned)
 ```
 
 The shared artwork is generated in `common/assets/generated/` (sub-directories `blue/`, `red/`,
-`green/`, `purple/`, `azure/`, `amber/`, `indigo/`, `teal/`, `orange/`) by
-`src/main/generator/GenerateSvgBackgrounds.java`, and exposed by `settings.typ` as `*-book-cover`,
-`*-chapter-banner`, `*-outline-banner` and `*-bands-banner`.
+`green/`, `purple/`, `azure/`, `amber/`, `indigo/`, `teal/`, `orange/`, `crimson/`, `slate/`,
+`violet/`, `magenta/`) by `src/main/generator/GenerateSvgBackgrounds.java`, and exposed by
+`settings.typ` as `*-book-cover`, `*-chapter-banner`, `*-outline-banner` and `*-bands-banner`.
 
 ## Book configuration
 
@@ -245,11 +276,13 @@ formatting and LF line endings: 2 successive builds produce identical files.
 
 ## Writing rules
 
-These rules apply to the 9 books. They cover the published text: prose, titles, captions and table
+These rules apply to the 13 books. They cover the published text: prose, titles, captions and table
 cells.
 
 ### Prose and titles
 
+- The text refers to itself as *this guide*: `This guide gives the frame`, never `The book gives the
+  frame`, and never `the book`. `the` points to an object outside the text, which the guide is not.
 - Numbers are written in digits, never in letters: `12-bit`, `2 nibbles`, `4 blocks`, `1 byte`,
   not `twelve-bit`, `two nibbles`. The rule applies to prose, titles, captions and table cells.
 - Prefer bullet lists and short lines to a sentence that enumerates several things.
@@ -303,16 +336,59 @@ cells.
   it occupies on the wire. A logical byte encoded in nibbles occupies 2 MIDI bytes, not 1.
 - The granularity of a MIDI frame bytefield is the byte: the header numbers bytes (`0`, `1`, `2`…),
   never bits (`0`, `8`, `16`…). A bit scale makes sense only for an isolated bit field.
-- The `bpr` covers exactly the MIDI bytes drawn: header, fields and `F7` included. A payload that is
-  too long can be replaced by a `…` field with its size in the body, but the row leaves no empty
-  bit. If 8 bits remain, group them into 1 single empty byte, never into 8 bit cells.
+- The `bpr` equals the bits drawn: header, fields and `F7` included. A frame of 35 bytes uses `280`,
+  never `120`, so no empty cell follows `F7`; 8 remaining bits form 1 empty byte, never 8 bit cells.
+- A cell keeps a minimum width, about 6 mm at 8.5 pt: below it, a 1- or 2-character label no longer
+  fits with its inset. Turn such a label with the shared `vlabel` helper of `common/settings.typ`
+  (`rotate(-90deg, reflow: true, body)`). A label of 3 characters or more never turns: split the
+  field into 1-byte cells, shorten the label, or reduce its text size.
+- A bytefield contains no `raw`: a backtick in the body, the legend or the caption turns the figure
+  into a Listing. Write the bytes as plain text in the cells and the legend.
 - An example message is drawn with a bytefield, even when it fits in a code block. A payload that is
   too long uses an ellipsis field; the body gives the number of omitted bytes. The caption stays a
   short title and carries no size.
 
+### MIDI encoding
+
+- Start from the constraint, stated once: "Since MIDI imposes 7 bits of data on each byte of a
+  SysEx message, the 8-bit data of the device must be encoded into 7-bit bytes." Never write
+  `7-bit rule`, and never present the constraint as a rule of the device.
+- Then name the approaches, in bullets, before saying which one the device uses:
+  - *Bit stream*: the 8 bits of each value are cut into a stream of 7-bit bytes, and bit 7 of every
+    byte is `0`. The receiver needs a key that locates each value in the stream; the key depends on
+    the manufacturer, often on the model.
+  - *Nibble*: each 8-bit value is expanded into 2 nibbles, and the nibbles form a stream that fills
+    7-bit bytes.
+- State the method of the device in 1 sentence after the bullets: "The <device> uses the bit stream
+  method." A device that uses both is rare: say which data each method carries.
+- Give this presentation to every book, in its encoding chapter or section (the TG-33 titles it
+  `The encoding of the data`): the constraint, the 2 methods, the method of the device, the figure,
+  then the examples.
+- Draw the transformation instead of describing it, with the shared `encoding-figure` helper of
+  `common/settings.typ`:
+  - the value on 1 row, its MIDI bytes on the row below;
+  - the fixed bits at the top of each MIDI byte in grey, labelled `fixed 0`;
+  - the data bits in 2 alternating colours, 1 per group when the value splits in more than 2 bytes;
+  - a legend under the figure, `bits <hi> to <lo>` then `fixed 0`;
+  - the caption `A <N>-bit value and its <M> MIDI bytes`.
+  The call is `#encoding-figure("01001000110100", (7, 7), caption: [A 14-bit value and its 2 MIDI
+  bytes])`; `groups` gives the data bits of each MIDI byte: `(7, 7)` for a 14-bit value, `(4, 4)` for a
+  byte in 2 nibbles, `(7, 7, 7, 7)` for a 28-bit address.
+- When the encoding is not a contiguous split (LSB first, a mask byte, a bit placed off the low end),
+  draw a local figure with the same 2 rows, the same grey `fixed 0`, the same colours and the same
+  legend. A table can stay next to the figure when it gives the real pairs of the device.
+- Follow with examples taken from the book: how an address travels, how a parameter value travels.
+  Give the encoded bytes and the decoded number, never the prose alone.
+
 ### Vocabulary
 
 - `MIDI message` or `SysEx message` for a complete message; `nibble`, never `quartet`.
+- The shape of a cycle is a *waveform*: write `waveform`, never `wave`. A command name such as
+  `SEND_WAVE` and a page or parameter name of the instrument (`Wave Name`, `Wave Mod Source`) keep
+  their spelling.
+- An *object* is the Kurzweil word for a program, a setup, a sample or a keymap. It belongs to the
+  Kurzweil books only: a book about another machine names its data with its own vocabulary (`program`,
+  `preset`, `block`, `data`, `memory`).
 - `MIDI frame` is forbidden. The chapter that describes the message format is called `MIDI Protocol`.
   The word `frame` remains reserved for the images of a Z-plane filter.
 - `layout` never stands alone: specify what is being discussed (`memory layout`, `data layout`). A
@@ -321,6 +397,11 @@ cells.
   machine and distinguishes several machines on the same bus. It is not a MIDI channel, and it has
   nothing to do with a channel: never present a channel as a device ID, nor describe one in terms of
   the other.
+- A *channel* is the MIDI channel of a message, and nothing else. The 7-bit constraint applies to the
+  MIDI stream, to its bytes: write `7-bit MIDI stream`, never `7-bit channel`.
+- A message is accepted or refused by a parameter of the memory: name that parameter, give its
+  group, subtype, address and sub-address, and say which value enables it. Never invent a mechanism
+  between the message and the parameter: no `gate` that opens, no `flag` that unlocks, no metaphor.
 - The vocabulary specific to a device (*edit buffer*, *user preset*, *memory space*, command names)
   is in the book's `AGENTS.md`.
 
@@ -386,6 +467,47 @@ cells.
 - A caption contains neither data (payload, checksum, addresses, hexadecimal values) nor an
   explanatory sentence. Those details go in the body of the text, before or after the figure.
 
+### Photographs
+
+- A photo credit names the photographer, the source, and the license when the source states one:
+  `Photo: Pete Brown, CC BY 2.0, via Wikimedia Commons.` The license and the source are links.
+- Never write that the image was cropped, resized, extracted or otherwise modified. The reader buys a
+  book, not a provenance file.
+- The license of a photo must be compatible with the book's **CC BY-NC-SA 4.0**. Read the license on
+  the source page and link it; keep the file in `assets/`.
+  - Accepted: CC0 and public domain; CC BY, any version, which allows the crop and the commercial
+    terms of the collection; and a photo with **no stated license**, used with its credit.
+  - Refused: an explicit all rights reserved notice; CC BY-ND and CC BY-NC-ND, which forbid the crop.
+  - A CC BY-SA image is used only unmodified: a crop makes it an adaptation that must stay under its
+    own ShareAlike, which CC BY-NC-SA does not satisfy.
+- When a photo is modified, the credit stays the same: the license, when there is one, already covers
+  the change.
+
+### History chapter
+
+- Part I opens with a short history chapter, placed **after** Overview and **before** Hardware.
+- It is a chapter about people: the founders, the engineer who designed this machine or the
+  technology it is known for, the company, the dates, and the line of instruments that leads to this
+  one. Name the designer, not only the company: find who invented the feature, not just who sold it.
+- It carries no protocol material: no address, no frame, no parameter number.
+- Set the people, the models and the key concepts in bold, the way the machine is set: `*Bill
+  Mauchly*` designed the *Transwave*. A name quoted in a list of contributors stays plain, and a
+  caption keeps the name plain.
+- Tell the line to its end: the other products that made the company's success, and the last
+  instrument of the brand.
+- It may name what a factory sound became known for, and which sound designers worked on the machine.
+- It carries 2 or 3 photographs, credited as above.
+  - A portrait of a designer comes first when one can be found, and a portrait is a face: a plaque, a
+    pair of hands or an object is not a portrait.
+  - The photograph of a machine never repeats one already shown in the book.
+- It states what is established. It never describes the gaps of the documentation, and every fact it
+  gives can be checked against a public source.
+- The style stays plain: no metaphor, no formula. Write what the machine is and what the people did,
+  in the shortest sentence that carries the fact.
+- A sentence that places a machine in its time takes the past tense: `The YS200 was a keyboard with an
+  8-track sequencer`. The present stays for what is still true of the instrument today, never for a
+  date, an event or a discontinued product.
+
 ### Content
 
 - A book describes the device, never the investigation that produced it: do not cite the firmware,
@@ -394,11 +516,21 @@ cells.
 - Never create unnecessary redundancy. When a table, a figure or a section has already established a
   simple concept, the rest does not repeat it: it adds a consequence, an exception or an example. A
   section that only restates a neighbouring table is deleted.
+- Never repeat what a table, a bytefield or a figure already states. No sentence re-explains its
+  columns, its offsets, its bytes or its values: do not tell that a `Name` column expands the
+  mnemonics, do not list again the code that 3 commands share, do not announce that a dump answers a
+  request. A sentence that mirrors the visual is deleted, not reworded.
+- The rule holds between sections too: a chapter refers to the section that established a layout
+  instead of describing its fields a second time.
 - Never aggregate unrelated subjects in the same chapter or section. A chapter describes 1 coherent
   structure: 1 address block, 1 function, or 1 object. A different offset base or a different
   function opens a new chapter, even if it is short. Proximity in the patch is not a reason to group.
 
 ## Compilation
+
+A book is rebuilt after **every** modification, before the result is reported. The reader reviews the
+PDF, not the source: an edited book whose PDF is older than its source is not delivered. Rebuild the
+book just edited, then look at the pages that changed.
 
 The Typst project cannot read `../common` if the root is not declared: `--root` is **mandatory**.
 
@@ -416,9 +548,13 @@ typst compile --root . evolution-evs1/main.typ evolution-evs1-sysex-guide.pdf
 typst compile --root . emu-morpheus/main.typ emu-morpheus-ultraproteus-sysex-guide.pdf
 typst compile --root . ensoniq-vfx/main.typ ensoniq-vfx-sysex-guide.pdf
 typst compile --root . m-audio-venom/main.typ m-audio-venom-sysex-guide.pdf
+typst compile --root . yamaha-tx81z/main.typ yamaha-tx81z-sysex-guide.pdf
+typst compile --root . yamaha-tg500/main.typ yamaha-tg500-sysex-guide.pdf
+typst compile --root . yamaha-tg33/main.typ yamaha-tg33-sysex-guide.pdf
+typst compile --root . yamaha-tq5/main.typ yamaha-tq5-sysex-guide.pdf
 ```
 
-Or all nine books at once, with PDFs named by the `pdf` key of each file in
+Or all thirteen books at once, with PDFs named by the `pdf` key of each file in
 `books/config/books/`, in `books/target/`:
 
 ```powershell

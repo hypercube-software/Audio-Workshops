@@ -302,5 +302,5 @@
       [242], [CombinedHit], [4], [Standard 3], [`0x957`], [Family],
     )
   },
-  caption: [The 242 waves of the Morpheus and their UltraProteus counterpart],
+  caption: [The 242 waveforms of the Morpheus and their UltraProteus counterpart],
 ) <tab-mapping>

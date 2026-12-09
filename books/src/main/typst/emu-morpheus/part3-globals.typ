@@ -72,13 +72,21 @@ destination from one preset to the next.
 
 == Reading the globals
 
-#nonum[
-  ```text
-  Request : F0 18 0C 00 08 F7
-  Answer  : F0 18 0C 00 03 … F7      the globals
-            F0 18 0C 00 03 … F7      the current midimap
-  ```
-]
+#message-figure(
+  (
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("00", l_blue), ("08", l_orange), ("F7", l_gray)),
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("00", l_blue), ("03", l_orange),
+      ("…", l_payload), ("F7", l_gray)),
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("00", l_blue), ("03", l_orange),
+      ("…", l_payload), ("F7", l_gray)),
+  ),
+  labels: ([Request], [Answer, globals], [Answer, midimap]),
+  legend: (
+    (l_gray, [header]), (l_blue, [device ID]), (l_orange, [command]),
+    (l_payload, [4-byte parameter groups]),
+  ),
+  caption: [Reading the globals and the midimap],
+)
 
 Each answer is a run of 4-byte groups: the parameter number on 2 bytes, then its value on 2 bytes. The length is
 not fixed: a measured unit answers 21 global parameters (90 bytes) followed by 360 midimap parameters (1 446

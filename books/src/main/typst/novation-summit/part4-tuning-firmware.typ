@@ -13,11 +13,11 @@ The Summit implements the MIDI Tuning Standard (MTS). The standard defines 2 kin
 change, sent in real time, and a bulk dump, which carries a complete tuning table.
 
 The universal messages use device ID `00`, the MIDI-wide broadcast value; the patch device byte selects the Summit in
-the patch frames.
+the patch messages.
 
 === Single note tuning change
 
-A real-time single note change has this frame:
+A real-time single note change has this message:
 
 #nonum[
 ```
@@ -73,7 +73,7 @@ F0 7E 00 08 01 <table> <name 16 ASCII> [xx yy zz]×128 <checksum> F7
   caption: [The tuning bulk dump answer],
 )
 
-The answer is 408 bytes long. Its checksum follows the MTS standard; the Summit patch frames use their own framing. A
+The answer is 408 bytes long. Its checksum follows the MTS standard; the Summit patch messages use their own framing. A
 tool that checks the tuning dump applies the MTS rule.
 
 == The firmware update container
@@ -84,18 +84,18 @@ derives each block's address from its position in the image, so the container it
 #figure(
   ptable(
     columns: (auto, 1fr),
-    head([*Frame*], [*Content*]),
+    head([*Message*], [*Content*]),
     [`F0 00 20 29 00 71 <8 bytes> F7`], [Header, sent once at the start],
     [`F0 00 20 29 00 72 <37 septets> F7`], [A block of 32 bytes, starting at image offset `0x20`],
     [`F0 00 20 29 00 73 <37 septets> F7`], [The vectors `0x00` to `0x1F`, sent last],
   ),
-  caption: [The 3 frames of the update container],
+  caption: [The 3 messages of the update container],
 )
 
 The 37 septets form a big-endian stream of 256 bits, followed by 3 padding bits set to zero. The 256 bits are the 32
 bytes of the block.
 
-The header frame carries the product and the version:
+The header message carries the product and the version:
 
 #nonum[
 ```
@@ -110,7 +110,7 @@ The 2 bytes between the product and the version are zero.
 The image of firmware 2.2 build 2121 loads at address `0x0800C000` and is 278,976 bytes long. The commands `71`, `72`
 and `73` belong to the update container, with their own framing.
 
-The FPGA uses the command `0x7C`; this book leaves its payload out of scope.
+The FPGA uses the command `0x7C`; this guide leaves its payload out of scope.
 
 == The bootloader
 
@@ -119,4 +119,4 @@ powering the unit on. The USB MIDI port then appears under the name *Summit Boot
 appears under the name *Summit*.
 
 The bootloader mode accepts the update container. A patch editor connected to the normal port sees the patch protocol
-of #cref(<chap-frames>); the update frames belong to the bootloader side.
+of #cref(<chap-frames>); the update messages belong to the bootloader side.

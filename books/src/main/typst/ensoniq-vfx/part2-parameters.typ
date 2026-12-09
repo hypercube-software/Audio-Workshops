@@ -98,14 +98,14 @@ the number of a MIDI controller, so the value follows the range of CC numbers.
 
 Page `38` has no sub-page. Its 6 slots select the status of the 6 voices.
 
-== Wave
+== Waveform
 
 #kfigure(
   ptable(
     columns: (auto, auto, auto, 1fr, 1fr),
     head([*Page*], [*Slot*], [*Range*], [*Parameter*], [*Note*]),
-    [`7`], [`0`], [`0` to `108`], [Wave name], [The number of the wave],
-    [`7`], [`1`], [`0` to `9`], [Wave class], [See #cref(<chap-waves>)],
+    [`7`], [`0`], [`0` to `108`], [Wave name], [The number of the waveform],
+    [`7`], [`1`], [`0` to `9`], [Wave class], [See #cref(<chap-waveforms>)],
     [`7`], [`2`], [`0` to `251`], [Delay time], [`251` = key up],
     [`7`], [`3`], [`0` to `127`], [Wave start], [Sampled classes],
     [`7`], [`4`], [`-127` to `127`], [Wave velocity start modulation], [Sampled classes],
@@ -116,27 +116,27 @@ Page `38` has no sub-page. Its 6 slots select the status of the 6 voices.
     [`9`], [`3`], [], [undefined], [`WAVEFORM` and `INHARMONIC` classes],
     [`9`], [`4`], [], [undefined], [],
     [`9`], [`5`], [], [undefined], [],
-    [`10`], [`3`], [`0` to `243`], [Loop wave start], [`MULTI-WAVE`, class 9],
+    [`10`], [`3`], [`0` to `243`], [Loop waveform start], [`MULTI-WAVE`, class 9],
     [`10`], [`4`], [`1` to `243`], [Loop length], [`MULTI-WAVE`, class 9],
     [`10`], [`5`], [`0` to `1`], [Loop direction], [`FORWARD`, `REVERSE`],
   ),
   caption: [The Wave pages],
-) <tab-pages-wave>
+) <tab-pages-waveform>
 
 The first 3 parameters, the name, the class and the delay, are always returned on page `7`. A host writes them
-on the page that matches the wave class:
+on the page that matches the waveform class:
 
 #kfigure(
   ptable(
     columns: (auto, 1fr),
     head([*Class*], [*Page used for the write*]),
-    [`0` to `5`, sampled waves], [`7`],
+    [`0` to `5`, sampled waveforms], [`7`],
     [`6`, `TRANSWAVE`], [`8`],
     [`7` and `8`, `WAVEFORM` and `INHARMONIC`], [`9`],
     [`9`, `MULTI-WAVE`], [`10`],
   ),
-  caption: [The write page of a wave class],
-) <tab-wave-pages>
+  caption: [The write page of a waveform class],
+) <tab-waveform-pages>
 
 The class is written before the other parameters of the page: a change of class resets the slots that follow to
 their default values. The slots that the class does not define are ignored.

@@ -9,29 +9,30 @@ Purple book of `books/`, id `boss-ds-330`, text in English, PDF `boss-ds-330-sys
 | `main.typ` | Entry point, `init`, `include` of the parts |
 | `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `caveat`, `addr`, `val`) |
 | `part1-overview.typ` | Part I, chapter 1: the instrument, the addresses, the memory map, the 30 variations |
-| `part1-hardware.typ` | Chapter 2: the H8/500, the tone generator, the 256 KiB ROM |
-| `part1-sysex.typ` | Chapter 3: the frame, `RQ1`, `DT1`, the checksum |
-| `part1-encodings.typ` | Chapter 4: the 2 encodings, `BYTES` and `NIBBLES` |
+| `part1-history.typ` | Part I, chapter 2: the MT-32, Kakehashi, General MIDI, GS and XG, the DS-330, the Windows synth, Bobby Prince |
+| `part1-hardware.typ` | Chapter 3: the H8/500, the tone generator, the 256 KiB ROM |
+| `part1-sysex.typ` | Chapter 4: the frame, `RQ1`, `DT1`, the checksum |
+| `part1-encodings.typ` | Chapter 5: the 2 encodings, `BYTES` and `NIBBLES` |
 | `part2-system.typ` | Part II, chapter 1: the system settings |
 | `part3-patch-common.typ` | Part III, chapter 1: the common patch parameters (name, reverb, chorus) |
 | `part3-patch-params.typ` | Chapter 2: the parameters of the 16 parts |
 | `part3-patch-sends.typ` | Chapter 3: the sends of the 16 parts |
 | `part4-drum-maps.typ` | Part IV, chapter 1: the 2 drum maps |
 | `part4-bulk-dump.typ` | Chapter 2: the bulk dump in `NIBBLES` |
-| `assets/` | Screenshots and PCB pictures of the chapters |
+| `assets/` | Screenshots, PCB pictures, and the MT-32 of the history chapter |
 
 ## Parts and chapters
 
 | Part | Chapters |
 |------|----------|
-| I. The DS-330 protocol | 1 Overview, 2 The hardware, 3 SysEx messages, 4 Encodings |
+| I. The DS-330 protocol | 1 Overview, 2 A short history, 3 The hardware, 4 SysEx messages, 5 Encodings |
 | II. System area | 1 System settings |
 | III. Patch area | 1 Patch common, 2 Patch parameters, 3 Patch sends |
 | IV. Drum maps and bulk dump | 1 Drum maps, 2 The bulk dump |
 
 ## Rules specific to this book
 
-- The DS-330 is a *Roland Sound Canvas* (SC-55) rebadged by Boss. Two modes coexist: the *multi* mode
+- The DS-330 is a *Roland Sound Canvas* rebadged by Boss: the SC-33, with fewer tones (156 against 226). Two modes coexist: the *multi* mode
   (GS), model ID `0x42` shared by all Sound Canvas devices, and the *single* mode, model ID `0x55`.
   The single mode is *write-only* (an `RQ1` to its areas receives no answer; it is read with a dump,
   written with a `DT1`). There is no device inquiry specific to the DS-330.

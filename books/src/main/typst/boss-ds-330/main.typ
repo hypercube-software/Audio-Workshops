@@ -8,6 +8,7 @@
 //     main.typ                this file
 //     lib.typ                 helpers of the chapters
 //     part1-overview.typ
+//     part1-history.typ       the MT-32, Kakehashi, General MIDI, GS and XG
 //     part1-hardware.typ      the H8/500, the tone generator, the 256 KiB ROM
 //     part1-sysex.typ
 //     part1-encodings.typ
@@ -50,6 +51,7 @@
 )
 
 #include "part1-overview.typ"
+#include "part1-history.typ"
 #include "part1-hardware.typ"
 #include "part1-sysex.typ"
 #include "part1-encodings.typ"

@@ -88,15 +88,19 @@ A conversion reads the name of the Morpheus waveform, finds its counterpart in t
 
 The `QWLIST` request asks for the waveform list, and `WLIST` is the answer:
 
-#nonum[
-  ```text
-  F0 18 0C dd 0F  nl nm
-     for every waveform:
-         il im                  index, LSB then MSB
-         nn … 00                11 ASCII characters, then a zero
-  F7
-  ```
-]
+#message-figure(
+  (
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("dd", l_blue), ("0F", l_orange),
+      ("nl", l_payload), ("nm", l_payload), ("entry…", l_purple), ("F7", l_gray)),
+    (("il", l_payload), ("im", l_payload), ("name…", l_purple, 11), ("00", l_purple)),
+  ),
+  labels: ([Message], [1 entry]),
+  legend: (
+    (l_gray, [header]), (l_blue, [device ID]), (l_orange, [command]),
+    (l_payload, [count and index]), (l_purple, [name, 11 characters then a zero]),
+  ),
+  caption: [The waveform list answer],
+)
 
 The answer announces its count in 2 words (`nl nm`), then repeats the index and the name of every waveform. A Morpheus
 answers with 242 entries, about 3.4 kB, an UltraProteus with 470, about 6.6 kB: a host reads the message until `F7`

@@ -16,20 +16,12 @@ value occupies several bytes: the pitch fine is 2 bytes. Most of the address spa
 In the *NIBBLES* form, an 8-bit value is split into 2 nibbles of 4 bits, most significant nibble first. Each nibble
 is sent in its own 7-bit byte, so a value occupies 2 address units instead of 1.
 
-The bulk dump at `0x480000` and the bulk drum maps at `0x490000` use this form. A value of `0x40` is sent as the 2
-nibbles `04 00`, and a value of `0x7F` is sent as `07 0F`.
+The bulk dump at `0x480000` and the bulk drum maps at `0x490000` use this form.
 
-#figure(
-    table(
-        align: left,
-        columns: (auto, auto, 1fr),
-        fill: (x, y) => if y == 0 { luma(230) },
-        stroke: 0.5pt,
-        head([*Value*], [*NIBBLES form*], [*Meaning*]),
-        [`0x40`], [`04 00`], [The high nibble `4`, then the low nibble `0`],
-        [`0x7F`], [`07 0F`], [The high nibble `7`, then the low nibble `F`],
-    ),
-    caption: [Two values in NIBBLES form],
+#encoding-figure(
+    "01000000",
+    (4, 4),
+    caption: [An 8-bit value and its 2 MIDI bytes],
 )
 
 The size of a NIBBLES region counts the nibbles, not the bytes. The bulk dump declares the packed size `00 1D 10`,

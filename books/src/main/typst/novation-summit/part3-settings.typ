@@ -3,7 +3,7 @@
 
 #chapter("Global settings", l: "chap-settings")
 
-The global settings are one block of 512 bytes. It is sent in the same 527-byte frame as a Single patch, with the 2
+The global settings are one block of 512 bytes. It is sent in the same 527-byte message as a Single patch, with the 2
 filler bytes at `0x0E` and the 510 bytes of the block at `0x10`. The documented parameters occupy the start of the
 block, at offsets `0x02` to `0x2C`.
 

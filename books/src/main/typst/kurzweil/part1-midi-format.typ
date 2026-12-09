@@ -103,10 +103,24 @@ The amount of messages handled by a Kurzweil is a little bit intimidating.
 
 Object data is sent in one of two formats, given by the `form` field:
 
-- `00`: *nibble format*. Each byte of the object becomes two MIDI bytes, the high nibble first. `4F D8 01 29` becomes
-  `04 0F 0D 08 00 01 02 09`. This is simple to read and to write, but it doubles the size.
+- `00`: *nibble format*. Each byte of the object becomes 2 MIDI bytes, the high nibble first. It doubles the size on
+  the wire.
 - `01`: *bit-stream format*. The bits of the object are concatenated and cut in groups of 7 bits, the last group being
-  padded with zeros. `4F D8 01 29` becomes `27 76 00 12 48`.
+  padded with zeros.
+
+The 4 bytes `4F D8 01 29` of an object, in the 2 formats:
+
+#encoding-figure(
+  "01001111110110000000000100101001",
+  (4, 4, 4, 4, 4, 4, 4, 4),
+  caption: [The nibble format: a 32-bit value and its 8 MIDI bytes],
+)
+
+#encoding-figure(
+  "01001111110110000000000100101001",
+  (7, 7, 7, 7, 4),
+  caption: [The bit-stream format: a 32-bit value and its 5 MIDI bytes],
+)
 
 Sizes and offsets are always expressed in unpacked bytes, whatever the format used on the wire.
 
