@@ -110,3 +110,43 @@ themes:
     line: "#4a2307"
     accent: "#d97a24"
     spark: "#ffd9a8"
+
+  # Crimson - Yamaha TX-81z
+  crimson:
+    name: Crimson
+    seed: 421
+    base: "#2b0710"
+    deep: "#4a0d1c"
+    line: "#5a0f22"
+    accent: "#d02040"
+    spark: "#ffb3c0"
+
+  # Slate - Yamaha TG-500
+  slate:
+    name: Slate
+    seed: 457
+    base: "#1c2430"
+    deep: "#26344a"
+    line: "#22303f"
+    accent: "#5b7fa6"
+    spark: "#cfe3ff"
+
+  # Violet - Yamaha TG-33
+  violet:
+    name: Violet
+    seed: 491
+    base: "#22102e"
+    deep: "#3a1a4d"
+    line: "#2e1540"
+    accent: "#9d5bc4"
+    spark: "#e6c8ff"
+
+  # Magenta - Yamaha TQ-5
+  magenta:
+    name: Magenta
+    seed: 523
+    base: "#2b0620"
+    deep: "#4a0b38"
+    line: "#3a082c"
+    accent: "#c2277e"
+    spark: "#ffb3d9"

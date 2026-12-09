@@ -1,6 +1,11 @@
 // =============================================================================
 // Generates the abstract SVG backgrounds shared by the books.
 //
+// The visual language is inspired by https://bgjar.com/, a free background
+// generator for the web: gradient meshes, hexagon grids, sine waves and slanted
+// bands. Every picture is drawn here from config/themes.yaml; nothing is
+// downloaded and no asset from bgjar.com is reused.
+//
 // Launched by books/pom.xml (exec-maven-plugin, initialize phase) in source-file
 // mode (`java -cp <tool-libs> GenerateSvgBackgrounds.java`), with:
 //
