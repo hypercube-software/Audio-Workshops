@@ -1,0 +1,15 @@
+# Yamaha TQ-5 Sysex Format Reference
+title: Yamaha TQ-5
+subtitle: Sysex Format Reference
+brand: Yamaha
+models:
+  - TQ-5
+description: >-
+  A desktop 4-operator FM expander of 1988, the module version of the YS200 and an 8-track
+  sequencer. The book documents the family protocol: the type codes, the VCED, VMEM, ACED and ACED2
+  voice blocks, the system setup and its 8 instruments, the effect block and the NSEQ sequence.
+theme: magenta
+root: src/main/typst
+entry: yamaha-tq5/main.typ
+pdf: yamaha-tq5-sysex-guide.pdf
+cover: ../site/docs/assets/yamaha-tq5-sysex-guide-cover.jpg
