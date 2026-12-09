@@ -1,0 +1,16 @@
+# Yamaha TG-33 Sysex Format Reference
+title: Yamaha TG-33
+subtitle: Sysex Format Reference
+brand: Yamaha
+models:
+  - TG-33
+description: >-
+  A hybrid AWM + FM tone generator of 1990, with 32 voices, 4 elements per voice
+  and 16 parts in MULTI mode. This book documents its native SysEx protocol: the
+  parameter change messages, the packed voice and multi blocks, the system
+  settings, the bulk types and the conversion of SY22 voices.
+theme: violet
+root: src/main/typst
+entry: yamaha-tg33/main.typ
+pdf: yamaha-tg33-sysex-guide.pdf
+cover: ../site/docs/assets/yamaha-tg33-sysex-guide-cover.jpg
