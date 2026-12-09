@@ -1,0 +1,16 @@
+# Yamaha TX-81z Sysex Format Reference
+title: Yamaha TX-81z
+subtitle: Sysex Format Reference
+brand: Yamaha
+models:
+  - TX-81z
+description: >-
+  A 4-operator FM expander of 1987, built on the Yamaha YM2414 (OPZ) with 8 operator waveforms, 8
+  notes of polyphony and 2 assignable outputs. The book documents its 3 message classes, its VCED,
+  ACED and VMEM voice formats, its performance and system blocks, its micro-tuning tables and its
+  program change table.
+theme: crimson
+root: src/main/typst
+entry: yamaha-tx81z/main.typ
+pdf: yamaha-tx81z-sysex-guide.pdf
+cover: ../site/docs/assets/yamaha-tx81z-sysex-guide-cover.jpg
