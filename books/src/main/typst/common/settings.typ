@@ -15,6 +15,10 @@
 //     emu-morpheus/           book "E-mu Morpheus & UltraProteus Sysex Format Reference", entry point main.typ
 //     ensoniq-vfx/            book "Ensoniq VFX Sysex Format Reference", entry point main.typ
 //     m-audio-venom/          book "M-Audio Venom Sysex Format Reference", entry point main.typ
+//     yamaha-tx81z/           book "Yamaha TX-81z Sysex Format Reference", entry point main.typ
+//     yamaha-tg500/           book "Yamaha TG-500 Sysex Format Reference", entry point main.typ
+//     yamaha-tg33/            book "Yamaha TG-33 Sysex Format Reference", entry point main.typ
+//     yamaha-tq5/             book "Yamaha TQ-5 Sysex Format Reference", entry point main.typ
 //
 // A book entry point reuses this file and only overrides what differs. The
 // theme id comes from config/books/<book>.yaml; CompileTypstBooks passes
@@ -53,7 +57,7 @@
 )
 
 // -----------------------------------------------------------------------------
-// Artwork shared by the books, in nine colour variants. Files are produced by
+// Artwork shared by the books, in thirteen colour variants. Files are produced by
 // books/src/main/generator/GenerateSvgBackgrounds.java during the initialize phase of
 // books/pom.xml, and sized to the real print area: A4 for the cover, 21 x 9.4 cm
 // for the banners. config/themes.yaml gives each variant its seed and its
@@ -116,6 +120,30 @@
 #let orange-outline-banner = image("assets/generated/orange/banner-wave.svg")
 #let orange-bands-banner = image("assets/generated/orange/banner-bands.svg")
 
+#let crimson-book-cover = image("assets/generated/crimson/cover.svg")
+#let crimson-part-background = image("assets/generated/crimson/part.svg")
+#let crimson-chapter-banner = image("assets/generated/crimson/banner-hexagon.svg")
+#let crimson-outline-banner = image("assets/generated/crimson/banner-wave.svg")
+#let crimson-bands-banner = image("assets/generated/crimson/banner-bands.svg")
+
+#let slate-book-cover = image("assets/generated/slate/cover.svg")
+#let slate-part-background = image("assets/generated/slate/part.svg")
+#let slate-chapter-banner = image("assets/generated/slate/banner-hexagon.svg")
+#let slate-outline-banner = image("assets/generated/slate/banner-wave.svg")
+#let slate-bands-banner = image("assets/generated/slate/banner-bands.svg")
+
+#let violet-book-cover = image("assets/generated/violet/cover.svg")
+#let violet-part-background = image("assets/generated/violet/part.svg")
+#let violet-chapter-banner = image("assets/generated/violet/banner-hexagon.svg")
+#let violet-outline-banner = image("assets/generated/violet/banner-wave.svg")
+#let violet-bands-banner = image("assets/generated/violet/banner-bands.svg")
+
+#let magenta-book-cover = image("assets/generated/magenta/cover.svg")
+#let magenta-part-background = image("assets/generated/magenta/part.svg")
+#let magenta-chapter-banner = image("assets/generated/magenta/banner-hexagon.svg")
+#let magenta-outline-banner = image("assets/generated/magenta/banner-wave.svg")
+#let magenta-bands-banner = image("assets/generated/magenta/banner-bands.svg")
+
 // Backward-compatible names used by the Kurzweil book.
 #let book-cover = blue-book-cover
 #let chapter-banner = blue-chapter-banner
@@ -147,6 +175,10 @@
 #let indigo-banners = (indigo-chapter-banner, indigo-outline-banner, indigo-bands-banner)
 #let teal-banners = (teal-chapter-banner, teal-outline-banner, teal-bands-banner)
 #let orange-banners = (orange-chapter-banner, orange-outline-banner, orange-bands-banner)
+#let crimson-banners = (crimson-chapter-banner, crimson-outline-banner, crimson-bands-banner)
+#let slate-banners = (slate-chapter-banner, slate-outline-banner, slate-bands-banner)
+#let violet-banners = (violet-chapter-banner, violet-outline-banner, violet-bands-banner)
+#let magenta-banners = (magenta-chapter-banner, magenta-outline-banner, magenta-bands-banner)
 
 // -----------------------------------------------------------------------------
 // Default colours, overridable per book with `init.with(theme: (..))`.
@@ -190,6 +222,89 @@
 #let l_purple = purple.lighten(55%)
 #let l_red = red.lighten(55%)
 #let l_yellow = yellow.lighten(55%)
+
+// The standard figure of "The encoding of the data": the value on 1 row, its
+// MIDI bytes under it, the fixed bits of each byte in grey "fixed 0", the data
+// bits in alternating colours, and the legend.
+//
+// `value-bits`: the bits of the value, most significant first ("01001000110100").
+// `groups`: the data bits carried by each MIDI byte, for example (7, 7) for a
+// 14-bit value in 2 bytes, or (4, 4) for a byte in 2 nibbles.
+#let encoding-figure(
+  value-bits,
+  groups,
+  caption: [],
+  value-label: [*Value*],
+  wire-label: [*MIDI*],
+  fills: (l_blue, l_purple),
+) = {
+  let total = groups.fold(0, (a, b) => a + b)
+  assert.eq(
+    value-bits.len(),
+    total,
+    message: "encoding-figure: the bit string does not match the groups",
+  )
+  let digits = value-bits.clusters()
+  let fill-of(g) = fills.at(calc.rem(g, fills.len()))
+  let value-cells = ()
+  let wire-cells = ()
+  let idx = 0
+  for (g, k) in groups.enumerate() {
+    for _ in range(k) {
+      value-cells.push(bits(1, fill: fill-of(g))[#digits.at(idx)])
+      idx += 1
+    }
+  }
+  idx = 0
+  for (g, k) in groups.enumerate() {
+    for _ in range(8 - k) {
+      wire-cells.push(bits(1, fill: l_gray)[0])
+    }
+    for _ in range(k) {
+      wire-cells.push(bits(1, fill: fill-of(g))[#digits.at(idx)])
+      idx += 1
+    }
+  }
+  let legend-items = ()
+  let hi = total - 1
+  for (g, k) in groups.enumerate() {
+    let lo = hi - k + 1
+    legend-items.push((fill-of(g), [bits #hi to #lo]))
+    hi = lo - 1
+  }
+  legend-items.push((l_gray, [fixed 0]))
+  figure(
+    block[
+      #set text(size: 8.5pt)
+      #grid(
+        columns: (auto, auto),
+        column-gutter: 1em,
+        row-gutter: 0.5em,
+        align: (right + horizon, left + horizon),
+        value-label,
+        bytefield(bpr: total, ..value-cells),
+        wire-label,
+        bytefield(bpr: 8 * groups.len(), ..wire-cells),
+      )
+      #block(
+        width: 100%,
+        above: 5pt,
+        text(size: 8pt, {
+          for (i, (fill, name)) in legend-items.enumerate() {
+            if i > 0 [ · ]
+            box(fill: fill, width: 7pt, height: 7pt, radius: 1pt)
+            [ #name ]
+          }
+        }),
+      )
+    ],
+    caption: caption,
+  )
+}
+
+// A 1 or 2 character bytefield label turned -90 degrees, for a cell narrower than
+// the text. The reflow makes the rotated text the size of its bounding box.
+#let vlabel(body) = rotate(-90deg, reflow: true, body)
 
 // Code block without line numbers: #nonum[` ... `]. Resets the codly number format afterwards.
 #let nonum(body) = {
