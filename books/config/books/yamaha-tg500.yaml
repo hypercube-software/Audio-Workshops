@@ -1,0 +1,16 @@
+# Yamaha TG-500 Sysex Format Reference
+title: Yamaha TG-500
+subtitle: Sysex Format Reference
+brand: Yamaha
+models:
+  - TG-500
+description: >-
+  The rack version of the SY85, released in 1992 around 2 independent AWM2 generation units of 32
+  notes each. The book documents its normal, drum, performance and multi blocks, its setup and
+  program change table, its 90 effect types and the Sample Dump Standard, with the 2 edit buffers
+  and the play modes that gate every write.
+theme: slate
+root: src/main/typst
+entry: yamaha-tg500/main.typ
+pdf: yamaha-tg500-sysex-guide.pdf
+cover: ../site/docs/assets/yamaha-tg500-sysex-guide-cover.jpg
