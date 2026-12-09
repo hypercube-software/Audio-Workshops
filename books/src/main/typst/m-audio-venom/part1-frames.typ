@@ -75,7 +75,7 @@ device ID, whatever the ID of the request.
 
 == The commands
 
-The command byte selects the operation. The book names each command after the operation that it
+The command byte selects the operation. This guide names each command after the operation that it
 performs; this table is the only place where the code appears.
 
 #figure(

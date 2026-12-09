@@ -30,12 +30,12 @@ on; under macOS and Linux they appear as `MPK261 Port 1` to `Port 4`.
     caption: [The 4 MIDI ports of the MPK-261],
 )
 
-The SysEx messages of this book travel on port 4. The device inquiry of #cref(<chap-inquiry>) is the exception: every
+The SysEx messages of this guide travel on port 4. The device inquiry of #cref(<chap-inquiry>) is the exception: every
 port answers it.
 
 == Commands <sec-commands>
 
-The unit has no published documentation for its SysEx messages, so the book names each command after the operation
+The unit has no published documentation for its SysEx messages, so this guide names each command after the operation
 that it performs. The command byte of a frame maps to 1 of these names:
 
 #figure(

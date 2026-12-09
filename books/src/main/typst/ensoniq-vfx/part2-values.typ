@@ -201,8 +201,8 @@ Page `7`, slot `1`.
     [`8`], [`INHARMONIC`],
     [`9`], [`MULTI-WAVE`],
   ),
-  caption: [The wave classes],
-) <tab-values-wave-class>
+  caption: [The waveform classes],
+) <tab-values-waveform-class>
 
 == MIDI Program Change enable
 

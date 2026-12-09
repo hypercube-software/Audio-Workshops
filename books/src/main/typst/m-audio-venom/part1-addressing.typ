@@ -57,7 +57,7 @@ The data types `01` to `04` and `05` to `07` address a stored object by its bank
 data types `08` to `14` address 1 parameter by its 14-bit offset. The data type `00` addresses an
 edit buffer block by its selector.
 
-The data type `15` carries internal data. It is outside the protocol described in this book.
+The data type `15` carries internal data. It is outside the protocol described in this guide.
 
 == The edit buffer selectors
 
@@ -107,7 +107,7 @@ offset = a2 * 128 + a3
 ```
 ]
 
-For instance, offset `0x0134` is sent as `01 34`. The parameter tables of this book give the 2
+For instance, offset `0x0134` is sent as `01 34`. The parameter tables of this guide give the 2
 bytes of the message next to the position of the same parameter in the block; the 2 columns are
 independent. The encoding of the value is in #cref(<chap-encodings>).
 

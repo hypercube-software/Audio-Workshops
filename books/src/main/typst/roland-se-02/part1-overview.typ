@@ -11,7 +11,7 @@ The Roland SE-02 is a small monophonic analog synthesizer of the *Boutique* line
 Like most of the Roland machines of this generation, its whole memory — system settings, patches, sequencer patterns
 and songs — can be read and written over MIDI with *SysEx* messages.
 
-The goal of this book is to describe the format precisely enough to let people implement editors, especially for the sequencer.
+The goal of this guide is to describe the format precisely enough to let people implement editors, especially for the sequencer.
 
 == Disclaimer
 
@@ -51,7 +51,7 @@ So, if you plan to build an editor alowing the user to switch to PATCH/SEQ/SONG,
 - Fake SEQ mode: use a song with only 1 pattern
 - SONG mode: this is the real mode of this unit
 
-== Scope of this book
+== Scope of this guide
 
 Four memory blocks are described here:
 
@@ -76,21 +76,21 @@ Four memory blocks are described here:
 
         [#cref(<chap-song>)],
     ),
-    caption: [The four blocks described in this book],
+    caption: [The four blocks described in this guide],
 )
 
 == Conventions
 
-A byte is always written as two hexadecimal digits and set in a code font: `F0`, `7F`, `12`. The addresses of this book are always the packed ones, as they travel in the MIDI frame. In the text, the 4
+A byte is always written as two hexadecimal digits and set in a code font: `F0`, `7F`, `12`. The addresses of this guide are always the packed ones, as they travel in the MIDI frame. In the text, the 4
 packed bytes are written as one hexadecimal literal: `0x05000150`. In a frame or in a table, they keep their
-spaces: `05 00 01 50`. The unpacked address (`0x050000D0` for the same byte) only appears where this book
+spaces: `05 00 01 50`. The unpacked address (`0x050000D0` for the same byte) only appears where this guide
 explains the difference between the 2 forms.
 
-Two words are used with a precise meaning in this book:
+Two words are used with a precise meaning in this guide:
 - The *stored value* is what the memory contains. It is *not* always what the front panel displays.
 - The *parameter ID* is the internal identifier used by the step sequencer for the parameter a step automates. It is *not* the MIDI CC number; see #cref(<chap-param-ids>).
 
-Most tables of this book have a *Ref.* column: it gives the value found in the factory patch *`Inbound`* which is used from one end of the book to the other as a reference patch.
+Most tables of this guide have a *Ref.* column: it gives the value found in the factory patch *`Inbound`* which is used from one end of this guide to the other as a reference patch.
 
 == Addresses <sec-address>
 
@@ -155,7 +155,7 @@ confirm several CC numbers and value ranges, and its start-up requests are the r
 the unidentified block at `0x02000000` even though none of the documented system settings lives there.
 
 #caveat[
-    The official software editor is a third-party, paid product. It is not distributed with this book, and the author is
+    The official software editor is a third-party, paid product. It is not distributed with this guide, and the author is
     not affiliated with Studio Electronics. The link and the feature list above are given for information only.
 ]
 

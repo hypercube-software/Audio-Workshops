@@ -9,18 +9,18 @@
 
 The Evolution EVS-1 is a 16-voice, 8-part multitimbral expander of the early 1990s. It stores 98 sounds, 20
 multitimbral setups that it calls *groups*, and 1 block of global settings, all of which can be read and written over
-MIDI with *SysEx* messages. The goal of this book is to describe that protocol precisely enough to let people
+MIDI with *SysEx* messages. The goal of this guide is to describe that protocol precisely enough to let people
 implement editors, librarians and backup tools for the instrument.
 
 The manufacturer's MIDI implementation chart gives the frame layout, the command letters and the names of the
-blocks. This book uses the same frame and adds the offsets of every field, the range of every value and the
+blocks. This guide uses the same frame and adds the offsets of every field, the range of every value and the
 behaviour of each command on the instrument.
 
 #caveat[
     *The word bank means a MIDI part here.* On most instruments, a bank is a set of presets. The EVS-1 keeps its 98
     sounds in 1 flat list, so it holds no bank of presets: its 8 *banks* are the 8 parts it plays at once, each with
     1 sound, 1 MIDI channel, 1 volume, 1 pan and its own part settings. The manufacturer uses the word in that
-    sense, and this book keeps it.
+    sense, and this guide keeps it.
 ]
 
 == Disclaimer
@@ -102,7 +102,7 @@ the next; a line that climbs back to an earlier node is a feedback.
 A byte is always written as 2 hexadecimal digits and set in a code font: `F0`, `7F`, `12`. A field that spans
 several bytes keeps its spaces in a frame and in a table: `02 14`.
 
-The book distinguishes 2 offsets:
+This guide distinguishes 2 offsets:
 
 - A *parameter offset* is the `oo` byte of a Parameter Change: a number from `0x00` to `0x7F` that names 1 of the
   128 parameter bytes of a sound. The tables of Part II give it in the `oo` column.
@@ -110,7 +110,7 @@ The book distinguishes 2 offsets:
   name bytes, so its parameter bytes start at dump offset `0x0A`.
 
 The 2 offsets differ by the 10 name bytes: dump offset = parameter offset + `0x0A`. #cref(<chap-sound-layout>) sets
-the rule once for the sound block; the other blocks of the book use the dump offset alone.
+the rule once for the sound block; the other blocks of this guide use the dump offset alone.
 
 A *value* is written in decimal when the instrument shows it as a number, and in hexadecimal when it is the encoded
 byte. A signed field is given with its sign and stored in two's complement, which the field tables say where it

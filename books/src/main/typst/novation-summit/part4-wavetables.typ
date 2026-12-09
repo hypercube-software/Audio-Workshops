@@ -3,7 +3,7 @@
 
 #chapter("Wavetables", l: "chap-wavetables")
 
-The oscillator *Wave* field has 4 basic waveforms and a *More* selection. *More* points to a wavetable: 60 built-in
+The oscillator *Waveform* field has 4 basic waveforms and a *More* selection. *More* points to a wavetable: 60 built-in
 wavetables and 10 user wavetables. A user wavetable is made of 5 frames of 256 samples; the Summit holds 10 of them.
 
 == The built-in wavetables <sec-wavetables>
@@ -51,8 +51,8 @@ wavetables and 10 user wavetables. A user wavetable is made of 5 frames of 256 s
   caption: [The wavetables of the *More* selection],
 )
 
-The 4 basic waveforms use *Wave* `00` to `03`; the table lists the wavetables selected through *Wave More*. *Wave
-More* is significant when *Wave* is `04`; the 4 other values select a basic waveform and keep the *More* field at its
+The 4 basic waveforms use *Waveform* `00` to `03`; the table lists the wavetables selected through *Waveform More*. *Waveform
+More* is significant when *Waveform* is `04`; the 4 other values select a basic waveform and keep the *More* field at its
 stored value.
 
 == The user wavetables
@@ -60,7 +60,7 @@ stored value.
 #figure(
   ptable(
     columns: (auto, auto, 1fr),
-    head([*WT\#*], [*Wave More*], [*Wavetable*]),
+    head([*WT\#*], [*Waveform More*], [*Wavetable*]),
     [`00`], [`40`], [User 1],
     [`01`], [`41`], [User 2],
     [`02`], [`42`], [User 3],
@@ -82,7 +82,7 @@ positions of the wavetable. The 5 frames are the *slots* `0` to `4` of the wavet
 
 A write is a sequence of 3 operations:
 
-1. Send the 5 frames, one `SEND_WAVE` frame per slot.
+1. Send the 5 frames, one `SEND_WAVE` message per slot.
 2. Send the name with `SEND_WAVE_NAME`.
 3. Send `COMMIT_WAVE` with the wavetable number.
 
@@ -99,22 +99,22 @@ The first 2 steps store data; the third step rebuilds the wavetable. The engine 
   caption: [The 3 steps of a user wavetable write],
 )
 
-The frame of a wave and the encoding of its 256 samples are described in #cref(<chap-encodings>). The frame of a name
+The frame of a waveform and the encoding of its 256 samples are described in #cref(<chap-encodings>). The message of a name
 is described in #cref(<chap-frames>). A name occupies exactly 7 bytes; a shorter name is padded on the right with
 spaces.
 
 A reader can request the 5 frames back with `GET_WAVE`, one slot at a time, and the name with `GET_WAVE_NAME`. The
-request for a wave carries the wavetable number and the slot in its argument bytes; the name request carries the
+request for a waveform carries the wavetable number and the slot in its argument bytes; the name request carries the
 wavetable index. The answer uses the send command, with the number in the payload.
 
 == Selecting a user wavetable
 
-To make an oscillator use a user wavetable, set its *Wave* field to `04` and its *Wave More* field to `40` plus the
+To make an oscillator use a user wavetable, set its *Waveform* field to `04` and its *Waveform More* field to `40` plus the
 wavetable number:
 
-- *Wave* `04` selects the *More* branch.
-- *Wave More* `40` selects User 1, `41` selects User 2, and so on.
-- *Wave More* `04` to `3F` selects a built-in wavetable.
+- *Waveform* `04` selects the *More* branch.
+- *Waveform More* `40` selects User 1, `41` selects User 2, and so on.
+- *Waveform More* `04` to `3F` selects a built-in wavetable.
 
 The 3 oscillators have independent fields. A patch can use a different wavetable on each oscillator.
 

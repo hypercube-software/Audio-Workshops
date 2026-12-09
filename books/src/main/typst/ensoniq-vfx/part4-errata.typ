@@ -19,7 +19,7 @@ differences between the OS versions.
     [The page of a parameter runs from `0` to `31`], [Page `38` carries the voice status], [#cref(<chap-parameters>)],
     [The preset bytes are inverted], [They are mirrored bit by bit], [#cref(<chap-preset>)],
     [The manual page numbers follow the original supplement], [The v2.10 numbers are 1 higher, because of the page added in OS 2.00], [#cref(<chap-parameters>)],
-    [A wave is read on page `7`], [A write uses the page of the wave class], [#cref(<chap-parameters>)],
+    [A waveform is read on page `7`], [A write uses the page of the waveform class], [#cref(<chap-parameters>)],
   ),
   caption: [The corrections of the manual],
 ) <tab-errata>
@@ -37,7 +37,7 @@ field wrong. Byte `10` of a track keeps its normal order, so the mirror covers b
 - The `CMD_POKE` command writes the memory directly. A wrong address can corrupt the memory or block the instrument.
 - The setting `SYS-EX` gates the reception. When it is `OFF`, the unit ignores every incoming SysEx message.
 - The VFX has no sequencer, no MIDI clock and no Song Position Pointer.
-- The VFX-SD and the SD-1 share the family of messages but add their own ROM and functions. This book covers
+- The VFX-SD and the SD-1 share the family of messages but add their own ROM and functions. This guide covers
   the VFX only.
 
 == The OS versions

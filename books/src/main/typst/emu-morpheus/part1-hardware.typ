@@ -7,6 +7,27 @@ The 2 modules are 1-unit rack machines of the same generation, with the same pro
 the same filter design. This chapter describes the common hardware and the 2 ROM sets, because the ROM is what
 separates the machines for a SysEx tool.
 
+#figure(
+  block[
+    #set text(size: 8.5pt)
+    #grid(
+      columns: (1fr, 1fr),
+      column-gutter: 8pt,
+      row-gutter: 4pt,
+      image("assets/morpheus-inside.jpg", width: 100%),
+      image("assets/ultraproteus-inside.jpg", width: 100%),
+      align(center)[*Morpheus*],
+      align(center)[*UltraProteus*],
+    )
+  ],
+  caption: [The 2 machines open#footnote[Photos: deepsonic.ch,
+    #link("https://www.deepsonic.ch/deep/htm/e-mu_morpheus.php")[Morpheus] and
+    #link("https://www.deepsonic.ch/deep/htm/e-mu_ultraproteus.php")[UltraProteus].]],
+)
+
+The 2 photographs show the same case, the same board and the same rear connectors: the UltraProteus
+differs by its sample ROMs and its firmware, not by its architecture.
+
 == The processor and the voice engine
 
 - The CPU is a *Motorola 68020* running at roughly 25 MIPS. It runs the operating system, scans the panel, reads

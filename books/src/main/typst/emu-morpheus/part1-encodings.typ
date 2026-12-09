@@ -3,33 +3,60 @@
 
 #chapter("Value encodings", l: "chap-encodings")
 
-Every parameter of a preset, a hyperpreset or a midimap is a *signed 14-bit word* carried on 2 MIDI bytes. The 4
-fixed header bytes, the command and the object index are ordinary bytes; everything after them is a sequence of
-words.
+// The standard encoding figure of this guide: the value on 1 row, its MIDI bytes
+// under it, the fixed bits in grey and the data bits in 2 colours. The value
+// stays most significant first, and the MIDI row follows the order of the
+// machine: low 7 bits first. `encoding-figure` orders the 2 rows the same way,
+// so this figure is drawn here.
+#let word-figure(bit-string, caption: []) = {
+  let d = bit-string.clusters()
+  let cell(i, fill) = bits(1, fill: fill)[#d.at(i)]
+  let value-cells = ()
+  let wire-cells = (bits(1, fill: l_gray)[0],)
+  for i in range(14) {
+    let fill = if i < 7 { l_purple } else { l_blue }
+    value-cells.push(cell(i, fill))
+    if i >= 7 { wire-cells.push(cell(i, fill)) }
+  }
+  wire-cells.push(bits(1, fill: l_gray)[0])
+  for i in range(7) { wire-cells.push(cell(i, l_purple)) }
+  figure(
+    block[
+      #set text(size: 8.5pt)
+      #grid(
+        columns: (auto, auto),
+        column-gutter: 1em,
+        row-gutter: 0.5em,
+        align: (right + horizon, left + horizon),
+        [*Value*],
+        bytefield(bpr: 14, ..value-cells),
+        [*MIDI*],
+        bytefield(bpr: 16, ..wire-cells),
+      )
+      #frame-legend(
+        (l_purple, [bits 13 to 7]),
+        (l_blue, [bits 6 to 0]),
+        (l_gray, [fixed 0]),
+      )
+    ],
+    caption: caption,
+  )
+}
+
+A MIDI data byte carries 7 bits: bit 7 is always `0`, and no message can use it. A value wider than 7
+bits therefore leaves the byte, and 2 methods carry it: the *bit stream*, where the bits are written
+one after another into 7-bit bytes and a key tells the receiver where each value begins, and the
+*nibble*, where each byte is cut into 2 groups of 4 bits. These 2 machines use neither.
+
+Every parameter of a preset, a hyperpreset or a midimap is a *signed 14-bit word* carried on 2 MIDI
+bytes. The 4 fixed header bytes, the command and the object index are ordinary bytes; everything after
+them is a sequence of words.
 
 == The 14-bit word
 
-A word travels *LSB first*: the low 7 bits in 1 byte, then the high 7 bits in the next byte. Both bytes stay below
-`80`, which is what SysEx requires.
+A word travels *LSB first*. Both bytes stay below `80`.
 
-#figure(
-  frame(
-    block(width: 34%, bytefield(
-      bpr: 16,
-      bitheader(
-        marker: false,
-        angle: 0deg,
-        numbers: none,
-        0, [00], 8, [01],
-      ),
-      bytes(1, fill: l_blue)[lsb],
-      bytes(1, fill: l_orange)[msb],
-    )),
-    (l_blue, [bits 0 to 6]),
-    (l_orange, [bits 7 to 13]),
-  ),
-  caption: [A 14-bit word on 2 MIDI bytes],
-) <fig-word>
+#word-figure("01111111111111", caption: [A 14-bit word and its 2 MIDI bytes]) <fig-word>
 
 The 2 formulas are:
 
@@ -44,8 +71,7 @@ The 2 formulas are:
   ```
 ]
 
-The `mod 128` of the second line is what keeps the most significant bit out of the byte: 14 bits need 2 bytes of
-7 bits, so bits 0 to 6 go to the first byte and bits 7 to 13 to the second.
+The `mod 128` of the second line is what keeps the most significant bit out of the byte.
 
 #kfigure(
   ptable(
@@ -149,7 +175,8 @@ Three messages carry no checksum: `PARAM`, `TUNE` and `PMAP`. They are short or 
 == No decoding key
 
 Some manufacturers pack an 8-bit memory image into 7-bit bytes, 8 bytes of MIDI for 7 bytes of memory, and the
-host unpacks it with a *decoding key*, a permutation of the 56 bits. The 2 E-mu machines use no such packing.
+host unpacks it with a *decoding key*, a permutation of the 56 bits. Others cut each byte into 2 nibbles.
+The 2 E-mu machines use neither.
 
 The reason is visible in the size of a preset:
 

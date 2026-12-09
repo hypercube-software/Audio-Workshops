@@ -9,8 +9,8 @@ A Multi patch holds 2 Single patches, called *Part A* and *Part B*, plus the fie
 the keyboard. The block is 1022 bytes. Part A occupies `0x000` to `0x1FF`; Part B starts at `0x200`. The Multi-specific
 fields sit at the end of Part A, at `0x18B` to `0x19F`, inside the Part A area.
 
-The Multi block is sent in a frame of 1039 bytes. The receiver keeps 1024 bytes: the 2 filler bytes at frame offset
-`0x0E` followed by the 1022 bytes of the Multi patch. #cref(<chap-frames>) gives the frame layout.
+The Multi block is sent in a message of 1039 bytes. The receiver keeps 1024 bytes: the 2 filler bytes at message offset
+`0x0E` followed by the 1022 bytes of the Multi patch. #cref(<chap-frames>) gives the message layout.
 
 == Layout
 

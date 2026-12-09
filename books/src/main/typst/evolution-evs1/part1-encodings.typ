@@ -10,23 +10,21 @@ rules:
 - The size field of a Bulk Dump counts the bytes of the wire, not the logical values.
 - The checksum covers the logical values, not the bytes of the wire.
 
-The book calls a *logical byte* a value as the instrument stores it, and a *wire byte* one of the 7-bit bytes that
+This guide calls a *logical byte* a value as the instrument stores it, and a *wire byte* one of the 7-bit bytes that
 carry it in the frame.
 
 == 2 nibbles per value
 
 A logical byte `V` travels as 2 wire bytes, the high nibble first:
 
-#kfigure(
-    ptable(
-        columns: 1,
-        raw("first wire byte  = (V >> 4) & 0x0F\nsecond wire byte =  V       & 0x0F"),
-    ),
-    caption: [Encoding of 1 logical byte],
+#encoding-figure(
+    "01001010",
+    (4, 4),
+    value-label: [*J*],
+    caption: [The letter J and its 2 MIDI bytes],
 )
 
-The letter `J` is the ASCII code `0x4A`, so it travels as `04 0A`. The sound 0 begins with
-`04 0A 07 05 06 0D 07 00 02 00`, that is `4A 75 6D 70 20`, or `Jump`.
+The sound 0 begins with `04 0A 07 05 06 0D 07 00 02 00`, that is `4A 75 6D 70 20`, or `Jump`.
 
 The same pair carries the value of a Parameter Change, in its `hh` and `ll` bytes, and each logical byte of every
 Bulk Dump block. A reader recombines the 2 nibbles before it computes a checksum or compares a value.

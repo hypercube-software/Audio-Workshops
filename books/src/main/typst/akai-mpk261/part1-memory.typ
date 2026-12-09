@@ -23,10 +23,10 @@ The unit keeps its settings in 3 places:
     caption: [The 3 memories of the unit],
 )
 
-The book uses 2 words with a precise meaning:
+This guide uses 2 words with a precise meaning:
 
 - An *edit buffer* is the RAM area where a group of settings is edited. The unit has 2: the global edit buffer and the
-    preset edit buffer. A write changes the settings at once, and is lost at power-off unless it is stored. This book
+    preset edit buffer. A write changes the settings at once, and is lost at power-off unless it is stored. This guide
     calls the preset one *the edit buffer*.
 - A *user preset* is 1 of the 30 presets stored in the flash memory. The unit ships them with factory content, and a
     factory reset puts that content back. Each one is rewritable.

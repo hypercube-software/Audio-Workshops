@@ -127,7 +127,7 @@ destination names belongs to the instrument.
 #caveat[
   *The source and destination codes are not enumerated.* The tables give the encoded range of each
   field. A host that displays a name for a source or a destination takes that name from the
-  instrument, not from this book.
+  instrument, not from this guide.
 ]
 
 == The dump order of the matrix

@@ -9,7 +9,7 @@ The *Ensoniq VFX* is a 61-key digital synthesizer released in 1989. Its voice en
 sample-playback chip, its effects on a second chip, and its operating system on a Motorola 68000. Each key
 carries velocity and polyphonic pressure, and the instrument answers 21 notes at once.
 
-This book describes the MIDI System Exclusive protocol of the VFX. The protocol is small in its header and large
+This guide describes the MIDI System Exclusive protocol of the VFX. The protocol is small in its header and large
 in its content: 1 header, 1 type byte, 1 nibble encoding, and then whole programs, presets and multitimbral
 setups.
 
@@ -28,7 +28,7 @@ setups.
     [Model], [VFX, 1989],
     [Keyboard], [61 keys, velocity and polyphonic pressure (Poly-Key)],
     [Polyphony], [21 voices, up to 6 voices per key and per program],
-    [Synthesis], [Digital oscillator, 109 waves (17 TRANSWAVE), 2 filters, 1 LFO, 3 envelopes],
+    [Synthesis], [Digital oscillator, 109 waveforms (17 TRANSWAVE), 2 filters, 1 LFO, 3 envelopes],
     [Effects], [Ensoniq ESP ES5510, 22 effect types],
     [MIDI], [In, Out and Thru, 16 channels, 5 reception modes],
     [Internal storage], [60 RAM programs, 20 RAM presets, Multi A/B of 12 tracks],
@@ -38,9 +38,9 @@ setups.
   caption: [The instrument],
 ) <tab-instrument>
 
-== The 3 objects of the protocol
+== The 3 blocks of the protocol
 
-Every message of the VFX carries 1 of 3 objects, or a request for it:
+Every message of the VFX carries 1 of 3 blocks of data, or a request for it:
 
 - A *program* is a complete sound: 6 voices, 1 effect and the settings shared by the voices, in 530 bytes.
 - A *preset* is a performance of 3 programs, with volume, key zone, transpose, MIDI status and an effect,
@@ -48,15 +48,15 @@ Every message of the VFX carries 1 of 3 objects, or a request for it:
 - A *multi* is the multitimbral setup of 12 tracks, in 623 bytes for the *Multi-Set* and 287 bytes for the
   *Track Parameters*.
 
-The book describes the message once, then each object, then the messages that move them.
+This guide describes the message once, then each block, then the messages that move them.
 
-== The TRANSWAVE waves
+== The TRANSWAVE waveforms
 
-The *TRANSWAVE* class is the signature of the VFX. 17 of the 109 waves belong to the class `6`, numbered `63`
+The *TRANSWAVE* class is the signature of the VFX. 17 of the 109 waveforms belong to the class `6`, numbered `63`
 to `79`: `SPECTRAL-X`, `DIGITAL-X`, `VOCAL-X`, `DOCTOR-X`, `INHARM-X`, `SYNCHRO-X`, `OMEGA-X`, `ESQBELL-X`,
 `FORMANT-X`, `PLANET-X`, `ELECTRO-X`, `PULSE.1-X`, `PULSE.2-X` and `RESONANT1` to `RESONANT4`.
 
-A sampled wave plays a fixed sample. A *TRANSWAVE* keeps its spectrum in motion:
+A sampled waveform plays a fixed sample. A *TRANSWAVE* keeps its spectrum in motion:
 
 - *Wave Mod Source*, page `8`, slot `4`, selects 1 of the 15 modulation sources.
 - *Wave Mod Amount*, page `8`, slot `5`, sets the depth of that modulation.
@@ -65,8 +65,8 @@ The source moves the spectrum with the note. An LFO sweeps it, an envelope opens
 changes its colour. The oscillator then behaves like an animated filter rather than a fixed sample, which is
 what gives the VFX its own voice.
 
-The other classes are the sampled waves `0` to `5`, the static `WAVEFORM` and `INHARMONIC` waves `7` and `8`,
-and the `MULTI-WAVE` sweep `9`. #cref(<chap-waves>) lists the 109 waves, and #cref(<chap-parameters>) gives
+The other classes are the sampled waveforms `0` to `5`, the static `WAVEFORM` and `INHARMONIC` waveforms `7` and `8`,
+and the `MULTI-WAVE` sweep `9`. #cref(<chap-waveforms>) lists the 109 waveforms, and #cref(<chap-parameters>) gives
 the Wave page and its write order.
 
 == The protocol in 4 points
@@ -81,7 +81,7 @@ the Wave page and its write order.
 
 #caveat[
   *The VFX has no sequencer.* The protocol carries no MIDI clock, no Song Position Pointer and no song
-  object. The VFX-SD and the SD-1 share the family of messages but add their own ROM and functions; this book
+  data. The VFX-SD and the SD-1 share the family of messages but add their own ROM and functions; this guide
   describes the VFX only.
 ]
 
@@ -97,7 +97,7 @@ An *offset* is counted from `F0`, in logical bytes, unless a chapter states anot
 program field is relative to the first byte of the 530-byte program block, and the offset of a preset field is
 relative to the first byte of the 48-byte preset block.
 
-A *value* is written in decimal when the instrument shows it as a number, and in hexadecimal when the book
+A *value* is written in decimal when the instrument shows it as a number, and in hexadecimal when this guide
 gives the encoded byte. A signed value always carries its sign.
 
 == Disclaimer

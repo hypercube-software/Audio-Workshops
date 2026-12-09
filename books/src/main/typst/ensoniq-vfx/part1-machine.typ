@@ -19,7 +19,7 @@ port and as the serial link to the keyboard and the display.
     [Keyboard], [68HC11 and Poly-Key logic], [Scans the keys, the velocity and the pressure],
     [Working RAM], [64 KiB, 2 windows], [Variables, banks, SysEx buffers],
     [OS ROM], [2 × 64 KiB (U11 and U12)], [128 KiB, 68000 image],
-    [Wave ROM], [3 × 512 KiB (U14, U15 and U16)], [1.5 MiB of wave data],
+    [Wave ROM], [3 × 512 KiB (U14, U15 and U16)], [1.5 MiB of waveform data],
     [Cartridge], [128 KiB], [Programs, presets and data],
   ),
   caption: [The chips of the VFX],
@@ -53,7 +53,7 @@ The low window is recovered by the OS ROM when the 68000 runs in supervisor mode
 ROM at start-up and RAM afterwards. The 2 windows see the same physical RAM of 64 KiB, and the low window shows
 its first 32 KiB. The address bus of the 68000 is 24 bits wide, so `0xFFFFxxxx` is seen as `0xFFxxxx`.
 
-The OS and the wave data sit in ROM. The RAM holds the variables, the program and preset banks, and the buffers
+The OS and the waveform data sit in ROM. The RAM holds the variables, the program and preset banks, and the buffers
 of the SysEx messages.
 
 == The voice
@@ -62,7 +62,7 @@ A program contains up to 6 voices. A voice is a complete chain of synthesis:
 
 #nonum[
   ```text
-  Digital oscillator (109 waves)
+  Digital oscillator (109 waveforms)
     → Delay / delay multiplier
     → Filter 1 (2 or 3 poles, low-pass)
     → Filter 2 (1 or 2 poles, low-pass or high-pass)
@@ -73,7 +73,7 @@ A program contains up to 6 voices. A voice is a complete chain of synthesis:
 
 Each voice carries:
 
-- 1 oscillator that plays 1 of the 109 waves, with a start point, a direction and a delay;
+- 1 oscillator that plays 1 of the 109 waveforms, with a start point, a direction and a delay;
 - 2 digital filters, multi-mode;
 - 1 LFO with 7 waveshapes;
 - 3 envelope generators (Env1, Env2 and Env3), each with 5 levels and 4 times;

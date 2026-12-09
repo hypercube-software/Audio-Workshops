@@ -10,12 +10,12 @@
 The *Morpheus* (1993) and the *UltraProteus* (1994) are 2 rack modules of E-mu Systems built around the same
 *Z-plane* synthesis. They share one SysEx dialect: the same message, the same device ID, the same 278-word preset,
 the same checksum and the same machine language for modulation. A message written for one of them is read by the
-other without a translation layer. This book describes that protocol once, and points out the 2 places where the
+other without a translation layer. This guide describes that protocol once, and points out the 2 places where the
 machines differ.
 
 The goal is a reference precise enough to implement editors, librarians and backup tools for both units, and to
 convert the presets of one machine for the other. The manufacturer's manuals give the message format, the offsets and the
-value ranges; this book adds the measured behaviour: the real waveform indices, the shared filter table, the edit
+value ranges; this guide adds the measured behaviour: the real waveform indices, the shared filter table, the edit
 buffer path, and the correspondence between the 2 waveform ROMs.
 
 == The 2 instruments
@@ -82,7 +82,7 @@ Everything in the protocol is built around the *preset*:
 
 #caveat[
   *E-mu calls a waveform an “instrument”.* The `QWLIST` request is the *Instrument List*, the preset field is
-  `LayerInstrument`, and the manual prints an *INSTRUMENTS* list. This book keeps the usual term *waveform* and quotes
+  `LayerInstrument`, and the manual prints an *INSTRUMENTS* list. This guide keeps the usual term *waveform* and quotes
   E-mu's word only when it names one of their identifiers.
 ]
 

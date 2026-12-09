@@ -120,9 +120,9 @@ The DS-330 has 2 modes:
 
 - *Single mode* uses the model ID `0x55` and addresses one tone and one drum set.
 - *Multi mode* uses the model ID `0x42` and addresses the 16 parts, the patch common and the drum maps described in
-  this book.
+  this guide.
 
-The 2 modes have their own address maps. The tables of this book describe the multi mode, whose model ID is `0x42`.
+The 2 modes have their own address maps. The tables of this guide describe the multi mode, whose model ID is `0x42`.
 
 == Switching modes
 

@@ -10,16 +10,20 @@ host unit. The table is not in the manual; the `QFLIST` request returns it, and 
 
 The `QFLIST` request asks for the list, and `FLIST` is the answer:
 
-#nonum[
-  ```text
-  F0 18 0C dd 57  nl nm
-     for every filter:
-         il im                  ID, LSB then MSB
-         nn … 00                11 ASCII characters, then a zero
-         tl tm                  transform code, LSB then MSB
-  F7
-  ```
-]
+#message-figure(
+  (
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("dd", l_blue), ("57", l_orange),
+      ("nl", l_payload), ("nm", l_payload), ("entry…", l_purple), ("F7", l_gray)),
+    (("il", l_payload), ("im", l_payload), ("name…", l_purple, 11), ("00", l_purple),
+      ("tl", l_orange), ("tm", l_orange)),
+  ),
+  labels: ([Message], [1 entry]),
+  legend: (
+    (l_gray, [header]), (l_blue, [device ID]), (l_orange, [command and transform code]),
+    (l_payload, [count and ID]), (l_purple, [name, 11 characters then a zero]),
+  ),
+  caption: [The filter list answer],
+)
 
 The UltraProteus answers with 289 entries: the *null filter* at ID `0`, then 288 filters with IDs from 162 to 536.
 The Morpheus answers with 198 entries: the null filter and 197 filters with IDs from 162 to 407. The first 198

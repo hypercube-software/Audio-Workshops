@@ -67,11 +67,17 @@ engine, so the same ID names the same algorithm on both.
 
 The `QVERSION` request asks for the OS revision and `VERSION` answers:
 
-#nonum[
-  ```text
-  F0 18 0C dd 0B 02 r1 r2 r3 F7
-  ```
-]
+#message-figure(
+  (
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("dd", l_blue), ("0B", l_orange),
+      ("02", l_payload), ("r1", l_purple), ("r2", l_purple), ("r3", l_purple), ("F7", l_gray)),
+  ),
+  legend: (
+    (l_gray, [header]), (l_blue, [device ID]), (l_orange, [command]),
+    (l_payload, [product code]), (l_purple, [revision bytes]),
+  ),
+  caption: [The version answer],
+)
 
 The byte `02` is the code of the Morpheus and the UltraProteus family. The 3 revision bytes give the version, for
 instance `02 00` for a 2.00 OS. The message is 10 bytes.
@@ -80,17 +86,17 @@ instance `02 00` for a 2.00 OS. The message is 10 bytes.
 
 The `QCONFIG` request asks for the counts, `CONFIG` answers with 10 fields:
 
-#nonum[
-  ```text
-  F0 18 0C dd 0D
-     wNumPresets
-     bSetRankA    wNumInstrsRankA
-     bSetRankB    wNumInstrsRankB
-     wNumHyperpresets  wNumFilters  wNumMidimaps
-     wNumAEffects      wNumBEffects
-  F7
-  ```
-]
+#message-figure(
+  (
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("dd", l_blue), ("0D", l_orange),
+      ("…", l_payload), ("F7", l_gray)),
+  ),
+  legend: (
+    (l_gray, [header]), (l_blue, [device ID]), (l_orange, [command]),
+    (l_payload, [the 10 counts, on 2 bytes each]),
+  ),
+  caption: [The configuration answer],
+)
 
 A measured UltraProteus answers 24 bytes:
 

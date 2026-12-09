@@ -13,10 +13,16 @@ considered the last Alesis synthesizer.#footnote[
 
 == The last Alesis synthesizer
 
-Avid bought M-Audio in 2004. For the Venom, Avid called Taiho Yamada, a sound designer who had worked
+Avid bought M-Audio in 2004. For the Venom, Avid called *Taiho Yamada*, a sound designer who had worked
 at Alesis on the Andromeda, the Ion and the Micron. The design team, the sound engine and the
-firmware came from the same lineage: the last firmware, 1.15.4-3904, was written by Peter Maresh, an
+firmware came from the same lineage: the last firmware, 1.15.4-3904, was written by *Peter Maresh*, an
 Alesis DSP engineer.
+
+#figure(
+  image("assets/taiho-yamada.jpg", width: 78%),
+  caption: [Taiho Yamada at the 2012 NAMM Show#footnote[Photo:
+    #link("https://www.matrixsynth.com/2012/01/namm-2012-m-audio-venom-booth-pics.html")[MatrixSynth].]],
+)
 
 This lineage is what makes the Venom the last Alesis synthesizer. The brand on the front panel is
 M-Audio, the owner was Avid, and the people who designed the instrument came from Alesis. The Venom
@@ -51,8 +57,15 @@ VST editor, VenomEd, circulated as well; it is archived today.
 
 == Design and end of the line
 
-The first intention was a purple instrument. Avid did not agree, and the production model is white
-with grey and orange details.
+The first prototype was purple, the colour that Avid was adopting for its own brand. The iridescent
+paint turned pink under some lights, so the team went to black, then to a black and orange scheme,
+and finally to the white chassis of the production model, with grey and orange details.
+
+#figure(
+  image("assets/venom-purple.png", width: 56%),
+  caption: [The purple prototype#footnote[Photo:
+    #link("https://www.matrixsynth.com/2011/12/new-m-audio-venom-blog-alternate.html")[MatrixSynth].]],
+)
 
 In July 2012, Avid refocused on the professional market and sold its consumer divisions. M-Audio
 went to inMusic. The Venom became an orphan: inMusic had no interest in maintaining a complex

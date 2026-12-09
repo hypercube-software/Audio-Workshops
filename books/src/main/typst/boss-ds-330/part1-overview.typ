@@ -8,11 +8,11 @@
 == Why this document?
 
 The Boss DS-330 is a 16-part multitimbral sound module of the early 1990s. It is a *Roland Sound Canvas*
-rebadged by Boss, the same family as the SC-55, the SC-33 and the SC-88. Like the other machines of this
+rebadged by Boss — the *SC-33*, with fewer tones — in the family of the SC-55 and the SC-88. Like the other machines of this
 family, its whole memory — the system settings, the 16 patch parameters, the drum maps — can be read and
 written over MIDI with *SysEx* messages.
 
-The goal of this book is to describe the format precisely enough to let people implement editors and backup
+The goal of this guide is to describe the format precisely enough to let people implement editors and backup
 tools for the instrument.
 
 #figure(
@@ -55,9 +55,9 @@ mode* that plays one tone or one drum set, addressed with the model ID `0x55` an
 == Conventions
 
 A byte is always written as two hexadecimal digits and set in a code font: `F0`, `7F`, `12`. The addresses of
-this book are always the packed ones, as they travel in the MIDI frame. In the text, the 3 packed bytes are
+this guide are always the packed ones, as they travel in the MIDI frame. In the text, the 3 packed bytes are
 written as one hexadecimal literal: `0x400000`. In a frame or in a table, they keep their spaces: `40 00 00`.
-The unpacked address only appears where this book explains the difference between the 2 forms.
+The unpacked address only appears where this guide explains the difference between the 2 forms.
 
 == Addresses <sec-address>
 

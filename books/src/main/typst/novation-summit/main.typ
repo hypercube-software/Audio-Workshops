@@ -8,9 +8,10 @@
 //     main.typ                    this file
 //     lib.typ                     helpers of the chapters
 //     part1-overview.typ          the instrument, the missing documentation, the sources
+//     part1-history.typ           Chris Huggett, the Wasp, the OSCar, the Peak and the Summit
 //     part1-hardware.typ          the FPGA oscillators, the Cortex-M, the analog filters
-//     part1-frames.typ            the frame, the commands, the requests, the bank dumps
-//     part1-encodings.typ         the 8-bit and 14-bit encodings, the wave samples
+//     part1-frames.typ            the message, the commands, the requests, the bank dumps
+//     part1-encodings.typ         the 8-bit and 14-bit encodings, the waveform samples
 //     part2-layout.typ            the 510-byte Single patch: name, voice, oscillator common
 //     part2-oscillators.typ       oscillators 1 to 3 and the mixer
 //     part2-filter-envelopes.typ  filter, voice pan and spread, the 3 envelopes
@@ -23,10 +24,10 @@
 //     part3-multi.typ             the 1022-byte Multi patch: Part A, Part B, the mode fields
 //     part3-settings.typ          the 512-byte block of global settings
 //     part4-remote.typ            the CC and NRPN parameters
-//     part4-wavetables.typ        the built-in wavetables and the user waves
+//     part4-wavetables.typ        the built-in wavetables and the user waveforms
 //     part4-tuning-firmware.typ   MIDI Tuning Standard and the firmware update container
 //     part4-enumerations.typ      the value tables used by the patch and the controllers
-//     part4-examples.typ          complete frames for the common operations
+//     part4-examples.typ          complete messages for the common operations
 //     assets/                     pictures used by the chapters (create it if needed)
 //
 // Compile from the books/src/main/typst directory:
@@ -60,6 +61,7 @@
 )
 
 #include "part1-overview.typ"
+#include "part1-history.typ"
 #include "part1-hardware.typ"
 #include "part1-frames.typ"
 #include "part1-encodings.typ"

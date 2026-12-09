@@ -3,30 +3,34 @@
 
 #chapter("Value encodings", l: "chap-encodings")
 
-The Venom carries 3 kinds of content over the 7-bit channel of MIDI: a block of 8-bit bytes, a
+The Venom carries 3 kinds of content over the 7-bit MIDI stream: a block of 8-bit bytes, a
 14-bit value and an ASCII name. Each has its own encoding.
 
-== Block dumps: 8 bits to 7 bits
+== Block dumps: 7 memory bytes on a 7-bit MIDI stream
 
-A block dump transports bytes of 8 bits. The sending side groups them by 7 and turns each group into
-8 MIDI bytes: 1 byte of high bits, then the 7 bytes with their high bit cleared.
+A MIDI data byte carries 7 bits: bit 7 is always `0`, and no message can use it. A block of the Venom
+holds bytes of 8 bits, so the 8th bit has no place in the byte and must leave it. 2 encodings do
+that:
 
-#nonum[
-```text
-useful : b0 b1 b2 b3 b4 b5 b6          (7 bytes, 8 bits each)
-wire   : m  c0 c1 c2 c3 c4 c5 c6       (8 bytes, 7 bits each)
+- *Bit stream*: the bits of the block are written one after another into 7-bit bytes, and an encoding
+  key tells the receiver where each value begins.
+- *Nibble*: each byte is cut into 2 nibbles of 4 bits, and 2 nibbles fill 1 MIDI byte. No encoding
+  key is needed, but the block doubles in size.
 
-m  = ((b0 >> 7) << 6) | ((b1 >> 7) << 5) | ... | ((b6 >> 7) << 0)
-ck = bk & 0x7F
-```
-]
+The Venom uses the bit stream, by groups of 7 memory bytes: 7 memory bytes become 8 MIDI bytes.
 
-The first byte `m` carries the high bits of the 7 useful bytes, from the first byte in bit 6 to the
-last byte in bit 0. The following bytes carry the low 7 bits of each useful byte, in the same order.
+#block-encoding-figure(caption: [A group of 7 memory bytes and its 8 MIDI bytes])
 
-A last group can be partial. For `n` useful bytes, only the `n` first bits of `m` carry a high bit;
-the remaining bits are zero. The receiver knows the size of the block, so it reads `n` useful bytes
-from the group.
+The first byte of the group carries the bit 7 of the 7 memory bytes, in their order, from bit 6 to
+bit 0; its own bit 7 is `0`, like every MIDI byte. The 7 bytes that follow carry the bits 6 to 0 of 1
+memory byte each, in the same order.
+
+For instance, a group of 7 memory bytes at `00` starts with `00`; a group whose first memory byte is
+`80` starts with `40`.
+
+A last group can be partial. For `n` memory bytes, the first byte carries the `n` bits 7 from bit 6
+down and `0` in the other bits, and the group carries `n` data bytes. The receiver knows the size of
+the block, so it reads `n` memory bytes from the group.
 
 The size of a block on the wire follows from the number of useful bytes:
 

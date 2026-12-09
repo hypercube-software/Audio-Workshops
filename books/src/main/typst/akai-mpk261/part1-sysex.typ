@@ -74,19 +74,26 @@ The frame carries no checksum and no user reference byte: `F7` follows the last 
 
 The frame carries a size, and the payload of a read or of a write carries another one:
 
-- The *payload size* sits at `0x0005`, in the frame itself. It is 2 bytes of 7 bits, the high group first, and it counts
-    the bytes between it and the `F7`: the whole payload. Most payloads hold a few bytes, so the first byte is `00` and
-    the second gives the length: `00 03` for 3 bytes, `00 04` for 4. A payload above 127 bytes changes the first byte:
-    the answer of `QPRESET` carries 1547 bytes, `0C 0B`;
+- The *payload size* sits at `0x0005`, in the frame itself. It is a 14-bit value, and it counts the bytes between it
+    and the `F7`: the whole payload. Most payloads hold a few bytes, so its high group is `00` and the low group gives
+    the length: `00 03` for 3 bytes, `00 04` for 4;
 - The *count* sits at `0x0007`, in the payload of a read or of a write. It is 1 byte, and it counts the bytes that the
     command reads or writes, after the count and the address.
+
+A payload above 127 bytes uses both groups: the answer of `QPRESET` carries 1547 bytes.
+
+#encoding-figure(
+    "00011000001011",
+    (7, 7),
+    caption: [A 14-bit value and its 2 MIDI bytes],
+)
 
 A MIDI data byte keeps 7 bits, so the count never exceeds 127: a command reads or writes at most 127 bytes, and a larger
 block takes several frames.
 
 The payload size is the only packed value of the frame: 1 byte would stop at 127, and a preset dump carries 1547.
 
-The book names the 2 fields as above: *payload size* for the frame, *count* for the payload. A size of bytes taken from
+This guide names the 2 fields as above: *payload size* for the frame, *count* for the payload. A size of bytes taken from
 the memory is always a count, so it is never packed.
 
 == What an address reaches

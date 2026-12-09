@@ -39,7 +39,7 @@ track, the number of the internal program, is not mirrored.
 The 3 status bytes at offsets `33` to `35` are not documented and are not mirrored. A host preserves them when
 it dumps and loads a preset.
 
-*The manual gives no reason for this layout.* It is the way the preset object is stored, and the dump preserves
+*The manual gives no reason for this layout.* It is the way the preset is stored, and the dump preserves
 it.
 
 == A track

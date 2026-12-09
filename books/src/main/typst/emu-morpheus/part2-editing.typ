@@ -59,47 +59,42 @@ The 2 bytes of the address are then:
 
 == Reading a preset
 
-A host that wants the whole preset reads 278 parameters, from address 8192 to 8469. It can also read 1 field. The
-first character of the name is address 8192:
+`QPARAM` asks for 1 parameter, and the unit answers with `PARAM`. The 2 messages carry the address of
+the parameter on 2 bytes, and `PARAM` adds the value on 2 more:
 
-#nonum[
-  ```text
-  Request : F0 18 0C 00 02 00 40 F7
-  Answer  : F0 18 0C 00 03 00 40 53 00 F7
-  ```
-]
+#message-figure(
+  (
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("dd", l_blue), ("02", l_orange),
+      ("pl", l_purple), ("pm", l_purple), ("F7", l_gray)),
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("dd", l_blue), ("03", l_orange),
+      ("pl", l_purple), ("pm", l_purple), ("vl", l_payload), ("vm", l_payload), ("F7", l_gray)),
+  ),
+  labels: ([QPARAM], [PARAM]),
+  legend: (
+    (l_gray, [header]), (l_blue, [device ID]), (l_orange, [command]),
+    (l_purple, [address]), (l_payload, [value]),
+  ),
+  caption: [The 2 parameter messages],
+)
 
-The answer carries `53 00`, the word of the character `S`. The next character is address 8193, `01 40`, and so on
-to address 8203 for the twelfth character. A reader rebuilds the name from the 12 low bytes.
+The address is `pl pm`, low byte first, and the value is `vl vm`, in the 14-bit word encoding of
+#cref(<chap-encodings>).
 
-The same path reads the filter type of the primary layer, at address 8192 + 236 = 8428:
+A host that wants the whole preset reads 278 parameters, from address 8192 to 8469. The first
+character of the name is address 8192, so `pl pm` is `00 40`; the answer carries `53 00`, the word of
+the character `S`. The next character is address 8193, `01 40`, and so on to 8203 for the twelfth
+character: a reader rebuilds the name from the 12 low bytes.
 
-#nonum[
-  ```text
-  Request : F0 18 0C 00 02 6C 41 F7      (8428 & 0x7F = 6C, 8428 >> 7 = 41)
-  ```
-]
+The filter type of the primary layer sits 236 words further, at 8428, so `pl pm` is `6C 41`.
 
 == Writing a preset
 
-A write uses the same address and adds the value. Setting the primary Morph, word 239, address 8431, to `64`:
+A write sends `PARAM` with the same address and the new value. The primary Morph is word 239, at
+8431: `pl pm` is `6F 41`, and the value `64` is `40 00`. The filter type at 8428 is `6C 41`, and
+filter 213 is `55 01`.
 
-#nonum[
-  ```text
-  F0 18 0C 00 03 6F 41 40 00 F7
-  ```
-]
-
-Setting the primary filter type, word 236, address 8428, to filter 213: the value `213` is `0x55` then `01`.
-
-#nonum[
-  ```text
-  F0 18 0C 00 03 6C 41 55 01 F7
-  ```
-]
-
-An editor that writes a whole preset sends 278 messages of 10 bytes, about 2.8 kB, and the unit keeps them in the
-edit buffer. The preset in memory keeps its old values until the edit buffer is saved.
+An editor that writes a whole preset sends 278 messages of 10 bytes, about 2.8 kB, and the unit keeps
+them in the edit buffer. The preset in memory keeps its old values until the edit buffer is saved.
 
 == Hearing the edit buffer
 
@@ -121,11 +116,17 @@ edit buffer.
 The `SAVE` command, *Write Buffer*, stores the edit buffer in a slot. It is the SysEx equivalent of the *SAVE TO*
 screen of each menu:
 
-#nonum[
-  ```text
-  F0 18 0C dd 22 bt dn F7
-  ```
-]
+#message-figure(
+  (
+    (("F0", l_gray), ("18", l_gray), ("0C", l_gray), ("dd", l_blue), ("22", l_orange),
+      ("bt", l_payload), ("dn", l_payload), ("F7", l_gray)),
+  ),
+  legend: (
+    (l_gray, [header]), (l_blue, [device ID]), (l_orange, [command]),
+    (l_payload, [buffer and slot]),
+  ),
+  caption: [Saving the edit buffer],
+)
 
 - `bt` is the type: `0` preset, `1` stack or hyperpreset, `2` midimap.
 - `dn` is the destination slot, from `0` to the maximum of the type.

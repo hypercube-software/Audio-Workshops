@@ -26,7 +26,7 @@ requests; the instrument answers each one with the corresponding dump. All offse
     caption: [The requests and the 2 short answers],
 )
 
-A dump is longer than a table row, so the book shows its head and its tail:
+A dump is longer than a table row, so this guide shows its head and its tail:
 
 #figure(
     ptable(
