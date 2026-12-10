@@ -9,17 +9,19 @@ The effect block is a universal block of 3 bytes. Its name is `LM  8036EF` and i
 #figure(
   frame(
     bytefield(
-      bpr: 152,
-      bitheader(marker: false, angle: 0deg, numbers: none, ..range(19).map(i => (i * 8, text(size: 7pt, if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }))).flatten()),
+      bpr: 128,
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 0D],
       bytes(10, fill: l_red)[LM  8036EF],
-      bytes(1, fill: l_yellow)[3 bytes…],
+      bytes(3, fill: l_yellow)[3 bytes],
       bytes(1, fill: l_purple)[sum],
       bytes(1, fill: l_gray)[F7],
+      bytes(11)[ ],
     ),
     (l_blue, [class and channel]),
     (l_orange, [universal bulk]),

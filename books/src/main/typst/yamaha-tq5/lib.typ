@@ -63,3 +63,25 @@
   stroke: (left: 2.5pt + rgb("#c00080")),
   body,
 )
+
+// 2 hexadecimal digits for a byte index.
+#let hex2(i) = if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }
+
+// The byte scale of a bytefield: 1 label per byte, from 00 to the last byte.
+#let byte-ruler(count) = bitheader(
+  marker: false,
+  angle: 0deg,
+  numbers: none,
+  ..(range(count).map(i => (i * 8, text(size: 7pt, hex2(i)))).flatten()),
+)
+
+// The left gutter of a block bytefield: the absolute offset of the first byte
+// of each drawn row, in hexadecimal. The value `none` marks the row where the
+// payload jumps to the end of the block; the gutter reads `…`.
+#let row-offsets(..offsets) = offsets.pos().enumerate().map(((row, offset)) => {
+  if offset == none {
+    note(left, row: row)[…]
+  } else {
+    note(left, row: row)[#text(size: 7pt, hex2(offset))]
+  }
+})

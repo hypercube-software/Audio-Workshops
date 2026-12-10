@@ -11,16 +11,18 @@ VCED is the voice block of the family: 93 bytes, 1 byte per parameter. It travel
 #figure(
   frame(
     bytefield(
-      bpr: 72,
-      bitheader(marker: false, angle: 0deg, numbers: none, ..range(9).map(i => (i * 8, text(size: 7pt, if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }))).flatten()),
+      bpr: 128,
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[03],
       bytes(2, fill: l_green)[00 5D],
-      bytes(1, fill: l_payload)[93 bytes…],
+      bytes(93, fill: l_payload)[93 bytes],
       bytes(1, fill: l_purple)[sum],
       bytes(1, fill: l_gray)[F7],
+      bytes(11)[ ],
     ),
     (l_blue, [class and channel]),
     (l_orange, [VCED format]),
