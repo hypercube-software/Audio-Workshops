@@ -9,21 +9,20 @@ VMEM is the native image of a voice: 128 bytes per voice, packed as bit fields. 
 #figure(
   frame(
     bytefield(
-      bpr: 80,
-      bitheader(
-        marker: false,
-        angle: 0deg,
-        numbers: none,
-        ..range(10).map(i => (i * 8, text(size: 7pt, if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }))).flatten(),
-      ),
+      bpr: 128,
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10, 0x20, none, 0x1000),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[04],
       bytes(2, fill: l_green)[20 00],
-      bytes(2, fill: l_payload)[4096 bytes…],
+      bytes(10, fill: l_payload)[ ],
+      bytes(48, fill: l_payload)[… 4096 bytes …],
+      bytes(6, fill: l_payload)[ ],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
+      bytes(8)[ ],
     ),
     (l_blue, [class and basic channel]),
     (l_orange, [VMEM format]),

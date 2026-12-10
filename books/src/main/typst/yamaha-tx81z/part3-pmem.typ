@@ -10,23 +10,19 @@ and the header `LM  8976PM`.
 #figure(
   frame(
     bytefield(
-      bpr: 112,
-      bitheader(
-        marker: false,
-        angle: 0deg,
-        numbers: none,
-        0, [00], 8, [01], 16, [02], 24, [03], 32, [04], 40, [05], 48, [06], 56, [07],
-        64, [08], 72, [09], 80, [0A], 88, [0B], 96, [0C], 104, [0D],
-      ),
+      bpr: 128,
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10, 0x20, none, 0x990),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[13 0A],
       bytes(10, fill: l_red)[LM  8976PM],
-      bytes(2432, fill: l_payload)[32 × 76 bytes],
+      bytes(48, fill: l_payload)[… 2432 bytes …],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
+      bytes(14)[ ],
     ),
     (l_blue, [class and basic channel]),
     (l_orange, [block format with an ASCII header]),

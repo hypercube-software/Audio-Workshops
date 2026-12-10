@@ -336,8 +336,19 @@ cells.
   it occupies on the wire. A logical byte encoded in nibbles occupies 2 MIDI bytes, not 1.
 - The granularity of a MIDI frame bytefield is the byte: the header numbers bytes (`0`, `1`, `2`…),
   never bits (`0`, `8`, `16`…). A bit scale makes sense only for an isolated bit field.
-- The `bpr` equals the bits drawn: header, fields and `F7` included. A frame of 35 bytes uses `280`,
-  never `120`, so no empty cell follows `F7`; 8 remaining bits form 1 empty byte, never 8 bit cells.
+- A message is drawn on 1 row: `bpr` = 8 × the cells drawn, header, fields and `F7` included. A
+  35-byte message uses `280`, never `120`.
+- A block map, in the chapter that describes the block, is drawn as a hex dump: 16 bytes per row
+  (`bpr: 128`). The header numbers the columns `00..0F`; a gutter on the left gives the absolute
+  offset of the first byte of each row. The 16-byte header of a named block fills row 0 exactly, so
+  no fixed group crosses a row boundary.
+- A payload of at most 8 rows is drawn 1:1: it occupies its real columns and `cs` and `F7` then fall
+  at their true offsets. A longer payload is drawn on 3 rows and carries `… N bytes …`; the gutter
+  entry of the third row is `…`, and the next entry is the true offset of the last row.
+- The remainder of the last row is 1 filler cell, never empty bit columns: 1 cell of 11 bytes, not
+  88 slivers. A figure that leaves the tail of a row uncovered draws 1 cell per bit.
+- The check is `sum(bits) % bpr == 0`: a figure that fails it draws empty bit cells after the last
+  field.
 - A cell keeps a minimum width, about 6 mm at 8.5 pt: below it, a 1- or 2-character label no longer
   fits with its inset. Turn such a label with the shared `vlabel` helper of `common/settings.typ`
   (`rotate(-90deg, reflow: true, body)`). A label of 3 characters or more never turns: split the

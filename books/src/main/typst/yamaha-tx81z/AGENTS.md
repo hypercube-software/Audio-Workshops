@@ -18,7 +18,7 @@ blocks separate and states the compatibility rule once, in the last chapter.
 | File | Content |
 |------|---------|
 | `main.typ` | Entry point, `init`, crimson theme `#D02040`, `include` of the parts |
-| `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `frame`, `caveat`, `byte-ruler`) |
+| `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `frame`, `caveat`, `byte-ruler`, `row-offsets`) |
 | `part1-overview.typ` | Part I, chapter 1: the data model, the 4-operator voice, the scope, the conventions |
 | `part1-history.typ` | Part I, chapter 2: Chowning and FM, the DX7, the 4-operator branch, Lately Bass |
 | `part1-hardware.typ` | Chapter 3: the YM2414, the CPU, the memories, the polyphony, the interface |

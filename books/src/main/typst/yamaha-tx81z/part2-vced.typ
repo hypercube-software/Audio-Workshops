@@ -12,14 +12,9 @@ with format `03` and as a dump request with the same format byte.
 #figure(
   frame(
     bytefield(
-      bpr: 112,
-      bitheader(
-        marker: false,
-        angle: 0deg,
-        numbers: none,
-        0, [00], 8, [01], 16, [02], 24, [03], 32, [04], 40, [05], 48, [06], 56, [07],
-        64, [08], 72, [09], 80, [0A], 88, [0B], 96, [0C], 104, [0D],
-      ),
+      bpr: 128,
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
@@ -28,6 +23,7 @@ with format `03` and as a dump request with the same format byte.
       bytes(93, fill: l_payload)[93 bytes],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
+      bytes(11)[ ],
     ),
     (l_blue, [class and basic channel]),
     (l_orange, [VCED format]),
