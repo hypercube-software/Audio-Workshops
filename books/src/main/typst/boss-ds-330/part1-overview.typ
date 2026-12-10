@@ -17,7 +17,7 @@ tools for the instrument.
 
 #figure(
   image("assets/ds330.jpg", width: 80%),
-  caption: [The DS-330#footnote[Photo: the author, from the Audio-Gears collection.]],
+  caption: [The DS-330],
 )
 
 == Disclaimer

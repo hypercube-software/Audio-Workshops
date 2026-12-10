@@ -40,7 +40,7 @@ The K2600 is a 48-voice workstation of 1999. Its boards are the CPU board, the D
 
 #figure(
   image("assets/k2600-hobbes.jpg", width: 78%),
-  caption: [The Hobbes chip (`VLSI VC5293`)#footnote[Photo: the author, from the Audio-Gears collection.]],
+  caption: [The Hobbes chip (`VLSI VC5293`)],
 )
 
 === The effects processor

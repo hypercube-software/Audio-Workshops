@@ -12,7 +12,7 @@ infamous floppy drive or an emulator like the Gotek.
 
 #figure(
   image("assets/k2600r.jpg", width: 92%),
-  caption: [The K2600R#footnote[Photo: the author, from the Audio-Gears collection.]],
+  caption: [The K2600R],
 )
 
 After some research, I finally found the official specification of the format in the form of .H files provided by

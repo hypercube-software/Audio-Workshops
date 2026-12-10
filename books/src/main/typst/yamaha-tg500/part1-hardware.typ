@@ -7,6 +7,11 @@ The TG-500 is the rack version of the SY85 keyboard. The 2 instruments share the
 the effect processors, with different polyphony, wave memory and memories. The TG-500 has no
 keyboard and no sequencer.
 
+#figure(
+  image("assets/tg500-board.jpg", width: 92%),
+  caption: [Inside the TG-500#footnote[Photo: #link("https://www.deepsonic.ch/deep/htm/yamaha_tg500.php")[Deepsonic].]],
+)
+
 == The processors
 
 #figure(
