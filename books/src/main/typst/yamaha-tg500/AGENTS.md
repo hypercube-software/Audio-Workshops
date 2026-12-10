@@ -25,7 +25,7 @@ over the 90 types. The stored value is clamped to a per-parameter maximum `M`, n
 | File | Content |
 |------|---------|
 | `main.typ` | Entry point, `init`, slate theme `#5B7FA6`, `include` of the parts |
-| `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `caveat`, `byte-ruler`) |
+| `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `caveat`, `byte-ruler`, `row-offsets`) |
 | `part1-overview.typ` | Part I, chapter 1: the 2 generation units, the data model, the edit buffers, the scope |
 | `part1-hardware.typ` | Chapter 2: the CPUs, the wave ROM, the memories, the polyphony, the SY85 |
 | `part1-frames.typ` | Chapter 3: the frame families, the bulk header, the checksum, the controllers |
