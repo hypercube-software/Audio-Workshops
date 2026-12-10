@@ -8,6 +8,7 @@
 //     main.typ                    this file
 //     lib.typ                     helpers of the chapters
 //     part1-overview.typ          the instrument, sounds, banks, groups, conventions
+//     part1-history.typ           Evolution Synthesis, Richard Watts, the EVS-1
 //     part1-hardware.typ          the 2 chips, the 2 ROMs, the firmware
 //     part1-frames.typ            the frame, the 5 command types, the device ID
 //     part1-encodings.typ         the nibble encoding, the block sizes, the checksum
@@ -59,6 +60,7 @@
 )
 
 #include "part1-overview.typ"
+#include "part1-history.typ"
 #include "part1-hardware.typ"
 #include "part1-frames.typ"
 #include "part1-encodings.typ"

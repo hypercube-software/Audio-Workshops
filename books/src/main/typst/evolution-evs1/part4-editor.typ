@@ -29,7 +29,7 @@ The row names follow the algorithm, which is why the same pair is a detune in 1 
 
 #figure(
   image("assets/evs1-editor-02.jpg", width: 100%),
-  caption: [The envelope, LFO and sound pages of the Windows program#footnote[Screenshot: deep!sonic, deepsonic.ch.]],
+  caption: [The envelope, LFO and sound pages of the Windows program#footnote[Screenshot: #link("https://www.deepsonic.ch/deep/htm/evolution_evs-1.php")[deep!sonic].]],
 )
 
 The 3 windows show the envelope, the LFO and the sound:
@@ -40,7 +40,7 @@ The 3 windows show the envelope, the LFO and the sound:
 
 #figure(
   image("assets/evs1-editor-01.jpg", width: 100%),
-  caption: [The group page of the Windows program#footnote[Screenshot: deep!sonic, deepsonic.ch.]],
+  caption: [The group page of the Windows program#footnote[Screenshot: #link("https://www.deepsonic.ch/deep/htm/evolution_evs-1.php")[deep!sonic].]],
 )
 
 The group page lists the 20 groups on the left and shows the 8 banks as tabs. For 1 bank it sets the MIDI channel,

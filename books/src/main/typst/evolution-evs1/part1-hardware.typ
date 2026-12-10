@@ -12,7 +12,7 @@ sample ROM.
 
 #figure(
   image("assets/evs1-board.jpg", width: 92%),
-  caption: [The EVS-1 board#footnote[Photo: deep!sonic, deepsonic.ch.]],
+  caption: [The EVS-1 board#footnote[Photo: #link("https://www.deepsonic.ch/deep/htm/evolution_evs-1.php")[deep!sonic].]],
 )
 
 The board carries the 2 ultraviolet EPROMs, IC4 for the OS and IC6 for the samples, the microcontroller and the
