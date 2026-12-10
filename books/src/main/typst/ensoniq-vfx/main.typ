@@ -28,8 +28,8 @@
 //     part4-errata.typ            the manual errata, the limits, the versions
 //     assets/                     pictures used by the chapters
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . ensoniq-vfx/main.typ ensoniq-vfx-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/ensoniq-vfx/main.typ target/ensoniq-vfx-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 #import "@preview/codly:1.3.0": codly

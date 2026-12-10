@@ -24,8 +24,8 @@
 //     part4-cautions.typ             Cautions
 //     part4-enums.typ                Enumerations
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . yamaha-tg33/main.typ yamaha-tg33-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tg33/main.typ target/yamaha-tg33-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 #import "@preview/codly:1.3.0": codly

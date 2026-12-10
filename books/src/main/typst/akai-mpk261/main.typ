@@ -24,8 +24,8 @@
 //     part3-examples.typ      writing 1 control, writing 1 colour
 //     assets/                 screenshots used by the chapters (create it if needed)
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . akai-mpk261/main.typ akai-mpk-261-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/akai-mpk261/main.typ target/akai-mpk-261-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 

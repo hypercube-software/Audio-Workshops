@@ -93,7 +93,7 @@
 // A parameter number, written as the byte of the message.
 #let par(v) = raw(v)
 
-// A block offset, the position of a byte in a stored block.
+// A block offset, a byte's position in a stored block.
 #let off(v) = raw(v)
 
 // 2 hexadecimal digits for a byte index.
@@ -105,6 +105,15 @@
   angle: 0deg,
   numbers: none,
   ..(range(count).map(i => (i * 8, text(size: 7pt, hex2(i)))).flatten()),
+)
+
+// The bit scale of a 1-byte bitfield, from bit 7 to bit 0.
+#let bit-scale(..args) = bitheader(
+  marker: false,
+  angle: 0deg,
+  numbers: none,
+  0, [7], 1, [6], 2, [5], 3, [4], 4, [3], 5, [2], 6, [1], 7, [0],
+  ..args,
 )
 
 // The left gutter of a block bytefield: the absolute offset of the first byte

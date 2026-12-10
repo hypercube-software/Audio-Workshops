@@ -3,44 +3,49 @@
 
 #chapter("MIDI Protocol", l: "chap-frames")
 
-Every message of the TX-81z begins with the SysEx start and the Yamaha manufacturer ID `43`. The
-third byte combines the message class with the basic channel. The rest of the message depends on
-that class: a parameter change carries an address and a value, a bulk carries a size and a block, a
-dump request carries the identifier of the block to send back.
+The TX-81z exchanges Yamaha SysEx messages, and they all follow the same shape. The byte after the
+manufacturer ID carries the command and the basic channel. The family has no
+Device ID: the basic channel takes that role, and 2 TX-81z on the same bus need 2 different
+channels.
 
-== The message classes
+#figure(
+  frame(
+    bytefield(
+      bpr: 48,
+      byte-ruler(6),
+      bytes(1, fill: l_gray)[F0],
+      bytes(1, fill: l_gray)[43],
+      bytes(1, fill: l_blue)[cn],
+      bytes(1, fill: l_green)[…],
+      bytes(1, fill: l_purple)[cs],
+      bytes(1, fill: l_gray)[F7],
+    ),
+    (l_blue, [command and basic channel]),
+    (l_green, [command content]),
+    (l_purple, [checksum, present in a bulk only]),
+  ),
+  caption: [The shape of a SysEx message],
+)
 
-The high nibble of the third byte selects the class, the low nibble selects the basic channel.
+== Commands
 
 #figure(
   ptable(
     columns: (auto, auto, auto, 1fr),
-    head([*Name*], [*Byte 2*], [*Channel*], [*Role*]),
-    [`CMD_PARM`], [`1n`], [`n` = 0–15], [Change 1 parameter of the edit buffer],
-    [`CMD_BULK`], [`0n`], [`n` = 0–15], [Carry a complete block, as a write or as an answer],
-    [`CMD_REQUEST`], [`2n`], [`n` = 0–15], [Ask the instrument for a block],
+    head([*Command*], [`cn`], [*Basic channel*], [*Role*]),
+    [`CMD_PARAM`], [`1n`], [`n` = 0–15], [Change a parameter in the edit buffer],
+    [`CMD_BULK`], [`0n`], [`n` = 0–15], [Carry a complete memory block, as a write or as an answer],
+    [`CMD_REQUEST`], [`2n`], [`n` = 0–15], [Ask the instrument for a memory block],
   ),
-  caption: [The 3 message classes],
+  caption: [The 3 commands],
 )
 
-The basic channel is part of the address of the message. The instrument answers a dump request on
-the channel where it receives it, and it ignores a message whose channel differs from its basic
-channel. The device ID of the later Yamaha instruments has no equivalent here: this protocol has no
-model byte and no separate device ID.
+The instrument answers a dump request on its own channel, and it ignores a message whose channel
+differs.
 
-#kfigure(
-  ptable(
-    columns: (auto, auto, 1fr),
-    head([*Item*], [*Value*], [*Meaning*]),
-    [Manufacturer ID], [`43`], [Yamaha],
-    [Model ID], [None], [The frames carry no model byte],
-    [Device ID], [None], [The channel is carried by the class byte],
-    [Identity request], [Not supported], [The parser accepts the manufacturer `43` only],
-  ),
-  caption: [The identifiers of the TX-81z],
-)
+== `CMD_PARAM`
 
-== Parameter change
+`CMD_PARAM` changes a parameter in the edit buffer.
 
 #figure(
   frame(
@@ -60,17 +65,38 @@ model byte and no separate device ID.
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and basic channel]),
+    (l_blue, [command and basic channel]),
     (l_green, [group and subgroup]),
     (l_orange, [parameter number]),
     (l_purple, [value]),
   ),
-  caption: [`CMD_PARM`],
+  caption: [`CMD_PARAM`],
 )
 
-The group byte carries a 5-bit group in its bits 6–2 and a 2-bit subgroup in its bits 1–0. The
-parameter number runs from 0 to 127, and the value occupies 1 byte. The system, effect, micro-tuning
-and program change table parameters add a second byte, described in their chapters.
+The *group* byte carries a 5-bit group in its bits 6–2 and a 2-bit subgroup in its bits 1–0.
+
+#figure(
+  frame(
+    bytefield(
+      bpr: 8,
+      bitheader(
+        marker: false,
+        angle: 0deg,
+        numbers: none,
+        0, [7], 1, [6], 2, [5], 3, [4], 4, [3], 5, [2], 6, [1], 7, [0],
+      ),
+      bits(1, fill: l_gray)[0],
+      bits(5, fill: l_green)[group],
+      bits(2, fill: l_orange)[subgroup],
+    ),
+    (l_gray, [fixed 0]),
+    (l_green, [group]),
+    (l_orange, [subgroup]),
+  ),
+  caption: [The *group* byte],
+) The
+parameter number runs from 0 to 127. The system, effect, micro-tuning and program change table
+parameters add a second byte, described in their chapters.
 
 #figure(
   ptable(
@@ -90,7 +116,9 @@ PCED stops at 109 and the system block starts at 123. ACED and the remote switch
 `11`, with disjoint ranges (0–22 against 64–75). The manual prints subgroup `11` for PCED; the
 instrument uses subgroup `00`, and this guide follows the instrument.
 
-== Bulk data
+== `CMD_BULK`
+
+`CMD_BULK` carries a complete memory block, as a write or as an answer.
 
 #figure(
   frame(
@@ -111,18 +139,17 @@ instrument uses subgroup `00`, and this guide follows the instrument.
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and basic channel]),
-    (l_green, [format: 03 VCED, 04 VMEM, 7E blocks with an ASCII header]),
+    (l_blue, [command and basic channel]),
+    (l_green, [format: 03 VCED, 04 VMEM, 7E memory blocks with an ASCII header]),
     (l_orange, [size, high bits then low bits]),
-    (l_payload, [block content, ASCII header included]),
+    (l_payload, [memory block content, ASCII header included]),
     (l_purple, [checksum]),
   ),
   caption: [`CMD_BULK`],
 )
 
 The size is a 14-bit value, high bits first: `size = (sh << 7) | sl`. It counts the content of the
-block, the 10 ASCII characters of a named block included, so the VCED block of 93 bytes declares 93.
-The block content follows, then the checksum and the SysEx end.
+block, a named memory block's 10 ASCII characters included, so the VCED block of 93 bytes declares 93.
 
 #encoding-figure(
   "00000001011101",
@@ -131,7 +158,9 @@ The block content follows, then the checksum and the SysEx end.
   caption: [A 14-bit value and its 2 MIDI bytes],
 )
 
-== Dump request
+== `CMD_REQUEST`
+
+`CMD_REQUEST` asks the instrument for a memory block.
 
 #figure(
   frame(
@@ -150,23 +179,22 @@ The block content follows, then the checksum and the SysEx end.
       bytes(1, fill: l_orange)[obj…],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and basic channel]),
+    (l_blue, [command and basic channel]),
     (l_green, [format or 7E]),
     (l_orange, [object: 1 format byte or the 10-character ASCII header]),
   ),
   caption: [`CMD_REQUEST`],
 )
 
-A request carries no size and no checksum. The object is either a format byte (`03` for VCED, `04`
-for VMEM) or the 10-character ASCII header of a named block. The answer is the corresponding bulk,
-sent on the same channel.
+A request carries no size and no checksum. The answer is the corresponding bulk, sent on the same
+channel.
 
-== The 10 blocks
+== The 10 memory blocks
 
 #figure(
   ptable(
     columns: (auto, auto, auto, auto, auto),
-    head([*Block*], [*Format*], [*ASCII header*], [*Data bytes*], [*Frame*]),
+    head([*Memory block*], [*Format*], [*ASCII header*], [*Size*], [*Length*]),
     [VCED], [`03`], [—], [93], [101],
     [VMEM], [`04`], [—], [4096], [4104],
     [ACED], [`7E`], [`LM  8976AE`], [33], [41],
@@ -178,33 +206,30 @@ sent on the same channel.
     [Octave micro-tuning], [`7E`], [`LM  MCRTE0`], [34], [42],
     [Full micro-tuning], [`7E`], [`LM  MCRTE1`], [266], [274],
   ),
-  caption: [The bulk blocks],
+  caption: [The memory blocks],
 )
-
-The data bytes include the 10 ASCII characters of a named block. A frame counts 6 header bytes, the
-data bytes, the checksum and `F7`.
 
 == The checksum
 
-The checksum covers the data bytes of the block, the ASCII header included:
+The checksum covers the memory block's data bytes, the ASCII header included:
 
-```text
-checksum = (-(sum of the data bytes)) & 7F
-```
+#nonum[
+  ```text
+  checksum = (-(sum of the data bytes)) & 7F
+  ```
+]
 
-It is reduced to 7 bits, then complemented. The `F0`, the manufacturer ID, the class byte, the
-format, the 2 size bytes and the checksum itself are outside the sum. A received block is valid when
+It is reduced to 7 bits, then complemented. The `F0`, the manufacturer ID, the *command* byte, the
+format, the 2 *size* bytes and the checksum itself are outside the sum. A received memory block is valid when
 `(sum + checksum) & 7F` is 0.
 
-For the octave micro-tuning table of 12 keys at 0, the header `LM  MCRTE0` sums to 4 modulo 128 and
-the 24 zero bytes add nothing: `checksum = (-0x04) & 0x7F = 0x7C`. For the factory bank A in VMEM,
-the 4096 bytes sum to 0x46 modulo 128 and the checksum is `0x3A`.
+The checksum follows the block's content: the sender computes it at each transfer, so 2 blocks
+with the same content carry the same checksum, and a block written with other values carries another.
 
 == Remote switch
 
-The remote switch emulates the front keys. It uses the parameter change frame with subgroup `11`
-and a parameter number from 64 to 75. The value `00` releases the key, `7F` presses it. #cref(<chap-addressing>)
-lists the keys.
+The remote switch travels in `CMD_PARAM`, with subgroup `11` and the parameter numbers 64 to 75. The
+value `00` releases the key, `7F` presses it; the instrument ignores the other parameter numbers.
 
 #figure(
   ptable(
@@ -226,4 +251,3 @@ lists the keys.
   caption: [The remote switches],
 )
 
-The instrument accepts the parameter numbers 64 to 75 only; a higher number is ignored.

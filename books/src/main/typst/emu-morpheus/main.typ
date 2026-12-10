@@ -30,8 +30,8 @@
 //     part5-examples.typ          complete messages for the common operations
 //     assets/                     pictures used by the chapters
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . emu-morpheus/main.typ emu-morpheus-ultraproteus-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/emu-morpheus/main.typ target/emu-morpheus-ultraproteus-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 #import "@preview/codly:1.3.0": codly

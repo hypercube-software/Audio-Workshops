@@ -20,8 +20,8 @@
 //     part4-bulk-dump.typ
 //     assets/                 screenshots used by the chapters (create it if needed)
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . boss-ds-330/main.typ boss-ds-330-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/boss-ds-330/main.typ target/boss-ds-330-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 

@@ -17,20 +17,34 @@ with format `7E` and the header `LM  8976S2`.
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 41],
-      bytes(10, fill: l_red)[LM  8976S2],
+      bytes(10, fill: l_red)[#"LM  8976S2"],
       bytes(55, fill: l_payload)[55 bytes],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
       bytes(7)[ ],
     ),
-    (l_blue, [class and basic channel]),
-    (l_orange, [block format with an ASCII header]),
+    (l_blue, [command and basic channel]),
+    (l_orange, [memory block format with an ASCII header]),
     (l_green, [size 65, header included]),
     (l_red, [ASCII identifier]),
     (l_payload, [the 7 effect bytes and the 48 chord bytes]),
     (l_purple, [checksum, header included]),
   ),
   caption: [The effect bulk],
+)
+
+The 55 bytes of the effect block split in 2 parts:
+
+#figure(
+  grid(
+    columns: (7fr, 48fr),
+    stroke: 0.5pt,
+    fill: (_, _) => l_payload,
+    inset: 6pt,
+    align: center + horizon,
+    [effect], [chord table],
+  ),
+  caption: [The 55 bytes of an effect block],
 )
 
 == The effect parameters
@@ -50,13 +64,14 @@ with format `7E` and the header `LM  8976S2`.
   caption: [The 7 effect parameters],
 )
 
-The source code 3 of `EF2S` is not documented. The instrument stores it, and this guide does not give it
-a name.
+The source code 3 of `EF2S` has no name: the instrument stores it, and this guide leaves it as a
+number.
 
 == The chord table
 
-The 48 remaining bytes hold 12 keys of 4 bytes each, from C3 to B3. Each byte is a chord note, from 0
-to 49; 25 is the centre and 49 marks an unused value.
+The chord table gives 4 notes to each key of the C3–B3 octave, and 1 key then sounds the chord. The
+48 bytes hold 12 keys of 4 bytes each. Each byte is a chord note, from 0 to 49; 25 is the centre and
+49 marks an unused value.
 
 #figure(
   ptable(
@@ -78,13 +93,13 @@ to 49; 25 is the centre and 49 marks an unused value.
   caption: [The chord table],
 )
 
-The instrument stores the 4 bytes of a key independently: the offset of a parameter is
+The instrument stores a key's 4 bytes independently: a parameter's offset is
 `7 + 4 × key + note`, with `key` from 0 to 11 and `note` from 0 to 3. The manual describes the value
 as 1 chord note per key; the 4 bytes are consistent with 4 notes per key.
 
-== Parameter change
+== `CMD_PARAM`
 
-The effect parameters use subgroup `00`, the parameter number 124, then the offset of the effect byte.
+`CMD_PARAM` writes an effect parameter with subgroup `00`, the parameter number 124, then the *effect* byte's offset.
 
 #figure(
   frame(
@@ -105,20 +120,20 @@ The effect parameters use subgroup `00`, the parameter number 124, then the offs
       bytes(1, fill: l_red)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and basic channel]),
+    (l_blue, [command and basic channel]),
     (l_green, [group 00100, subgroup 00]),
     (l_orange, [parameter 124, the effect block]),
     (l_purple, [effect offset 0–54]),
     (l_red, [value]),
   ),
-  caption: [An effect parameter change],
+  caption: [`CMD_PARAM` for the effect block],
 )
 
-The frame carries 8 bytes. For instance, the effect 1 time is set to 50 on channel 1 by
+For instance, the effect 1 time is set to 50 on channel 0 by
 `F0 43 10 10 7C 00 32 F7`.
 
 == The effect and the voice
 
-The effect block belongs to the instrument, not to a voice. The reverb rate of a voice is an ACED
+The effect block belongs to the instrument, not to a voice. A voice's reverb rate is an ACED
 parameter, stored with the voice; the effect block holds the delay, the pan and the chord settings
 shared by the current sound.

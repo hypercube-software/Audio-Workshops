@@ -29,8 +29,8 @@
 //     part4-editor.typ            the Atari and Windows editors, the node values
 //     assets/                     pictures used by the chapters
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . evolution-evs1/main.typ evolution-evs1-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/evolution-evs1/main.typ target/evolution-evs1-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 

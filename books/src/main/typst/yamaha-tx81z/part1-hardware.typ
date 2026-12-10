@@ -3,16 +3,29 @@
 
 #chapter("Hardware", l: "chap-hardware")
 
-The TX-81z is a desktop expander without keyboard. Its synthesis rests on 1 Yamaha LSI, the
+The TX-81z is a desktop expander without keyboard. Its synthesis rests on a Yamaha LSI, the
 YM2414, and its memories are held by a battery.
+
+#figure(
+  image("assets/tx81z-mainboard.jpg", width: 100%),
+  caption: [The main board#footnote[Photo:
+    #link("https://blog.electronique-radioamateur.fr/yamaha-tx81z-inside/")[Électronique Radioamateur].]],
+)
 
 == The synthesis chip
 
 The YM2414 belongs to the OPZ family. It produces 8 notes with 4 operators per note. Each operator
-reads 1 of 8 waveforms, which the DX21 family does not offer. The 8 algorithms and the feedback loop
+reads 1 of 8 waveforms; the DX21 family reads a sine only. The 8 algorithms and the feedback loop
 are selected per voice.
 
 #figure(
+  image("assets/ym2414.jpg", width: 55%),
+  caption: [The YM2414B#footnote[Photo: Yaca2671,
+    #link("https://creativecommons.org/licenses/by-sa/3.0/")[CC BY-SA 3.0], via
+    #link("https://commons.wikimedia.org/wiki/File:YM2414_02.jpg")[Wikimedia Commons].]],
+)
+
+#kfigure(
   ptable(
     columns: (auto, 1fr),
     head([*Item*], [*Value*]),
@@ -31,7 +44,7 @@ are selected per voice.
 
 == The processor and the memories
 
-#figure(
+#kfigure(
   ptable(
     columns: (auto, auto, 1fr),
     head([*Component*], [*Part*], [*Role*]),
@@ -47,9 +60,10 @@ are selected per voice.
   caption: [The components of the TX-81z],
 )
 
-The RAM holds the 32 user voices, the 32 performances and the system settings. The battery keeps
-them when the instrument is switched off. The memory protection is adjustable with the `MLOCK`
-system parameter; a write to a protected memory is ignored.
+The RAM holds the 32 user voices, the 32 performances and the system settings, and the battery keeps
+them when the instrument is switched off. The CR2032 sits soldered on the board; a socket soldered in
+its place lets the owner change the cell without a soldering iron. The memory protection is adjustable
+with the `MLOCK` system parameter; a write to a protected memory is ignored.
 
 == Polyphony and multitimbrality
 
@@ -58,8 +72,6 @@ The instrument produces 8 notes in total.
 - In *Single* mode, 1 voice plays those 8 notes.
 - In *Performance* mode, up to 8 instruments share the same 8 notes. Each instrument has its own
   receive channel, voice, note limits, volume and output assignment.
-
-The 8 instruments are therefore not 8 independent voices: the overall polyphony stays at 8 notes.
 
 The audio path provides 2 outputs. An instrument sends its sound to output I, output II or both,
 according to its `OUT ASGN` parameter.
@@ -86,7 +98,7 @@ according to its `OUT ASGN` parameter.
 
 
 The cassette interface saves and loads the memories outside MIDI. The SysEx protocol of this guide
-gives the same coverage over a MIDI cable, with a finer control of each block.
+gives the same coverage over a MIDI cable, with a finer control of each memory block.
 
 == Particularities
 

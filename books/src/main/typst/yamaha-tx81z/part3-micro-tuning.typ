@@ -3,9 +3,8 @@
 
 #chapter("Micro-tuning", l: "chap-micro-tuning")
 
-The TX-81z corrects the pitch of each key with 2 tables. The octave table holds 12 keys and repeats
-over the keyboard; the full-keyboard table holds 128 keys and covers the whole range. Each table is a
-separate bulk block.
+The TX-81z corrects each key's pitch with 2 tables. The octave table holds 12 keys and repeats
+over the keyboard; the full-keyboard table holds 128 keys and covers the whole range. Each table is a separate memory block.
 
 == The octave table
 
@@ -22,15 +21,15 @@ The octave table holds 12 keys, from C to B, on 24 bytes. It travels with the he
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 22],
-      bytes(10, fill: l_red)[LM  MCRTE0],
+      bytes(10, fill: l_red)[#"LM  MCRTE0"],
       bytes(16, fill: l_payload)[12 × 2 bytes],
       bytes(8, fill: l_payload)[ ],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
       bytes(6)[ ],
     ),
-    (l_blue, [class and basic channel]),
-    (l_orange, [block format with an ASCII header]),
+    (l_blue, [command and basic channel]),
+    (l_orange, [memory block format with an ASCII header]),
     (l_green, [size 34, header included]),
     (l_red, [ASCII identifier]),
     (l_payload, [12 keys of 2 bytes]),
@@ -55,14 +54,14 @@ The full-keyboard table holds 128 keys, from C-2 to G8, on 256 bytes. It travels
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[02 0A],
-      bytes(10, fill: l_red)[LM  MCRTE1],
+      bytes(10, fill: l_red)[#"LM  MCRTE1"],
       bytes(48, fill: l_payload)[… 256 bytes …],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
       bytes(14)[ ],
     ),
-    (l_blue, [class and basic channel]),
-    (l_orange, [block format with an ASCII header]),
+    (l_blue, [command and basic channel]),
+    (l_orange, [memory block format with an ASCII header]),
     (l_green, [size 266, header included]),
     (l_red, [ASCII identifier]),
     (l_payload, [128 keys of 2 bytes]),
@@ -71,29 +70,23 @@ The full-keyboard table holds 128 keys, from C-2 to G8, on 256 bytes. It travels
   caption: [The full-keyboard micro-tuning bulk],
 )
 
-== The value of a key
+== A key's value
 
-A key is a 14-bit value on 2 bytes, high bits first. The high byte runs from 13 to 108 and the low
-byte from 0 to 63.
+A key is a 14-bit value, carried on 2 MIDI bytes: each byte keeps bit 7 at 0 and holds 7 bits of
+the value. The first byte holds the most significant 7 bits, the second the 7 least significant bits.
 
-#kfigure(
-  ptable(
-    columns: (auto, auto),
-    head([*Byte*], [*Field*]),
-    [0], [Value, high bits (`MSB`), 13–108],
-    [1], [Value, low bits (`LSB`), 0–63],
-  ),
-  caption: [The 2 bytes of a key],
+#encoding-figure(
+  "00011010010101",
+  (7, 7),
+  caption: [A key value and its 2 MIDI bytes],
 )
 
+The manual's fine tuning scale is `0` to `+31`, then `−31` to `−1`, encoded 0 to 32 and 33 to 63
+in the second byte. The instrument stores a key's 2 bytes as they arrive.
 
-The fine tuning scale of the manual is `0` to `+31`, then `−31` to `−1`, encoded 0 to 32 and 33 to 63
-in the low byte. The instrument stores the 2 bytes as sent and does not remap the fine value.
+== `CMD_PARAM`
 
-== Parameter change
-
-The 2 tables are written by a parameter change with subgroup `00`, a parameter number of 125 for the
-octave table or 126 for the full-keyboard table, the key number and a 14-bit value.
+`CMD_PARAM` writes the 2 tables with subgroup `00`, a parameter number of 125 for the octave table or 126 for the full-keyboard table, the key number and a 14-bit value.
 
 #figure(
   frame(
@@ -116,21 +109,21 @@ octave table or 126 for the full-keyboard table, the key number and a 14-bit val
       bytes(1, fill: l_red)[ll],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and basic channel]),
+    (l_blue, [command and basic channel]),
     (l_green, [group 00100, subgroup 00]),
     (l_orange, [125 octave, 126 full keyboard]),
     (l_purple, [key number]),
     (l_red, [14-bit value, high bits then low bits]),
   ),
-  caption: [A micro-tuning parameter change],
+  caption: [`CMD_PARAM` for the micro-tuning tables],
 )
 
-The frame carries 9 bytes. The octave table accepts the keys 0 to 11, the full-keyboard table the
-keys 0 to 127. For instance, the key 0 of the octave table is set to 0 by
+The octave table accepts the keys 0 to 11, the full-keyboard table the
+keys 0 to 127. For instance, key 0 in the octave table is set to 0 by
 `F0 43 10 10 7D 00 00 00 F7`.
 
 == The 13 tables
 
-The instrument holds 11 preset tables and 2 user tables. The *Micro Tune Table* of a PCED instrument
+The instrument holds 11 preset tables and 2 user tables. The PCED *Micro Tune Table* parameter
 selects the table, from 0 to 12. A user table is written by the 2 bulks above; a preset table is
 read-only.

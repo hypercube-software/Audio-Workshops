@@ -30,8 +30,8 @@
 //     part4-examples.typ          complete messages for the common operations
 //     assets/                     pictures used by the chapters (create it if needed)
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . novation-summit/main.typ novation-summit-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/novation-summit/main.typ target/novation-summit-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 
