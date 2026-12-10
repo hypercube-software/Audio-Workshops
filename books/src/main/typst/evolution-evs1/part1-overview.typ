@@ -12,6 +12,11 @@ multitimbral setups that it calls *groups*, and 1 block of global settings, all 
 MIDI with *SysEx* messages. The goal of this guide is to describe that protocol precisely enough to let people
 implement editors, librarians and backup tools for the instrument.
 
+#figure(
+  image("assets/evs1-front.jpg", width: 92%),
+  caption: [The EVS-1#footnote[Photo: #link("https://www.deepsonic.ch/deep/htm/evolution_evs-1.php")[deep!sonic].]],
+)
+
 The manufacturer's MIDI implementation chart gives the frame layout, the command letters and the names of the
 blocks. This guide uses the same frame and adds the offsets of every field, the range of every value and the
 behaviour of each command on the instrument.

@@ -18,12 +18,13 @@ tools, without a listing and without a reverse engineering report.
 | `main.typ` | Entry point, `init`, amber theme `#AF9E00`, `include` of the parts |
 | `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `caveat`) |
 | `part1-overview.typ` | Part I, chapter 1: the instrument, sounds/banks/groups, the offset conventions |
-| `part1-hardware.typ` | Chapter 2: the 2 chips, the 2 ROMs, the firmware, what remains undocumented |
-| `part1-frames.typ` | Chapter 3: the frame, the 5 command types, the device ID, the real-time bytes |
-| `part1-encodings.typ` | Chapter 4: the 2 nibbles, the wire byte size, the checksum |
-| `part1-parameter.typ` | Chapter 5: the Parameter Change, the parameter numbers, writing a name |
-| `part1-bulk.typ` | Chapter 6: the 8 dump modes, the requests, receiving a dump |
-| `part1-remote.typ` | Chapter 7: Remote Buttons and Error |
+| `part1-history.typ` | Chapter 2: Evolution Synthesis, Richard Watts, the EVS-1, the end of the brand |
+| `part1-hardware.typ` | Chapter 3: the 2 chips, the 2 ROMs, the firmware, what remains undocumented |
+| `part1-frames.typ` | Chapter 4: the frame, the 5 command types, the device ID, the real-time bytes |
+| `part1-encodings.typ` | Chapter 5: the 2 nibbles, the wire byte size, the checksum |
+| `part1-parameter.typ` | Chapter 6: the Parameter Change, the parameter numbers, writing a name |
+| `part1-bulk.typ` | Chapter 7: the 8 dump modes, the requests, receiving a dump |
+| `part1-remote.typ` | Chapter 8: Remote Buttons and Error |
 | `part2-layout.typ` | Part II, chapter 1: the 138 bytes of the sound, the name, the map of the 128 parameters |
 | `part2-envelopes.typ` | Chapter 2: the 4 envelopes, rate, level, the 2 flags, the 2 nodes |
 | `part2-lfos.typ` | Chapter 3: the 2 LFOs and the 9 waveforms |
@@ -36,14 +37,14 @@ tools, without a listing and without a reverse engineering report.
 | `part4-leds.typ` | Part IV, chapter 1: the LED state and the 8 segments |
 | `part4-examples.typ` | Chapter 2: the real frames of the common operations |
 | `part4-editor.typ` | Chapter 3: the Atari and Windows editors, the pages of a sound, the group page, the node values |
-| `assets/` | Pictures and captures of the chapters (`evs1-board.jpg`, `evs1-editor-01.jpg`, `evs1-editor-02.jpg`) |
+| `assets/` | Pictures and captures of the chapters (`evs1-front.jpg`, `watts.png`, `evs1-machine.jpg`, `evs1-board.jpg`, `evs1-editor-01.jpg`, `evs1-editor-02.jpg`, `evs1-editor-atari.png`) |
 | `assets/algorithms/` | The 28 algorithm diagrams from the manual, `01-fm1.svg` to `28-pmfb.svg` |
 
 ## Parts and chapters
 
 | Part | Chapters |
 |------|----------|
-| I. The EVS-1 protocol | 1 Overview, 2 The hardware, 3 MIDI frames, 4 Value encodings, 5 Parameter change, 6 Bulk dumps and requests, 7 Remote buttons and errors |
+| I. The EVS-1 protocol | 1 Overview, 2 A short history, 3 The hardware, 4 MIDI frames, 5 Value encodings, 6 Parameter change, 7 Bulk dumps and requests, 8 Remote buttons and errors |
 | II. The sound | 1 Sound layout, 2 Envelopes, 3 LFOs, 4 Modulation, 5 Nodes and algorithm, 6 The algorithms |
 | III. Banks, groups and settings | 1 Groups, 2 Utility settings, 3 Program change table |
 | IV. Front panel and examples | 1 Front panel LEDs, 2 Example frames, 3 The editors |
