@@ -10,26 +10,27 @@ Green book of `books/`, id `akai-mpk261`, text in English (like the 2 other book
 | `main.typ` | Entry point, `init`, `include` of the parts |
 | `lib.typ` | Chapter helpers (`ptable`, `kfigure`, `cref`, `caveat`) |
 | `part1-overview.typ` | Part I, chapter 1: the device, the scope of the book, the conventions |
-| `part1-hardware.typ` | Chapter 2: the STM32, the flash board, the main board |
-| `part1-protocol.typ` | Chapter 3: the 4 MIDI ports, the commands of the 2 memories and of the OS |
-| `part1-memory.typ` | Chapter 4: the 3 memories, RAM and flash memory, the 2 address spaces, the control matrices, the parameters outside the matrices (preset head, keyboard/split/pedals, global settings) |
-| `part1-sysex.typ` | Chapter 5: the frame, the size, the absence of a checksum |
-| `part1-inquiry.typ` | Chapter 6: device inquiry, identity reply, device ID |
-| `part1-edit-cmds.typ` | Chapter 7: commands of the 2 edit buffers |
-| `part1-flash-cmds.typ` | Chapter 8: commands of the flash memory |
-| `part1-firmware.typ` | Chapter 9: update mode, the frames that must never be sent |
+| `part1-history.typ` | Chapter 2: Akai, Roger Linn and the MPC, the MPK2 controllers |
+| `part1-hardware.typ` | Chapter 3: the STM32, the flash board, the main board |
+| `part1-protocol.typ` | Chapter 4: the 4 MIDI ports, the commands of the 2 memories and of the OS |
+| `part1-memory.typ` | Chapter 5: the 3 memories, RAM and flash memory, the 2 address spaces, the control matrices, the parameters outside the matrices (preset head, keyboard/split/pedals, global settings) |
+| `part1-sysex.typ` | Chapter 6: the frame, the size, the absence of a checksum |
+| `part1-inquiry.typ` | Chapter 7: device inquiry, identity reply, device ID |
+| `part1-edit-cmds.typ` | Chapter 8: commands of the 2 edit buffers |
+| `part1-flash-cmds.typ` | Chapter 9: commands of the flash memory |
+| `part1-firmware.typ` | Chapter 10: update mode, the frames that must never be sent |
 | `part2-global.typ` | Part II, chapter 1: the 377 bytes of the global settings, device ID, live states |
 | `part2-store.typ` | Chapter 2: `SGLOB`, the 20 persisted bytes, the save procedure |
 | `part3-layout.typ` | Chapter 1: the comparison of the 2 memory layouts, the 2 addresses, the 2 complete tables (field by field), the transport type, the time division, the arpeggiator pattern in its 2 encodings |
 | `part3-controls.typ` | Chapter 2: the warning about the 2 memory layouts in 1 table, the banks, DAW, switches, faders, knobs, pads, keystroke codes, channel encoding |
 | `part3-examples.typ` | Chapter 3: writing 1 control, writing 1 colour |
-| `assets/` | Screenshots and board picture |
+| `assets/` | Screenshots, the board picture, and the photos of Roger Linn and the MPC3000 |
 
 ## Parts and chapters
 
 | Part | Chapters |
 |------|----------|
-| I. The MPK-261 protocol | 1 Overview, 2 The hardware, 3 MIDI Protocol, 4 Memory, 5 SysEx messages, 6 Device inquiry, 7 Edit buffer commands, 8 Flash memory commands, 9 Firmware update |
+| I. The MPK-261 protocol | 1 Overview, 2 A short history, 3 The hardware, 4 MIDI Protocol, 5 Memory, 6 SysEx messages, 7 Device inquiry, 8 Edit buffer commands, 9 Flash memory commands, 10 Firmware update |
 | II. Global settings | 1 System settings, 2 Saving the global settings |
 | III. The preset | 1 Memory layout, 2 Controls, 3 Examples |
 
