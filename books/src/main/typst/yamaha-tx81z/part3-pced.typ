@@ -13,12 +13,8 @@ header `LM  8976PE`.
   frame(
     bytefield(
       bpr: 128,
-      bitheader(
-        marker: false,
-        angle: 0deg,
-        numbers: none,
-        ..range(16).map(i => (i * 8, text(size: 7pt, if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }))).flatten(),
-      ),
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],

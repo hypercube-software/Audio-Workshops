@@ -9,22 +9,20 @@ occupies 27 bytes and travels with format `7E` and the header `LM  8976S0`.
 #figure(
   frame(
     bytefield(
-      bpr: 120,
-      bitheader(
-        marker: false,
-        angle: 0deg,
-        numbers: none,
-        ..range(15).map(i => (i * 8, text(size: 7pt, if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }))).flatten(),
-      ),
+      bpr: 128,
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10, 0x20),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 25],
       bytes(10, fill: l_red)[LM  8976S0],
-      bytes(27, fill: l_payload)[27 bytes],
+      bytes(16, fill: l_payload)[27 bytes],
+      bytes(11, fill: l_payload)[ ],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
+      bytes(3)[ ],
     ),
     (l_blue, [class and basic channel]),
     (l_orange, [block format with an ASCII header]),
