@@ -26,9 +26,10 @@ from the 38-byte song data.
 | `main.typ` | Entry point, `init`, magenta theme `#C2277E`, `include` of the parts |
 | `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `caveat`, `byte-ruler`, `row-offsets`) |
 | `part1-overview.typ` | Part I, chapter 1: the data model, the 4-operator voice, the sequencer, the scope |
-| `part1-hardware.typ` | Chapter 2: the 6803, the YM2414B, the SRAM, the polyphony, the family |
-| `part1-frames.typ` | Chapter 3: the classes, the type codes, the checksum, the switch remote |
-| `part1-addressing.typ` | Chapter 4: the edit buffer, the 100 voices, the panel bulk, the memory protect |
+| `part1-history.typ` | Chapter 2: Chowning and FM, the DX7, the 4-operator family, the TQ-5 |
+| `part1-hardware.typ` | Chapter 3: the 6803, the YM2414B, the SRAM, the polyphony, the family |
+| `part1-frames.typ` | Chapter 4: the classes, the type codes, the checksum, the switch remote |
+| `part1-addressing.typ` | Chapter 5: the edit buffer, the 100 voices, the panel bulk, the memory protect |
 | `part2-vced.typ` | Part II, chapter 1: the 93-byte VCED block |
 | `part2-vmem.typ` | Chapter 2: the 128-byte VMEM block and the 91 useful bytes |
 | `part2-additional.typ` | Chapter 3: the 23-byte ACED and the 10-byte ACED2 |
@@ -43,7 +44,7 @@ from the 38-byte song data.
 
 | Part | Chapters |
 |------|----------|
-| I. The instrument and its protocol | 1 Overview, 2 Hardware, 3 MIDI Protocol, 4 Addressing and memories |
+| I. The instrument and its protocol | 1 Overview, 2 A short history, 3 Hardware, 4 MIDI Protocol, 5 Addressing and memories |
 | II. The voice | 1 VCED block, 2 VMEM block, 3 Additional voice blocks |
 | III. System, effects and sequencer | 1 System setup, 2 Effect block, 3 Sequencer |
 | IV. Transfers | 1 Bulk requests, 2 Complete messages, 3 Cautions |

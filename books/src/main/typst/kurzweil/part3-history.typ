@@ -1,7 +1,7 @@
 #import "../common/settings.typ": *
 #part("Archaeology") 
 
-#chapter("History")
+#chapter("History", l: "chap-history")
 #index("Sectioning")
 #codly(number-format: none)
 
