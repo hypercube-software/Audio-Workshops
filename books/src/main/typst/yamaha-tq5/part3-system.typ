@@ -11,17 +11,19 @@ The system setup is a universal block of 100 bytes. Its name is `LM  8036S` and 
 #figure(
   frame(
     bytefield(
-      bpr: 152,
-      bitheader(marker: false, angle: 0deg, numbers: none, ..range(19).map(i => (i * 8, text(size: 7pt, if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }))).flatten()),
+      bpr: 128,
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 6E],
       bytes(10, fill: l_red)[LM  8036S],
-      bytes(1, fill: l_yellow)[100 bytes…],
+      bytes(100, fill: l_yellow)[100 bytes],
       bytes(1, fill: l_purple)[sum],
       bytes(1, fill: l_gray)[F7],
+      bytes(10)[ ],
     ),
     (l_blue, [class and channel]),
     (l_orange, [universal bulk]),

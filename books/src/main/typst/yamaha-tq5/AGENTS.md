@@ -24,7 +24,7 @@ from the 38-byte song data.
 | File | Content |
 |------|---------|
 | `main.typ` | Entry point, `init`, magenta theme `#C2277E`, `include` of the parts |
-| `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `caveat`, `byte-ruler`) |
+| `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `caveat`, `byte-ruler`, `row-offsets`) |
 | `part1-overview.typ` | Part I, chapter 1: the data model, the 4-operator voice, the sequencer, the scope |
 | `part1-hardware.typ` | Chapter 2: the 6803, the YM2414B, the SRAM, the polyphony, the family |
 | `part1-frames.typ` | Chapter 3: the classes, the type codes, the checksum, the switch remote |

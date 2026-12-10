@@ -27,17 +27,19 @@ characters 0 to 9 and A to F, most significant digit first.
 #figure(
   frame(
     bytefield(
-      bpr: 152,
-      bitheader(marker: false, angle: 0deg, numbers: none, ..range(19).map(i => (i * 8, text(size: 7pt, if i < 16 { "0" + upper(str(i, base: 16)) } else { upper(str(i, base: 16)) }))).flatten()),
+      bpr: 128,
+      byte-ruler(16),
+      ..row-offsets(0x00, 0x10, 0x20, none, 0x210),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[0A],
       bytes(2, fill: l_green)[04 0A],
       bytes(10, fill: l_red)[LM  NSEQ],
-      bytes(1, fill: l_yellow)[512 ASCII…],
+      bytes(48, fill: l_yellow)[… 512 ASCII …],
       bytes(1, fill: l_purple)[sum],
       bytes(1, fill: l_gray)[F7],
+      bytes(14)[ ],
     ),
     (l_blue, [class and channel]),
     (l_orange, [sequence group]),
