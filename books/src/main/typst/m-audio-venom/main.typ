@@ -28,8 +28,8 @@
 //     part4-examples.typ             complete messages for the common operations
 //     part4-cautions.typ             the points that damage data or lose a transfer
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . m-audio-venom/main.typ m-audio-venom-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/m-audio-venom/main.typ target/m-audio-venom-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 #import "@preview/codly:1.3.0": codly

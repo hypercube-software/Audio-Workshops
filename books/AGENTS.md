@@ -274,6 +274,29 @@ regeneration. `mvn clean` keeps the folder (it is a cache, it does not live in `
 The geometry is produced by `java.util.Random` with a fixed seed and `StrictMath`, with `Locale.ROOT`
 formatting and LF line endings: 2 successive builds produce identical files.
 
+## Structural changes
+
+**The structure of a book belongs to the user. The agent never changes it on its own initiative:
+the user alone decides it.**
+
+- A structural change is adding, removing, renaming, splitting, merging or reordering a part, a
+  chapter, a section, a file, or moving content from one of them to another. Moving content to
+  change the pagination of a book is a structural change.
+- The agent edits what the user asked for, inside the structure it was given. When the work seems
+  to require a structural change, it names the chapter and the section, says why, and waits for the
+  user's decision.
+- A defect found on the way — a table split across 2 pages, a half-empty page, a chapter that would
+  read better elsewhere — is reported with its page or section and left untouched. "It would look
+  better" is never an authorization.
+- An instruction covers only what it names: "add a photo to the hardware chapter" authorizes a
+  photo, not the reordering of that chapter.
+- A build error, a broken cross-reference or a rule violation inside the requested edit is not a
+  structural change: fix it in place and report it.
+- Never chase a page break. The layout is a consequence of the text, never a reason to move the
+  text.
+- This rule follows a session where the agent reordered sections and moved content between chapters
+  to fill pages, without being asked, on 2026-12-10, and must never be broken again.
+
 ## Writing rules
 
 These rules apply to the 13 books. They cover the published text: prose, titles, captions and table
@@ -300,14 +323,25 @@ cells.
   place ("it does not change the sound", "you will not find the tempo here"): it is forbidden. A
   spec, a spreadsheet or a reverse engineering report often uses the second; rewrite it as a
   positive description of what the device does or contains.
+- Two contrasting facts in 1 sentence are linked by `whereas` or `however`, never listed with a
+  semicolon: `The play mode must match for CMD_PARAM, whereas CMD_BULK writes the memory whatever
+  the mode`, not `... for CMD_PARAM; CMD_BULK writes ...`.
 - Never judge: no "this is confusing", "this is ugly", "unfortunately", "alas". Describe what the
   device does. A judgement is the author's voice: it belongs to them, never introduce one.
 - Every bullet and every numbered item starts with a capital letter, like any sentence. The rule
   also applies to lists in table cells.
+- The name of a byte is in bold: `the *format* byte`, `the *command* byte`, `the *low* byte`. The word
+  `byte` alone stays plain, and a count keeps its digits without bold (`93 bytes`, `2 bytes`).
+- A name cited in prose is in double quotes: `A reverb stores "Rev. Time" in slot 1`, not `A reverb
+  stores Rev. Time in slot 1`. The rule covers a parameter, a page and a displayed label. A command
+  code keeps its code font, and a concept of the guide keeps its italics.
 - A write goes *to* a location, never *in*: `a write to the edit buffer`. A value is *in* the area:
   `the contrast in the global settings`.
 - A section title does not repeat its chapter title: `Edit buffer commands` → `Global settings` and
   `Preset`, not `The global edit buffer commands`.
+- When the chapter introduction states the role of a command, a section title names the step, not
+  the command again: `The request`, `The answer`, `Reception`, not `CMD_REQUEST`, `The answer to
+  CMD_REQUEST`, `Reception of CMD_BULK`.
 - When a sentence describes 2 opposing or parallel concepts, both are in bold: `*edit buffer*` /
   `*user preset*`, `*RAM*` / `*flash memory*`. The bold carries the contrast, the sentence stays short.
 - Designate rather than count: `a type`, `a control`, `a field`, never `1 type`, `1 control`, `1 field`.
@@ -321,6 +355,15 @@ cells.
 
 ### Tables
 
+- A parameter table orders `Offset`, `Param`, `Size`, then the name and the range: the size follows the
+  parameter number, never precedes it.
+- A range cell gives the values the field accepts, not only their names when the mapping is not
+  obvious: `0 = channel, 1 = key`, not `Channel or key`. An enumerated field lists every value and its
+  name, as a bullet list in the cell; the row grows to fit it.
+- A parameter carried on several bytes is written at its first offset, and the table adds a `Size`
+  column that gives the bytes its row covers: `2` for a 2-byte parameter, `1` for a 1-byte parameter,
+  `8` for a name of 8 characters. Never write `120–121` in the offset column. Every parameter table
+  carries the column, even when every value is `1`.
 - Never glue 2 tables side by side to avoid a long vertical table: no 4-column table
   `value / name / value / name`. A series of pairs reads in 1 single vertical table, 1 pair per row.
   The old 4-column version of "The Touch curves" in the Ensoniq VFX book is the example not to
@@ -331,6 +374,9 @@ cells.
   caption must stay attached goes in `kfigure`.
 
 ### Bytefields
+
+- A byte that carries bit fields is drawn as a bytefield with 1 cell per bit and a bit scale. The
+  fields are labelled in the cells and in the legend; never describe the bits in prose.
 
 - A bytefield describes the real MIDI frame, not the decoded payload: each field has the exact width
   it occupies on the wire. A logical byte encoded in nibbles occupies 2 MIDI bytes, not 1.
@@ -397,6 +443,9 @@ cells.
 - The shape of a cycle is a *waveform*: write `waveform`, never `wave`. A command name such as
   `SEND_WAVE` and a page or parameter name of the instrument (`Wave Name`, `Wave Mod Source`) keep
   their spelling.
+- A *key* is 1 key of the keyboard. A control of the front panel is a *button*: write `PLAY MODE
+  button`, `front-panel button` or `soft button`, never `PLAY MODE key`, `front-panel key` or `soft
+  key`. A parameter or a field named `Key` keeps its name when it designates 1 key of the keyboard.
 - An *object* is the Kurzweil word for a program, a setup, a sample or a keymap. It belongs to the
   Kurzweil books only: a book about another machine names its data with its own vocabulary (`program`,
   `preset`, `block`, `data`, `memory`).
@@ -404,6 +453,8 @@ cells.
   The word `frame` remains reserved for the images of a Z-plane filter.
 - `layout` never stands alone: specify what is being discussed (`memory layout`, `data layout`). A
   technical document leaves no implied meaning, even at the cost of a heavier style.
+- The word *stage* never stands alone: write `effect stage`. A name that contains it (`Rev. Stage 1`)
+  keeps its spelling.
 - A *device ID* is the address by which SysEx designates the recipient of a message: it selects the
   machine and distinguishes several machines on the same bus. It is not a MIDI channel, and it has
   nothing to do with a channel: never present a channel as a device ID, nor describe one in terms of
@@ -456,11 +507,13 @@ cells.
 
 ### Commands
 
-- Name the command in the text (`RQ1`, `QGLOB`); its code (`11`, `20`) appears only in a table that
-  lists the codes. Never "send the payload with command `12`".
-- When the manufacturer gives no short name for a command, invent 1 in uppercase, short and
-  meaningful, and use it everywhere: table, prose and cross-references. The manual's descriptive name
-  can remain in plain text next to it, 1 time.
+- A command is named by its code in prose and titles: `CMD_PARAM`, `CMD_BULK`, `DMP_PROGRAM`,
+  `MSG_ERROR`. A descriptive name (`parameter change`, `bulk dump`, `write program`) never names a
+  command, in the text or in a title.
+- The byte pattern of a command (`11`, `20`, `1n 29`) appears only in the table that lists the
+  commands. Never "send the payload with command `12`".
+- When the manufacturer gives no short code for a command, invent 1 in uppercase, short and
+  meaningful, and use it everywhere: table, prose and cross-references.
 - A command carries the `CMD_` prefix, a dump message the `DMP_` prefix (or `C_` and `D_` when width
   requires it). Other messages, such as errors, carry `MSG_`. Examples: `CMD_QPROGRAM`,
   `DMP_PROGRAM`, `MSG_ERROR`.
@@ -471,6 +524,9 @@ cells.
   says it 1 time, in the commands chapter, and refers to it afterwards.
 
 ### Captions
+
+- A caption that names a byte or a field adds the object or section it belongs to: `The byte 146 of
+  the LFO`, not `The byte 146`. The list of figures reads the caption alone.
 
 - A figure or table caption is a short title, for example "Writing the system block", "DT1 example"
   or "The 16 steps of the first factory pattern".
@@ -570,21 +626,25 @@ The Typst project cannot read `../common` if the root is not declared: `--root` 
 Always pass the book's `main.typ` entry point, never a chapter. A compilation error is read, checked
 against the source file, then fixed.
 
+The PDF goes to `books/target/`, next to the one the Maven build writes, and the source tree carries
+no build artefact. Overwriting the PDF that Maven produced is expected. Compile from `books/`, so
+that the root stays `src/main/typst` and the output keeps the `pdf` name of the book:
+
 ```powershell
-cd books/src/main/typst
-typst compile --root . kurzweil/main.typ kurzweil-sysex-guide.pdf
-typst compile --root . roland-se-02/main.typ roland-se02-sysex-guide.pdf
-typst compile --root . akai-mpk261/main.typ akai-mpk-261-sysex-guide.pdf
-typst compile --root . boss-ds-330/main.typ boss-ds-330-sysex-guide.pdf
-typst compile --root . novation-summit/main.typ novation-summit-sysex-guide.pdf
-typst compile --root . evolution-evs1/main.typ evolution-evs1-sysex-guide.pdf
-typst compile --root . emu-morpheus/main.typ emu-morpheus-ultraproteus-sysex-guide.pdf
-typst compile --root . ensoniq-vfx/main.typ ensoniq-vfx-sysex-guide.pdf
-typst compile --root . m-audio-venom/main.typ m-audio-venom-sysex-guide.pdf
-typst compile --root . yamaha-tx81z/main.typ yamaha-tx81z-sysex-guide.pdf
-typst compile --root . yamaha-tg500/main.typ yamaha-tg500-sysex-guide.pdf
-typst compile --root . yamaha-tg33/main.typ yamaha-tg33-sysex-guide.pdf
-typst compile --root . yamaha-tq5/main.typ yamaha-tq5-sysex-guide.pdf
+cd books
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/kurzweil/main.typ target/kurzweil-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/roland-se-02/main.typ target/roland-se02-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/akai-mpk261/main.typ target/akai-mpk-261-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/boss-ds-330/main.typ target/boss-ds-330-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/novation-summit/main.typ target/novation-summit-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/evolution-evs1/main.typ target/evolution-evs1-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/emu-morpheus/main.typ target/emu-morpheus-ultraproteus-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/ensoniq-vfx/main.typ target/ensoniq-vfx-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/m-audio-venom/main.typ target/m-audio-venom-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tx81z/main.typ target/yamaha-tx81z-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tg500/main.typ target/yamaha-tg500-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tg33/main.typ target/yamaha-tg33-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tq5/main.typ target/yamaha-tq5-sysex-guide.pdf
 ```
 
 Or all thirteen books at once, with PDFs named by the `pdf` key of each file in
@@ -598,7 +658,8 @@ The PDFs are produced **without accessibility tags** (`--no-pdf-tags`, in `Compi
 the Typst structure tree accounts for about two thirds of the file (2.5 MB → 0.9 MB for the AKAI).
 The hierarchical bookmarks (`/Outlines`), the internal links, the language and the text remain intact;
 only the semantic tree read by screen readers disappears. Remove the argument to produce a PDF/UA, at
-the cost of size.
+the cost of size. A direct `typst compile` passes the same argument, so that the PDF it writes has
+the size of the delivered one.
 
 ### Compiling only one book
 
@@ -621,4 +682,5 @@ fingerprint: when nothing has changed it rewrites nothing. It still costs a Java
 `mvn clean` keeps the folder (it is a cache), so `mvn clean package` does not regenerate the images.
 A missing image or a stale `.stamp` triggers the regeneration.
 
-Note: `typst watch` on a file in a sub-directory requires the same `--root .` option.
+Note: `typst watch` needs the same `--root src/main/typst` option, and writes to `target/` like the
+compile above.

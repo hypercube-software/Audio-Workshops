@@ -10,8 +10,8 @@
 //     assets/               screenshots and board pictures used by the chapters
 //     scripts/              generators of part1-memory_map.typ
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . kurzweil/main.typ kurzweil-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/kurzweil/main.typ target/kurzweil-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 

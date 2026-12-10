@@ -3,8 +3,8 @@
 
 #chapter("Complete messages", l: "chap-examples")
 
-The messages of this chapter are complete frames, ready to send on a MIDI port. The channel is 1,
-i.e. `n` = 0, unless stated otherwise.
+The messages of this chapter are complete, ready to send on a MIDI port. The channel is 0
+unless stated otherwise.
 
 == Reading a voice
 
@@ -26,13 +26,13 @@ The request for the voice edit buffer is 5 bytes.
       bytes(1, fill: l_orange)[03],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [request on channel 1]),
+    (l_blue, [request on channel 0]),
     (l_orange, [VCED format]),
   ),
   caption: [Request for the voice edit buffer],
 )
 
-The answer is a VCED bulk. Its header is fixed: the size is always 93 and the format byte always
+The answer is a VCED bulk. Its header is fixed: the size is always 93 and the *format* byte always
 `03`.
 
 #figure(
@@ -54,7 +54,7 @@ The answer is a VCED bulk. Its header is fixed: the size is always 93 and the fo
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [bulk on channel 1]),
+    (l_blue, [bulk on channel 0]),
     (l_orange, [VCED format]),
     (l_green, [size 93]),
     (l_payload, [the 93 voice bytes]),
@@ -85,18 +85,17 @@ The request is 15 bytes.
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[20],
       bytes(1, fill: l_orange)[7E],
-      bytes(10, fill: l_red)[LM  8976AE],
+      bytes(10, fill: l_red)[#"LM  8976AE"],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [request on channel 1]),
-    (l_orange, [named block]),
+    (l_blue, [request on channel 0]),
+    (l_orange, [named memory block]),
     (l_red, [ACED identifier]),
   ),
   caption: [Request for the ACED block],
 )
 
-The answer is the ACED bulk of 41 bytes: the 10 characters of the header, the 23 parameters and the
-checksum.
+The answer is the ACED bulk of 41 bytes.
 
 #figure(
   frame(
@@ -113,13 +112,13 @@ checksum.
       bytes(1, fill: l_blue)[00],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 21],
-      bytes(10, fill: l_red)[LM  8976AE],
+      bytes(10, fill: l_red)[#"LM  8976AE"],
       bytes(1, fill: l_payload)[…],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [bulk on channel 1]),
-    (l_orange, [named block]),
+    (l_blue, [bulk on channel 0]),
+    (l_orange, [named memory block]),
     (l_green, [size 33]),
     (l_red, [ACED identifier]),
     (l_payload, [the 23 additional voice bytes]),
@@ -128,9 +127,9 @@ checksum.
   caption: [ACED answer],
 )
 
-== Writing 1 parameter
+== Writing a parameter
 
-The parameter changes are the shortest messages. The attack rate of OP4 is parameter 0 of VCED.
+The `CMD_PARAM` messages are the shortest. The attack rate of OP4 is parameter 0 of VCED.
 
 #figure(
   frame(
@@ -150,7 +149,7 @@ The parameter changes are the shortest messages. The attack rate of OP4 is param
       bytes(1, fill: l_purple)[1F],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [parameter change on channel 1]),
+    (l_blue, [CMD_PARAM on channel 0]),
     (l_green, [VCED subgroup]),
     (l_orange, [parameter 0, the attack rate of OP4]),
     (l_purple, [value 31]),
@@ -158,17 +157,17 @@ The parameter changes are the shortest messages. The attack rate of OP4 is param
   caption: [Writing the attack rate of OP4],
 )
 
-== The length of the frames
+== The length of the messages
 
 #kfigure(
   ptable(
     columns: (auto, auto, 1fr),
     head([*Message*], [*Length*], [*Content*]),
-    [Dump request, VCED or VMEM], [5], [The class, the channel and the format byte],
-    [Dump request, named block], [15], [The class, the channel, `7E` and the 10-character header],
-    [Parameter change], [7], [The class, the channel, the group, the parameter and the value],
-    [Parameter change, system or effect], [8], [The same with the offset of the block],
-    [Parameter change, micro-tuning or table], [9], [The same with a 14-bit value],
+    [Dump request, VCED or VMEM], [5], [The command, the channel and the *format* byte],
+    [Dump request, named memory block], [15], [The command, the channel, `7E` and the 10-character header],
+    [`CMD_PARAM`], [7], [The command, the channel, the group, the parameter and the value],
+    [`CMD_PARAM`, system or effect], [8], [The same with the block offset],
+    [`CMD_PARAM`, micro-tuning or table], [9], [The same with a 14-bit value],
     [VCED bulk], [101], [93 bytes],
     [ACED bulk], [41], [10 header characters and 23 bytes],
     [System bulk], [45], [27 bytes],

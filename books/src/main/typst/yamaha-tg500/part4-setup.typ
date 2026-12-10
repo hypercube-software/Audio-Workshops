@@ -1,20 +1,20 @@
 #import "../common/settings.typ": *
 #import "lib.typ": *
 
-#part("Setup and effects")
+#part("Setup")
 
 #chapter("Setup and program change table", l: "chap-setup")
 
 The setup holds the master tuning, the MIDI switches and the program change table. Its bulk block
 `0066SY` occupies 288 bytes: 32 bytes of setup and 256 bytes of table, i.e. 128 entries of 2 bytes.
-The frame is 322 bytes.
+The message is 322 bytes.
 
 #figure(
   frame(
     bytefield(
       bpr: 128,
       byte-ruler(16),
-      ..row-offsets(0x00, 0x10, 0x20, 0x30, 0x40, none, 0x140),
+      ..row-offsets(0x00, 0x10, 0x20, 0x30, 0x40, none, none, 0x140),
       bytes(1, fill: l_gray)[F0],
       bytes(1, fill: l_gray)[43],
       bytes(1, fill: l_blue)[0n],
@@ -22,21 +22,21 @@ The frame is 322 bytes.
       bytes(2, fill: l_green)[02 3A],
       bytes(10, fill: l_red)[LM  0066SY],
       bytes(14, fill: l_payload)[00 × 14],
-      bytes(1, fill: l_purple)[00],
-      bytes(1, fill: l_purple)[00],
+      bytes(1, fill: l_purple)[tt],
+      bytes(1, fill: l_purple)[mm],
       bytes(32, fill: l_yellow)[32 setup bytes],
-      bytes(32, fill: l_yellow)[256 table bytes],
+      bytes(48, fill: l_yellow)[… 256 table bytes …],
       bytes(1, fill: l_gray)[cs],
       bytes(1, fill: l_gray)[F7],
-      bytes(14, fill: white)[],
+      bytes(14)[ ],
     ),
-    (l_blue, [bulk and device number]),
+    (l_blue, [command and device number]),
     (l_orange, [bulk marker]),
     (l_green, [size 314]),
     (l_red, [setup identifier]),
     (l_payload, [14 reserved bytes]),
     (l_purple, [memory type and number]),
-    (l_yellow, [288 data bytes: 32 setup, then the 256-byte table]),
+    (l_yellow, [32 setup bytes, then the 256 table bytes]),
   ),
   caption: [The setup bulk],
 )
@@ -47,42 +47,42 @@ The size 314 is written `02 3A`: 26 bytes of header content and 288 data bytes.
 
 #figure(
   ptable(
-    columns: (auto, auto, auto, auto),
-    head([*Offset*], [*Param*], [*Parameter*], [*Range*]),
-    [`0`], [0], [Master note shift], [−63 to +63],
-    [`1`], [1], [Master fine tune], [−63 to +63],
-    [`2`], [2], [Keyboard transmit channel], [1–16],
-    [`3`], [3], [Voice receive channel], [1–16, omni],
-    [`4`], [4], [Local switch], [Off or on],
-    [`5`], [5], [Device number], [Off, 1–16, all],
-    [`6`], [6], [Bulk protect switch], [Off or on],
-    [`7`], [7], [Program change switch], [Off, normal, drum, table],
-    [`8`], [8], [Volume control device number], [0–120, after touch],
-    [`9`], [9], [Controller reset], [Off or on],
-    [`10`], [10], [Card 1 bank], [Bank 1 or 2],
-    [`11`], [11], [Card 2 bank], [Bank 1 or 2],
-    [`12`], [12], [Effect switch], [Off or on],
-    [`13`], [13], [MDR interval time], [1–10],
-    [`14`], [14], [Poly after touch switch], [Off or on],
-    [`15`], [15], [Control change switch], [Off or on],
-    [`16`], [16], [Output select], [Normal or individual],
-    [`17` to `20`], [17–20], [MIDI Control 1–4 device numbers], [0–120, after touch],
-    [`21`], [21], [Play fix velocity], [Off, 1–127],
-    [`22`], [22], [Key-on velocity curve], [0–7],
-    [`23`], [23], [Reserved, addressable], [0–127],
-    [`24`], [24], [SRAM waveform start number], [0–64],
-    [`25`], [25], [Likely sample start number], [0–64],
-    [`26`], [26], [Wave RAM default select], [Volume or non-volume],
-   [`27` to `31`], [—], [Reserved], [0],
+    columns: (auto, auto, auto, auto, auto),
+    head([*Offset*], [*Param*], [*Size*], [*Parameter*], [*Range*]),
+    [`0`], [0], [1], [Master note shift], [−63 to +63],
+    [`1`], [1], [1], [Master fine tune], [−63 to +63],
+    [`2`], [2], [1], [Keyboard transmit channel], [0–15],
+    [`3`], [3], [1], [Voice receive channel], [0–15, 16 = omni],
+    [`4`], [4], [1], [Local switch], [0 = off, 1 = on],
+    [`5`], [5], [1], [Device number], [0 = off, 1–16, 17 = all],
+    [`6`], [6], [1], [Bulk protect switch], [0 = off, 1 = on],
+    [`7`], [7], [1], [Program change switch], [0 = off, 1 = normal, 2 = drum, 3 = table],
+    [`8`], [8], [1], [Volume control device number], [0–119],
+    [`9`], [9], [1], [Controller reset], [0 = off, 1 = on],
+    [`10`], [10], [1], [Card 1 bank], [0 = bank 1, 1 = bank 2],
+    [`11`], [11], [1], [Card 2 bank], [0 = bank 1, 1 = bank 2],
+    [`12`], [12], [1], [Effect switch], [0 = off, 1 = on],
+    [`13`], [13], [1], [MDR interval time], [1–10],
+    [`14`], [14], [1], [Poly after touch switch], [0 = off, 1 = on],
+    [`15`], [15], [1], [Control change switch], [0 = off, 1 = on],
+    [`16`], [16], [1], [Output select], [0 = normal, 1 = individual],
+    [`17` to `20`], [17–20], [4], [MIDI Control 1–4 device numbers], [0–120, 121 = after touch],
+    [`21`], [21], [1], [Play fix velocity], [0 = off, 1–127],
+    [`22`], [22], [1], [Key-on velocity curve], [0–7],
+    [`23`], [23], [1], [Reserved, addressable], [0–127],
+    [`24`], [24], [1], [SRAM waveform start number], [0–64],
+    [`25`], [25], [1], [Likely sample start number], [0–64],
+    [`26`], [26], [1], [Wave RAM default select], [0 = volume, 1 = non-volume],
+    [`27` to `31`], [N/A], [5], [Reserved], [0],
   ),
   caption: [The setup bytes],
 )
 
-The parameter change table `04` accepts the addresses 0 to 26, and each address writes the bulk
+The table byte `04` of CMD_PARAM accepts the addresses 0 to 26, and each address writes the bulk
 offset of the same number. The addresses 27 to 31 have no effect.
 
 #caveat[
-  The bulk receiver ignores the offsets 24, 25 and 26: they must be written with a parameter change.
+  The bulk receiver ignores the offsets 24, 25 and 26: they must be written with CMD_PARAM.
   A reserved field is not necessarily zero on reception.
 ]
 
@@ -100,7 +100,7 @@ The 256 bytes after the setup form 128 entries of 2 bytes: a bank and a program 
     [0], [Bank], [0–127],
     [1], [Program number], [0–127],
   ),
-  caption: [The 2 bytes of an entry],
+  caption: [The 2 bytes of a program change table entry],
 )
 
 
@@ -123,7 +123,7 @@ An entry is applied like a Bank Select followed by a Program Change, when the pr
 is at `tbl` (3). The switch at `nrm` (1) ignores the table and selects the voice of the program
 number directly.
 
-The table is written by the parameter change table `07`: the sub-group is the entry, from 0 to 127;
+The table is written by CMD_PARAM with the table byte `07`: the sub-group is the entry, from 0 to 127;
 the parameter 0 is the bank and the parameter 1 the program number.
 
 #figure(
@@ -143,17 +143,17 @@ the parameter 0 is the bank and the parameter 1 the program number.
       bytes(1, fill: l_green)[29],
       bytes(1, fill: l_orange)[07],
       bytes(1, fill: l_red)[ss],
-      bytes(2, fill: l_purple)[p_msb p_lsb],
-      bytes(2, fill: l_purple)[v_msb v_lsb],
+      bytes(2, fill: l_purple)[param],
+      bytes(2, fill: l_purple)[value],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [parameter change and device number]),
+    (l_blue, [command and device number]),
     (l_green, [model ID]),
     (l_orange, [program change table]),
     (l_red, [entry 0–127]),
     (l_purple, [0 bank or 1 program, and the value]),
   ),
-  caption: [A program change table parameter change],
+  caption: [CMD_PARAM on the program change table],
 )
 
 The manual limits the sub-group to 0 to 63, while the table has 128 entries; the instrument accepts
@@ -161,6 +161,10 @@ the entry 64.
 
 == The banks and the table
 
-The 2 sources do not mix: a voice entry selects a voice and enters Voice mode, a performance entry
-selects a performance and enters Performance mode, and a multi entry selects a multi without
-changing the play mode. The PLAY MODE key, or the switch remote SW1, enters Multi mode.
+The bank of an entry decides the play mode:
+
+- A voice entry enters *Voice mode*.
+- A performance entry enters *Performance mode*.
+- A multi entry selects the multi and keeps the *play mode*.
+
+The PLAY MODE button, or the SW1 parameter of CMD_SWITCH, enters *Multi mode*.

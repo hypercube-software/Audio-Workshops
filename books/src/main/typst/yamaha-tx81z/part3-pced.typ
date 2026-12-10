@@ -20,13 +20,13 @@ header `LM  8976PE`.
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 78],
-      bytes(10, fill: l_red)[LM  8976PE],
+      bytes(10, fill: l_red)[#"LM  8976PE"],
       bytes(110, fill: l_payload)[110 bytes],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and basic channel]),
-    (l_orange, [block format with an ASCII header]),
+    (l_blue, [command and basic channel]),
+    (l_orange, [memory block format with an ASCII header]),
     (l_green, [size 120, header included]),
     (l_red, [ASCII identifier]),
     (l_payload, [parameters 0–109]),
@@ -35,35 +35,49 @@ header `LM  8976PE`.
   caption: [The PCED bulk],
 )
 
-The size is 120 on the wire, written `00 78`. The frame is 128 bytes.
+The message is 128 bytes.
+
+The 110 bytes of a performance split in 2 parts:
+
+#figure(
+  grid(
+    columns: (96fr, 14fr),
+    stroke: 0.5pt,
+    fill: (_, _) => l_payload,
+    inset: 6pt,
+    align: center + horizon,
+    [instruments], [common],
+  ),
+  caption: [The 110 bytes of a performance],
+)
 
 == The instrument blocks
 
 The 8 instruments occupy the first 96 bytes in 8 blocks of 12 parameters. Instrument 1 starts at
-parameter 0, instrument 2 at 12, and so on.
+parameter *0*, instrument 2 at *12*, and so on.
 
-#figure(
+#kfigure(
   ptable(
-    columns: (auto, auto, auto),
-    head([*Offset*], [*Parameter*], [*Range*]),
-    [`+0`], [Maximum Notes], [0–8],
-    [`+1`], [Voice Number MSB], [0–1],
-    [`+2`], [Voice Number], [0–127],
-    [`+3`], [Receive Channel], [0–16, 16 = omni],
-    [`+4`], [Low Note Limit], [0–127],
-    [`+5`], [High Note Limit], [0–127],
-    [`+6`], [Instrument Detune], [0–14, centre 7],
-    [`+7`], [Note Shift], [0–48, centre 24],
-    [`+8`], [Volume], [0–99],
-    [`+9`], [Output Assign], [0 off, 1 output I, 2 output II, 3 both],
-    [`+10`], [LFO Select], [0 off, 1 instrument 1, 2 instrument 2, 3 vibrato],
-    [`+11`], [Micro Tune Enable], [0–1],
+    columns: (auto, 1fr, auto, auto, auto, auto, auto, auto, auto, auto, auto),
+    head([*Offset*], [*Parameter*], [*Range*], [*I1*], [*I2*], [*I3*], [*I4*], [*I5*], [*I6*], [*I7*], [*I8*]),
+    [`+0`], [Maximum Notes], [0–8], [0], [12], [24], [36], [48], [60], [72], [84],
+    [`+1`], [Voice Number MSB], [0–1], [1], [13], [25], [37], [49], [61], [73], [85],
+    [`+2`], [Voice Number], [0–127], [2], [14], [26], [38], [50], [62], [74], [86],
+    [`+3`], [Receive Channel], [0–16, 16 = omni], [3], [15], [27], [39], [51], [63], [75], [87],
+    [`+4`], [Low Note Limit], [0–127], [4], [16], [28], [40], [52], [64], [76], [88],
+    [`+5`], [High Note Limit], [0–127], [5], [17], [29], [41], [53], [65], [77], [89],
+    [`+6`], [Instrument Detune], [0–14, centre 7], [6], [18], [30], [42], [54], [66], [78], [90],
+    [`+7`], [Note Shift], [0–48, centre 24], [7], [19], [31], [43], [55], [67], [79], [91],
+    [`+8`], [Volume], [0–99], [8], [20], [32], [44], [56], [68], [80], [92],
+    [`+9`], [Output Assign], [0 off, 1 output I, 2 output II, 3 both], [9], [21], [33], [45], [57], [69], [81], [93],
+    [`+10`], [LFO Select], [0 off, 1 instrument 1, 2 instrument 2, 3 vibrato], [10], [22], [34], [46], [58], [70], [82], [94],
+    [`+11`], [Micro Tune Enable], [0–1], [11], [23], [35], [47], [59], [71], [83], [95],
   ),
   caption: [The 12 parameters of an instrument],
 )
 
-The complete voice number is `MSB << 7 | Voice Number`, i.e. 0 to 159. The *Maximum Notes* field is
-the maximum number of notes of the instrument, not its voice number.
+The complete voice number is `MSB << 7 | Voice Number`, i.e. 0 to 159. The *Maximum Notes* field
+sets how many notes the instrument plays at once.
 
 == The common parameters
 
@@ -83,10 +97,9 @@ the maximum number of notes of the instrument, not its voice number.
 The *Key* parameter selects the key that the micro-tuning edits, according to the micro-tuning table
 selected in parameter 96.
 
-== Parameter change
+== `CMD_PARAM`
 
-A PCED parameter is written by a parameter change with subgroup `00` and a parameter number from 0
-to 109.
+`CMD_PARAM` writes a PCED parameter with subgroup `00` and a parameter number from 0 to 109.
 
 #figure(
   frame(
@@ -106,12 +119,12 @@ to 109.
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and basic channel]),
+    (l_blue, [command and basic channel]),
     (l_green, [group 00100, subgroup 00]),
     (l_orange, [parameter 0–109]),
     (l_purple, [value]),
   ),
-  caption: [A PCED parameter change],
+  caption: [`CMD_PARAM` for PCED],
 )
 
 The parameter numbers 110 to 122 have no definition. The numbers 123 to 127 address the system, the
@@ -120,6 +133,5 @@ receive channel of instrument 1 is set to 1 by `F0 43 10 10 03 01 F7`.
 
 == The performance in Single mode
 
-The performance edit buffer exists whatever the mode. A parameter change with subgroup `00` writes
-it even when the instrument plays a single voice. The performance is heard in Performance mode, when
+The performance edit buffer exists whatever the mode. `CMD_PARAM` with subgroup `00` writes it even when the instrument plays a single voice. The performance is heard in Performance mode, when
 a program change selects a performance memory.

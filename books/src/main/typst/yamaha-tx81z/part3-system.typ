@@ -17,15 +17,15 @@ occupies 27 bytes and travels with format `7E` and the header `LM  8976S0`.
       bytes(1, fill: l_blue)[0n],
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 25],
-      bytes(10, fill: l_red)[LM  8976S0],
+      bytes(10, fill: l_red)[#"LM  8976S0"],
       bytes(16, fill: l_payload)[27 bytes],
       bytes(11, fill: l_payload)[ ],
       bytes(1, fill: l_purple)[cs],
       bytes(1, fill: l_gray)[F7],
       bytes(3)[ ],
     ),
-    (l_blue, [class and basic channel]),
-    (l_orange, [block format with an ASCII header]),
+    (l_blue, [command and basic channel]),
+    (l_orange, [memory block format with an ASCII header]),
     (l_green, [size 37, header included]),
     (l_red, [ASCII identifier]),
     (l_payload, [the 27 system bytes]),
@@ -60,10 +60,9 @@ occupies 27 bytes and travels with format `7E` and the header `LM  8976S0`.
 except the remote switch. `MLOCK` protects the stored memories: with `MLOCK` = 1, a write to a memory
 is ignored.
 
-== Parameter change
+== `CMD_PARAM`
 
-The system parameters use subgroup `00`, the parameter number 123, then the offset of the system
-byte.
+`CMD_PARAM` writes a system parameter with subgroup `00`, the parameter number 123, then the *system* byte's offset.
 
 #figure(
   frame(
@@ -84,16 +83,16 @@ byte.
       bytes(1, fill: l_red)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and basic channel]),
+    (l_blue, [command and basic channel]),
     (l_green, [group 00100, subgroup 00]),
     (l_orange, [parameter 123, the system block]),
     (l_purple, [system offset 0–26]),
     (l_red, [value]),
   ),
-  caption: [A system parameter change],
+  caption: [`CMD_PARAM` for the system block],
 )
 
-The frame carries 8 bytes. For instance, the basic channel is set to 1 on channel 1 by
+For instance, a message on channel 0 sets the basic channel to 1:
 `F0 43 10 10 7B 01 00 F7`. The `kk` byte selects the system offset; it is not a second parameter
 number.
 

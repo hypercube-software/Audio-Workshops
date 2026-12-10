@@ -114,6 +114,9 @@ You are an expert software developer and technical writer specializing in Java a
 - All committed files must be written in **English**: source code, identifiers, comments, Javadoc, ANTLR grammars (`.g4`), configuration files, YAML/JSON/XML descriptions, READMEs, and commit messages.
 - French is allowed only in the chat conversation with the user.
 - When editing a file that still contains French text, translate the section you touch to English.
+- When the user gives an example sentence in English, treat it as a draft and correct it: fix
+  grammar, spelling, punctuation and idiom, keep the meaning and the requested wording, and say what
+  changed. The user's English is sometimes approximate.
 
 ## Git Policy
 

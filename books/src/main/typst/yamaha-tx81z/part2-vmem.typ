@@ -3,9 +3,8 @@
 
 #chapter("VMEM block", l: "chap-vmem")
 
-VMEM is the native image of a voice: 128 bytes per voice, packed as bit fields. One bulk carries the
-32 voices of the voice memory, i.e. 4096 bytes. It travels with format `04`.
-
+VMEM is a voice's native image: 128 bytes per voice, packed as bit fields. 1 bulk carries the voice
+memory's 32 voices, i.e. 4096 bytes. It travels with format `04`.
 #figure(
   frame(
     bytefield(
@@ -24,7 +23,7 @@ VMEM is the native image of a voice: 128 bytes per voice, packed as bit fields. 
       bytes(1, fill: l_gray)[F7],
       bytes(8)[ ],
     ),
-    (l_blue, [class and basic channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [VMEM format]),
     (l_green, [size 4096, high bits then low bits]),
     (l_payload, [32 voices of 128 bytes]),
@@ -35,31 +34,103 @@ VMEM is the native image of a voice: 128 bytes per voice, packed as bit fields. 
 
 The size 4096 is written `20 00`, not `10 00`: the 2 bytes carry 7 bits each.
 
+The 128 bytes of a voice split in 4 parts:
+
+#figure(
+  grid(
+    columns: (40fr, 33fr, 11fr, 44fr),
+    stroke: 0.5pt,
+    fill: (_, _) => l_payload,
+    inset: 6pt,
+    align: center + horizon,
+    [operators], [common], [ACED], [padding],
+  ),
+  caption: [The 128 bytes of a voice],
+)
+
 == The operator block
 
 Each operator occupies 10 bytes. The 4 blocks are stored in the order OP4, OP2, OP3, OP1, at the
-offsets 0, 10, 20 and 30. This order differs from the operator order of the VCED block.
+offsets *0*, *10*, *20* and *30*. This order differs from the VCED block's operator order.
+
+#let vmem-op-cells = (
+  [AR], [D1R], [D2R], [RR], [D1L], [LS],
+  [#text(size: 6pt)[AME/EBS/KVS]], [OUT], [FREQ], [RS/DBT],
+)
+
+#figure(
+  frame(
+    bytefield(
+      bpr: 80,
+      byte-ruler(10),
+      ..(0, 10, 20, 30).enumerate().map(((row, base)) => note(left, row: row)[#text(size: 7pt)[#base]]),
+      ..vmem-op-cells.map(c => bytes(1, fill: l_green)[#c]),
+      ..vmem-op-cells.map(c => bytes(1, fill: l_orange)[#c]),
+      ..vmem-op-cells.map(c => bytes(1, fill: l_blue)[#c]),
+      ..vmem-op-cells.map(c => bytes(1, fill: l_purple)[#c]),
+    ),
+    (l_green, [OP4, base 0]),
+    (l_orange, [OP2, base 10]),
+    (l_blue, [OP3, base 20]),
+    (l_purple, [OP1, base 30]),
+  ),
+  caption: [The 4 operator blocks],
+)
 
 #figure(
   ptable(
-    columns: (auto, auto, auto, auto),
-    head([*Offset*], [*Field*], [*Bits*], [*Range*]),
-    [`+0`], [`AR`], [4–0], [0–31],
-    [`+1`], [`D1R`], [4–0], [0–31],
-    [`+2`], [`D2R`], [4–0], [0–31],
-    [`+3`], [`RR`], [3–0], [0–15],
-    [`+4`], [`D1L`], [3–0], [0–15],
-    [`+5`], [`LS`], [6–0], [0–99],
-    [`+6`], [`AME` / `EBS` / `KVS`], [6 / 5–3 / 2–0], [0–1 / 0–7 / 0–7],
-    [`+7`], [`OUT`], [6–0], [0–99],
-    [`+8`], [Frequency], [5–0], [0–63],
-    [`+9`], [`RS` / `DBT`], [4–3 / 2–0], [0–3 / 0–6],
+    columns: (auto, 1fr, auto, auto, auto, auto, auto, auto),
+    head([*Offset*], [*Field*], [*Bits*], [*Range*], [*OP4*], [*OP2*], [*OP3*], [*OP1*]),
+    [`+0`], [`AR`], [4–0], [0–31], [0], [10], [20], [30],
+    [`+1`], [`D1R`], [4–0], [0–31], [1], [11], [21], [31],
+    [`+2`], [`D2R`], [4–0], [0–31], [2], [12], [22], [32],
+    [`+3`], [`RR`], [3–0], [0–15], [3], [13], [23], [33],
+    [`+4`], [`D1L`], [3–0], [0–15], [4], [14], [24], [34],
+    [`+5`], [`LS`], [6–0], [0–99], [5], [15], [25], [35],
+    [`+6`], [`AME` / `EBS` / `KVS`], [6 / 5–3 / 2–0], [0–1 / 0–7 / 0–7], [6], [16], [26], [36],
+    [`+7`], [`OUT`], [6–0], [0–99], [7], [17], [27], [37],
+    [`+8`], [Frequency], [5–0], [0–63], [8], [18], [28], [38],
+    [`+9`], [`RS` / `DBT`], [4–3 / 2–0], [0–3 / 0–6], [9], [19], [29], [39],
   ),
   caption: [The 10 bytes of an operator],
 )
 
-The frequency byte of the block is the coarse ratio. The detune `DBT` replaces the `DET` field of
-the VCED block, with the same range and the same centre.
+#figure(
+  align(center, block(width: 60%, frame(
+    bytefield(
+      bpr: 8,
+      bit-scale(),
+      bits(1, fill: l_gray)[0],
+      bits(1, fill: l_green)[AME],
+      bits(3, fill: l_blue)[EBS],
+      bits(3, fill: l_orange)[KVS],
+    ),
+    (l_gray, [fixed 0]),
+    (l_green, [AME (Amplitude Modulation Enable)]),
+    (l_blue, [EBS (EG Bias Sensitivity)]),
+    (l_orange, [KVS (Key Velocity Sensitivity)]),
+  ))),
+  caption: [The AME, EBS and KVS fields],
+)
+
+#figure(
+  align(center, block(width: 60%, frame(
+    bytefield(
+      bpr: 8,
+      bit-scale(),
+      bits(3, fill: l_gray)[0],
+      bits(2, fill: l_green)[RS],
+      bits(3, fill: l_blue)[DBT],
+    ),
+    (l_gray, [fixed 0]),
+    (l_green, [RS (Rate Scaling)]),
+    (l_blue, [DBT (Detune)]),
+  ))),
+  caption: [The RS and DBT fields],
+)
+
+The memory block's *frequency* byte is the coarse ratio. The detune `DBT` replaces `DET` in the VCED block,
+with the same range and the same centre.
 
 == The common block
 
@@ -90,13 +161,70 @@ the VCED block, with the same range and the same centre.
   caption: [The common bytes of a voice],
 )
 
-Byte 40 carries the LFO sync in bit 6, the feedback in bits 5–3 and the algorithm in bits 2–0. Bit 7
-is 0. The 6 bytes 67 to 72 hold the pitch envelope of the DX21 family; the TX-81z stores them but its
-own pitch envelope is the common EG of the block.
+#figure(
+  align(center, block(width: 60%, frame(
+    bytefield(
+      bpr: 8,
+      bit-scale(),
+      bits(1, fill: l_gray)[0],
+      bits(1, fill: l_green)[SY],
+      bits(3, fill: l_blue)[FBL],
+      bits(3, fill: l_orange)[ALG],
+    ),
+    (l_gray, [fixed 0]),
+    (l_green, [SY (LFO Sync)]),
+    (l_blue, [FBL (Feedback)]),
+    (l_orange, [ALG (Algorithm)]),
+  ))),
+  caption: [The SY, FBL and ALG fields],
+)
+
+#figure(
+  align(center, block(width: 60%, frame(
+    bytefield(
+      bpr: 8,
+      bit-scale(),
+      bits(1, fill: l_gray)[0],
+      bits(3, fill: l_green)[PMS],
+      bits(2, fill: l_blue)[AMS],
+      bits(2, fill: l_orange)[LFW],
+    ),
+    (l_gray, [fixed 0]),
+    (l_green, [PMS (Pitch Modulation Sensitivity)]),
+    (l_blue, [AMS (Amplitude Modulation Sensitivity)]),
+    (l_orange, [LFW (LFO Waveform)]),
+  ))),
+  caption: [The PMS, AMS and LFW fields],
+)
+
+#figure(
+  align(center, block(width: 60%, frame(
+    bytefield(
+      bpr: 8,
+      bit-scale(),
+      bits(3, fill: l_gray)[0],
+      bits(1, fill: l_green)[CH],
+      bits(1, fill: l_blue)[MO],
+      bits(1, fill: l_orange)[SU],
+      bits(1, fill: l_purple)[PO],
+      bits(1, fill: l_red)[PM],
+    ),
+    (l_gray, [fixed 0]),
+    (l_green, [CH (Chorus)]),
+    (l_blue, [MO (Poly/Mono)]),
+    (l_orange, [SU (Sustain)]),
+    (l_purple, [PO (Portamento)]),
+    (l_red, [PM (Portamento Mode)]),
+  ))),
+  caption: [The CH, MO, SU, PO and PM bits],
+)
+
+The 6 bytes 67 to 72 hold the DX21 family pitch envelope; the TX-81z stores them but its
+own pitch envelope is the memory block's common EG.
 
 == The additional voice extension
 
-The last part of the block holds the ACED parameters, in the same operator order OP4, OP2, OP3, OP1.
+The memory block's last part holds the ACED parameters, in the same operator order OP4, OP2, OP3, OP1.
 
 #figure(
   ptable(
@@ -114,23 +242,57 @@ The last part of the block holds the ACED parameters, in the same operator order
   caption: [The additional voice extension],
 )
 
-The bytes 84 to 127 are zero in the factory dumps; their role is not documented. The factory voices
+#figure(
+  align(center, block(width: 60%, frame(
+    bytefield(
+      bpr: 8,
+      bit-scale(),
+      bits(2, fill: l_gray)[0],
+      bits(2, fill: l_green)[EGSFT],
+      bits(1, fill: l_blue)[FIX],
+      bits(3, fill: l_orange)[FIXRG],
+    ),
+    (l_gray, [fixed 0]),
+    (l_green, [EGSFT (EG Shift)]),
+    (l_blue, [FIX (Fixed Frequency)]),
+    (l_orange, [FIXRG (Fixed Frequency Range)]),
+  ))),
+  caption: [The EGSFT, FIX and FIXRG fields],
+)
+
+#figure(
+  align(center, block(width: 60%, frame(
+    bytefield(
+      bpr: 8,
+      bit-scale(),
+      bits(1, fill: l_gray)[0],
+      bits(3, fill: l_green)[OPW],
+      bits(4, fill: l_blue)[FINE],
+    ),
+    (l_gray, [fixed 0]),
+    (l_green, [OPW (Operator Waveform)]),
+    (l_blue, [FINE (Frequency Range Fine)]),
+  ))),
+  caption: [The OPW and FINE fields],
+)
+
+The bytes 84 to 127 are zero in the factory dumps. The factory voices
 use `PR1`–`PR3` = 99 and `PL1`–`PL3` = 50.
 
 == The stored voice
 
 The instrument keeps 78 bytes per voice when it receives a VMEM block: bytes 0 to 66 and 73 to 83.
-The pitch envelope bytes 67 to 72 and the padding 84 to 127 are not retained. A voice read back from
-the instrument therefore carries zeros in those positions, whatever the block that was written.
+It drops the pitch envelope of bytes 67 to 72 and the padding of bytes 84 to 127. A voice read back
+from the instrument therefore carries zeros in those positions, whatever memory block was written.
 
 == VCED and VMEM
 
-The 2 formats describe the same voice with different layouts.
+The 2 formats describe the same voice with different data layouts.
 
 #kfigure(
   ptable(
     columns: (auto, auto, 1fr),
-    head([*Block*], [*Size*], [*Use*]),
+    head([*Memory block*], [*Size*], [*Use*]),
     [VCED], [93 bytes], [1 voice, 1 byte per parameter, shared with the DX21 family],
     [VMEM], [128 bytes], [The voice memory, 32 voices, bit fields],
   ),
@@ -140,4 +302,4 @@ The 2 formats describe the same voice with different layouts.
 
 The 2 formats are not interchangeable byte for byte. VCED carries 1 byte per parameter and keeps the
 operator order OP4, OP3, OP2, OP1; VMEM packs the fields and stores the operators as OP4, OP2, OP3,
-OP1. A tool that converts 1 format into the other remaps every parameter.
+OP1. A tool that converts between the 2 formats remaps every parameter.

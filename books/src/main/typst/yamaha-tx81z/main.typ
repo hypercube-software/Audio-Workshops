@@ -10,8 +10,9 @@
 //     part1-overview.typ          the data model and the scope
 //     part1-history.typ           Chowning, the DX7, the 4-operator branch, Lately Bass
 //     part1-hardware.typ          the YM2414, the CPU, the memories, the outputs
-//     part1-frames.typ            the 3 message classes, the checksum, the groups
+//     part1-frames.typ            the 3 commands, the checksum, the remote switch
 //     part1-addressing.typ        the edit buffers, the banks, the memories
+//     part2-overview.typ          the 3 voice formats and the 2 edit buffers
 //     part2-vced.typ              the 93-byte VCED block
 //     part2-aced.typ              the 23-byte ACED block
 //     part2-vmem.typ              the 128-byte VMEM block
@@ -26,8 +27,8 @@
 //     part4-cautions.typ          the points that lose data
 //     part4-dx-compatibility.typ  VCED against ACED and VMEM
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . yamaha-tx81z/main.typ yamaha-tx81z-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tx81z/main.typ target/yamaha-tx81z-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 #import "@preview/codly:1.3.0": codly
@@ -65,6 +66,7 @@
 #include "part1-hardware.typ"
 #include "part1-frames.typ"
 #include "part1-addressing.typ"
+#include "part2-overview.typ"
 #include "part2-vced.typ"
 #include "part2-aced.typ"
 #include "part2-vmem.typ"

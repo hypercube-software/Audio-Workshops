@@ -20,8 +20,8 @@
 //     part4-seq-songs.typ
 //     assets/                 screenshots used by the chapters (create it if needed)
 //
-// Compile from the books/src/main/typst directory:
-//   typst compile --root . roland-se-02/main.typ roland-se02-sysex-guide.pdf
+// Compile from the books directory:
+//   typst compile --no-pdf-tags --root src/main/typst src/main/typst/roland-se-02/main.typ target/roland-se02-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
 

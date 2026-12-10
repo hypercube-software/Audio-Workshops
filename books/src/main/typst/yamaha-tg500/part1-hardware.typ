@@ -44,9 +44,9 @@ chains. The user manual presents them as 2 AWM2 units A and B of 32 notes each.
   ptable(
     columns: (auto, auto),
     head([*Memory*], [*Content*]),
-    [Preset ROM], [252 normal voices, 4 drum voices, 128 performances],
-    [Internal RAM], [126 normal voices, 2 drum voices, 64 performances, 16 multis],
-    [Normal-voice edit buffer], [The voice being edited],
+    [Preset ROM], [252 voices, 4 drum voices, 128 performances],
+    [Internal RAM], [126 voices, 2 drum voices, 64 performances, 16 multis],
+    [Voice edit buffer], [The voice being edited],
     [Drum edit buffer], [The drum kit being edited],
     [Wave RAM], [0.5 MB with 1 SYEMB06, 1 MB with 2],
     [Waveform cards], [2 slots of 1 MB ROM],
@@ -55,7 +55,7 @@ chains. The user manual presents them as 2 AWM2 units A and B of 32 notes each.
   caption: [The memories of the TG-500],
 )
 
-The 2 edit buffers are independent: a normal voice and a drum kit can be edited in turn without
+The 2 edit buffers are independent: a voice and a drum kit can be edited in turn without
 losing either. A full backup reads both.
 
 == Polyphony and multitimbrality
@@ -65,21 +65,21 @@ losing either. A full backup reads both.
     columns: (auto, auto),
     head([*Item*], [*Value*]),
     [Polyphony], [64 notes, 32 per generation unit],
-    [Normal voice], [1 wave, 32 notes at most],
+    [Voice], [1 waveform, 32 notes at most],
     [Performance], [4 layers, up to 64 notes],
     [Multi], [16 instruments, 1 per MIDI channel, up to 64 notes],
     [Effects], [2 DSPs, 90 effect types, serial or parallel],
     [Filter], [Resonant low-pass, several slopes],
-    [Envelopes], [1 AEG and 1 FEG per voice],
+    [Envelopes], [1 pitch EG, 1 AEG and 1 FEG per voice],
   ),
   caption: [The synthesis and the polyphony],
 )
 
-A normal voice is single-element: it uses 1 wave, and the 4 layers belong to a performance, not to a
-voice. The choice of wave therefore fixes the generation unit, and with it the polyphony available
+A voice is single-element: it uses 1 waveform, and the 4 layers belong to a performance, not to a
+voice. The choice of waveform therefore fixes the generation unit, and with it the polyphony available
 to the voice.
 
-The samples loaded into the wave RAM come from the WAVEFORM2 slot or from the Sample Dump Standard.
+The samples loaded into the wave RAM come from the WAVEFORM2 slot or from CMD_SDS.
 The slot 2 is associated with unit B; the voices built on those samples are B voices.
 
 == The interface
@@ -115,7 +115,7 @@ bulk of 1 instrument is not interchangeable with the other.
     [Wave ROM], [8 MB], [6 MB],
     [Display], [24 × 2], [40 × 2],
     [Sequencer and floppy], [None], [10-song sequencer, 3.5-inch drive],
-    [Normal voices], [126 internal], [256 internal],
+    [Voices], [126 internal], [256 internal],
     [Performances], [64 internal], [128 internal],
     [Multis], [16], [10],
   ),

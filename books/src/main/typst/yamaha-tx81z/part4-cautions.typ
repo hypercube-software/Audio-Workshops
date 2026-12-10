@@ -3,8 +3,8 @@
 
 #chapter("Cautions", l: "chap-cautions")
 
-The points below lose data or a transfer. They follow from the frames and from the memories described
-in the previous chapters.
+The points below lose data or a transfer. They follow from the messages and from the memories
+described in the previous chapters.
 
 == The identifiers
 
@@ -24,8 +24,8 @@ in the previous chapters.
 == The sizes
 
 - The size is a 14-bit value on 2 bytes of 7 bits, high bits first: 4096 is `20 00`, not `10 00`.
-- The size of a named block counts the 10 characters of the header.
-- The checksum covers the header and the data, not the frame header.
+- A named memory block's size counts the header's 10 characters.
+- The checksum covers the header and the data, not the message's header.
 
 == The voice blocks
 
@@ -40,25 +40,23 @@ in the previous chapters.
 
 - PMEM holds 76 bytes per performance, not 110: PCED describes the edit buffer, PMEM the stored
   form.
-- The *Maximum Notes* field of an instrument is the maximum number of notes, not its voice number.
-  The voice number is `MSB << 7 | Voice Number`.
 - The 8 initial performances are read-only: a write to their slot in the PMEM bulk is ignored.
 
 == The memories
 
 - The 184 memories run from 0 to 183. The printed range 128–160 and 161–184 is off by one.
-- A program change number is not a memory number: program change 0 selects I1 with the factory map
-  and D1 with the second map.
+- A program change number is not a memory number: program change 0 selects I1 with the factory map,
+  and the table decides the target.
 - Writing the program change table requires `MLOCK` = 0. A protected table ignores the write.
 
 == The transfer
 
 #caveat[
-  The TX-81z limits the reception rate of the SysEx messages. A single 274-byte message is accepted;
-  insert a gap between 2 messages. The limit concerns the rate, not the size of a message.
+  The TX-81z limits the rate at which it receives the SysEx messages. A single 274-byte message is accepted;
+  insert a gap between 2 messages. The limit concerns the rate, not a message's size.
 ]
 
 - A dump request without an answer means a different basic channel or `SYSAVL` = 0.
-- The protocol has no acknowledgement: a bulk sender counts on the answer of a dump request or on a
+- The protocol has no acknowledgement: a bulk sender counts on the answer to a dump request or on a
   read-back to check a write.
-- A write to a ROM voice replaces the edit buffer only; the ROM memory keeps the factory voice.
+- A ROM voice is read-only: a program change loads it into the edit buffer.
