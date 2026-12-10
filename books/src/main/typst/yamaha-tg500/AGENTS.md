@@ -27,9 +27,10 @@ over the 90 types. The stored value is clamped to a per-parameter maximum `M`, n
 | `main.typ` | Entry point, `init`, slate theme `#5B7FA6`, `include` of the parts |
 | `lib.typ` | Chapter helpers (`ptable`, `head`, `kfigure`, `cref`, `frame`, `caveat`, `byte-ruler`, `row-offsets`) |
 | `part1-overview.typ` | Part I, chapter 1: the 2 generation units, the data model, the edit buffers, the scope |
-| `part1-hardware.typ` | Chapter 2: the CPUs, the wave ROM, the memories, the polyphony, the SY85 |
-| `part1-frames.typ` | Chapter 3: the frame families, the bulk header, the checksum, the controllers |
-| `part1-addressing.typ` | Chapter 4: the memory types, the banks, the play modes, the program change mode |
+| `part1-history.typ` | Chapter 2: the AWM2 engine, the SY77, the SY85 and the TG500, the studio, the end of the SY line |
+| `part1-hardware.typ` | Chapter 3: the CPUs, the wave ROM, the memories, the polyphony, the SY85 |
+| `part1-frames.typ` | Chapter 4: the frame families, the bulk header, the checksum, the controllers |
+| `part1-addressing.typ` | Chapter 5: the memory types, the banks, the play modes, the program change mode |
 | `part2-voice.typ` | Part II, chapter 1: the 206-byte normal voice and its regions |
 | `part2-wave-pitch.typ` | Chapter 2: the wave, the pitch, the level and the controllers |
 | `part2-envelope-filter.typ` | Chapter 3: the pitch envelope, the LFO, the AEG, the filter and the FEG |
@@ -41,12 +42,13 @@ over the 90 types. The stored value is clamped to a per-parameter maximum `M`, n
 | `part3-transfers.typ` | Part IV, chapter 1: the requests, the bulk reception, the SDS |
 | `part3-examples.typ` | Chapter 2: complete messages and frame lengths |
 | `part3-cautions.typ` | Chapter 3: the points that lose data or a transfer |
+| `assets/` | Photographs: the TG-500 in Overview, the SY85 in History, the board in Hardware |
 
 ## Parts and chapters
 
 | Part | Chapters |
 |------|----------|
-| I. The instrument and its protocol | 1 Overview, 2 Hardware, 3 MIDI Protocol, 4 Addressing and play modes |
+| I. The instrument and its protocol | 1 Overview, 2 A short history, 3 Hardware, 4 MIDI Protocol, 5 Addressing and play modes |
 | II. The normal voice | 1 Voice block, 2 Wave, pitch and controllers, 3 Envelopes, filter and LFO, 4 Drum voice, 5 Performance, 6 Multi |
 | III. Setup and effects | 1 Setup and program change table, 2 Effects |
 | IV. Bulk transfers | 1 Bulk transfers, 2 Complete messages, 3 Cautions |

@@ -482,6 +482,8 @@ cells.
 
 - A photo credit names the photographer, the source, and the license when the source states one:
   `Photo: Pete Brown, CC BY 2.0, via Wikimedia Commons.` The license and the source are links.
+- A photograph with no known internet source carries no credit and no footnote: the caption is the
+  title alone.
 - Never write that the image was cropped, resized, extracted or otherwise modified. The reader buys a
   book, not a provenance file.
 - The license of a photo must be compatible with the book's **CC BY-NC-SA 4.0**. Read the license on
@@ -493,6 +495,26 @@ cells.
     own ShareAlike, which CC BY-NC-SA does not satisfy.
 - When a photo is modified, the credit stays the same: the license, when there is one, already covers
   the change.
+
+### Sources
+
+- A history chapter is written from 2 inputs, read together before drafting: the public sources of the
+  net, and the Audio KB of the author. Neither is enough alone: the KB brings the instrument, its
+  place in the line and the names its notes already carry; the net completes the dates, the company,
+  the line to its end, the portrait and the reference that establishes each fact.
+- The Audio KB is mounted on the local network at `\\joshua\Audio-KB\public\Hardware`. It is an
+  Obsidian vault published as a Docsify site: 1 Markdown file per brand, `vintage-*.md` for the
+  instruments of the past and `actual-*.md` for the machines the author owns, with the photographs and
+  the documents of the period (press releases, notices) in `assets/`.
+- Before drafting, read the brand file and collect from it the family, the year, the format (keyboard,
+  desktop, rack), the polyphony, the editor, the manual link and the people it names. Then search the
+  net for what it leaves open.
+- Every fact kept in the chapter is checked against a public source, and the book cites that source,
+  never the KB: the KB is a working note, and its scanned documents are read as evidence without being
+  cited.
+- The KB is never named in a book, neither in the text nor in a credit.
+- The path is a machine-local mount. When the share does not answer, the chapter is written from the
+  public sources alone.
 
 ### History chapter
 

@@ -8,6 +8,7 @@
 //     main.typ                    this file
 //     lib.typ                     helpers of the chapters
 //     part1-overview.typ          the 2 AWM2 units, the objects, the scope
+//     part1-history.typ           the AWM2 engine, the SY85, the TG500, the studio
 //     part1-hardware.typ          the CPUs, the wave ROM, the generation chains
 //     part1-frames.typ            the frame families, the bulk header, the checksum
 //     part1-addressing.typ        the tables TT, the play modes, the banks
@@ -58,6 +59,7 @@
 #codly(display-name: false)
 
 #include "part1-overview.typ"
+#include "part1-history.typ"
 #include "part1-hardware.typ"
 #include "part1-frames.typ"
 #include "part1-addressing.typ"

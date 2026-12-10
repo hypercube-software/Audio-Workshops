@@ -7,7 +7,7 @@ The DS-330 is a desktop Sound Canvas module of 1992. Two integrated circuits car
 
 #figure(
   image("assets/ds330-digital-board.jpg", width: 92%),
-  caption: [The DS-330 digital board#footnote[Photo: the author, from the Audio-Gears collection.]],
+  caption: [The DS-330 digital board],
 )
 
 == The 2 chips

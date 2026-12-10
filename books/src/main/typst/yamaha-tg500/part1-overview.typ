@@ -10,6 +10,11 @@ its drum kit, its performances, its multis and its setup can be read and written
 *SysEx* messages. This guide describes that protocol precisely enough to implement editors,
 librarians and backup tools for the instrument.
 
+#figure(
+  image("assets/tg500.jpg", width: 92%),
+  caption: [The TG-500#footnote[Photo: #link("https://www.deepsonic.ch/deep/htm/yamaha_tg500.php")[Deepsonic].]],
+)
+
 The fixed part of every message is short: the Yamaha manufacturer ID, the device number and 1 model
 byte or 1 bulk marker. The rest of the message depends on the family. #cref(<chap-frames>) gives the
 frame of each family.
