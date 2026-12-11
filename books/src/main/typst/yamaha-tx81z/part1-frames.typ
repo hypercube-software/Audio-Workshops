@@ -229,12 +229,12 @@ with the same content carry the same checksum, and a block written with other va
 == Remote switch
 
 The remote switch travels in `CMD_PARAM`, with subgroup `11` and the parameter numbers 64 to 75. The
-value `00` releases the key, `7F` presses it; the instrument ignores the other parameter numbers.
+value `00` releases the button, `7F` presses it; the instrument ignores the other parameter numbers.
 
 #figure(
   ptable(
     columns: (auto, auto, 1fr),
-    head([*Parameter*], [*Key*], [*Role*]),
+    head([*Parameter*], [*Button*], [*Role*]),
     [64], [POWER ON], [Reset the instrument],
     [65], [STORE], [Store the edit buffer],
     [66], [UTILITY], [Open the utility menu],

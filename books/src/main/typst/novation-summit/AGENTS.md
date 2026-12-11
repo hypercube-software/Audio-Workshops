@@ -74,8 +74,6 @@ explain it again.
   table.
 - 2-byte fields use the 8-bit encoding of chapter 3. Never give their decimal value when it is
   meaningless: give the parameter meaning (`0x40 00` = 0) or the 2 bytes.
-- Commands are named in prose (`SEND_WAVE`, `COMMIT_WAVE`); their code (`06`, `49`) appears only in
-  the tables that list the codes.
 - A message already drawn in the MIDI Protocol chapter is not drawn again elsewhere: the chapter that
   discusses it refers to it with `cref`.
 - The 3 lists of sync rates (arp, LFO, delay) are never merged: they start at different values and

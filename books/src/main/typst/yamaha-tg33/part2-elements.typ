@@ -42,7 +42,7 @@ block, and #cref(<chap-hidden>) the fields that a `WPARAM` cannot reach.
     (l_purple, [address and sub-address]),
     (l_red, [14-bit value]),
   ),
-  caption: [The `WPARAM` frame of an element parameter],
+  caption: [A `WPARAM` for an element parameter],
 )
 
 A `WPARAM` reaches a field of an element through 4 bytes:
@@ -78,7 +78,7 @@ The effect type is a voice common parameter, not an element parameter: it applie
 voice. It is the byte `001` of the voice block. `BULKDMP` #ident("LM  0012VE") carries 1 voice; `BULKDMP`
 #ident("LM  0012VC") carries 64 voices, each with its own effect type. A `WPARAM` sets it with group
 `00`, subtype *ST* = `01`, `b` = `00`, `F1 F2` = `00 01`, `B1 B2` = `01 7F`;
-#cref(<chap-frames>) gives the generic frame.
+#cref(<chap-frames>) gives the generic message layout.
 
 #figure(
   frame(
@@ -110,7 +110,7 @@ voice. It is the byte `001` of the voice block. `BULKDMP` #ident("LM  0012VE") c
     (l_purple, [address 00 01, sub-address 01 7F]),
     (l_red, [value 00 vv]),
   ),
-  caption: [The `WPARAM` frame of the effect type],
+  caption: [A `WPARAM` for the effect type],
 )
 
 The 16 values are in @sec-effect-types.

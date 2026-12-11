@@ -3,32 +3,51 @@
 
 #chapter("MIDI Protocol", l: "chap-frames")
 
-Every message of the TQ-5 begins with the SysEx start and the Yamaha manufacturer ID `43`. The third byte
-combines the class of the message with the MIDI channel. A type code or a 10-character name follows,
+The TQ-5 exchanges Yamaha SysEx messages, and they all follow the same shape. The byte after the
+manufacturer ID carries the command and the basic channel; a type code or a 10-character name follows,
 then the parameters or the data.
 
-== The message classes
+#figure(
+  frame(
+    bytefield(
+      bpr: 48,
+      byte-ruler(6),
+      bytes(1, fill: l_gray)[F0],
+      bytes(1, fill: l_gray)[43],
+      bytes(1, fill: l_blue)[cn],
+      bytes(1, fill: l_green)[…],
+      bytes(1, fill: l_purple)[sum],
+      bytes(1, fill: l_gray)[F7],
+    ),
+    (l_blue, [command and basic channel]),
+    (l_green, [type code or name, then the data]),
+    (l_purple, [checksum, present in a bulk only]),
+  ),
+  caption: [The shape of a SysEx message],
+) <fig-shape>
+
+== Commands
 
 #kfigure(
   ptable(
     columns: (auto, auto, auto, 1fr),
-    head([*Name*], [*Byte 2*], [*Channel*], [*Role*]),
+    head([*Command*], [`cn`], [*Basic channel*], [*Role*]),
     [`CMD_BULK`], [`0n`], [`n` = 0-15], [Carry a block, as a write or as an answer],
-    [`CMD_PARM`], [`1n`], [`n` = 0-15], [Change 1 parameter or emulate a key],
+    [`CMD_PARAM`], [`1n`], [`n` = 0-15], [Change a parameter or emulate a button],
     [`CMD_REQUEST`], [`2n`], [`n` = 0-15], [Ask the instrument for a block],
   ),
-  caption: [The 3 message classes],
-) <tab-classes>
+  caption: [The 3 commands],
+) <tab-commands>
 
 The channel nibble is the receive channel for a request and for a parameter change, and the transmit
 channel for a dump. A message whose channel does not match is ignored without an answer.
 
-This protocol has no model byte and no separate device ID: the channel is the only address of the
-instrument. The family shares the frames: a TQ-5 and a YS200 answer the same requests.
+The family has no model byte and no Device ID: the basic channel is the only address of the instrument,
+and a TQ-5 and a YS200 answer the same requests.
 
 == The type codes
 
-A parameter change carries a type code after the class byte. The code is not the group byte of the older
+A parameter change carries a type code after the command byte. The code is not the group byte of the older
 4-operator instruments.
 
 #kfigure(
@@ -46,12 +65,13 @@ A parameter change carries a type code after the class byte. The code is not the
   caption: [The type codes],
 ) <tab-types>
 
-The type code of the voice is `12`, not `42`: a frame written with `42` is ignored by the instrument
+The type code of the voice is `12`, not `42`: a message written with `42` is ignored by the instrument
 without a response. The same rule applies to the ACED block, whose type code is `13`.
 
-The effect has no generic parameter change: the dispatcher does not route its parameters. A write to the
-effect goes through the EFEDS bulk. The system parameters 0 to 95 behave the same way: they are written
-through the system bulk.
+The dispatcher writes the voice, the additional voice, the master tuning and the switch parameters.
+The effect and the system setup take their own bulk: EFEDS for the effect, the system setup bulk for
+the 100 system bytes. A type `10` message reaches the dispatcher and leaves the system settings
+unchanged.
 
 == Parameter change
 
@@ -69,14 +89,14 @@ through the system bulk.
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [type code]),
     (l_purple, [parameter number and value]),
   ),
-  caption: [`CMD_PARM`],
+  caption: [`CMD_PARAM`],
 ) <fig-parm>
 
-The frame is 7 bytes. For instance, the attack rate of OP4 is parameter 0 of the VCED block: on channel
+The message is 7 bytes. For instance, the attack rate of OP4 is parameter 0 of the VCED block: on channel
 1, the value 31 is written `F0 43 10 12 00 1F F7`.
 
 The operator on/off switch is parameter 93. Its 4 low bits select OP1 to OP4; it is the only VCED
@@ -101,7 +121,7 @@ The master tuning uses the type 10 and the parameter 123. It carries 2 data byte
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [type 10]),
     (l_purple, [parameter 123, high byte 0 and value 0-127]),
   ),
@@ -131,7 +151,7 @@ The voice extensions, the effect, the system setup and the sequence travel as un
       bytes(1, fill: l_purple)[sum],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [universal bulk]),
     (l_green, [byte count, 14 bits]),
     (l_red, [10-character name]),
@@ -152,7 +172,7 @@ count is 33, written `00 21`; for the system setup of 100 bytes, 110, written `0
 
 == VCED and VMEM
 
-The 2 voice formats of the family have their own class bytes, without a name.
+The 2 voice formats of the family carry a format byte instead of a name.
 
 #figure(
   frame(
@@ -168,7 +188,7 @@ The 2 voice formats of the family have their own class bytes, without a name.
       bytes(1, fill: l_purple)[sum],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [VCED format]),
     (l_green, [byte count 93]),
     (l_payload, [the 93 voice bytes]),
@@ -192,7 +212,7 @@ The checksum covers the data of the block, and the 10-character name when the bl
   ```
 ]
 
-The `F0`, the manufacturer ID, the class byte, the byte count and the checksum itself are outside the
+The `F0`, the manufacturer ID, the command byte, the byte count and the checksum itself are outside the
 sum. A received block is valid when `(sum + checksum) & 0x7F` is 0.
 
 For the name `LM  8976AE` with null data, the name sums to `0x3D` modulo 128 and the checksum is
@@ -200,8 +220,8 @@ For the name `LM  8976AE` with null data, the name sums to `0x3D` modulo 128 and
 
 == Switch remote
 
-The front keys are emulated with the type `24` and a parameter number from 91 to 127. The value `00`
-releases the key, `7F` presses it.
+The front buttons are emulated with the type `24` and a parameter number from 91 to 127. The value
+`00` releases the button, `7F` presses it.
 
 #figure(
   frame(
@@ -217,15 +237,15 @@ releases the key, `7F` presses it.
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [switch remote]),
     (l_purple, [switch 91-127, released 00 or pressed 7F]),
   ),
   caption: [Switch remote],
 ) <fig-switch>
 
-The parameter is the switch number plus 91. The 10 keys enter a 0-based voice index, like a program
-change. #cref(<chap-system>) lists the switches.
+The parameter is the switch number plus 91. The 10 buttons enter a 0-based voice index, like a
+program change. #cref(<chap-system>) lists the switches.
 
 The remote switch is received on any receive channel. It is ignored while the sequencer mode is active.
 
@@ -248,7 +268,7 @@ The type `18` carries a special command rather than a parameter. With the parame
       bytes(1, fill: l_purple)[00],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [special command]),
     (l_purple, [command 90, data 0]),
   ),

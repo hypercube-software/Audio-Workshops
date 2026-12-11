@@ -31,7 +31,7 @@ buffer path, and the correspondence between the 2 waveform ROMs.
 ) <fig-ultraproteus-front>
 
 The 2 modules use the same box, the same 8 buttons, the same data wheel and the same 16 x 2 display. Their front
-panels read *MASTER*, *PRESET*, *MIDIMAP*, *HYPER*, *COPY*, *HOME/ENTER* and the 2 *CURSOR* keys, plus the
+panels read *MASTER*, *PRESET*, *MIDIMAP*, *HYPER*, *COPY*, *HOME/ENTER* and the 2 *CURSOR* buttons, plus the
 *PCMCIA* card slot. The difference sits behind that panel: the sample ROM, the number of filters and the factory
 sound set.
 

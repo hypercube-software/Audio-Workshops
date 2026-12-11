@@ -75,6 +75,15 @@
   ..(range(count).map(i => (i * 8, text(size: 7pt, hex2(i)))).flatten()),
 )
 
+// The bit scale of a 1-byte bitfield, from bit 7 to bit 0.
+#let bit-scale(..args) = bitheader(
+  marker: false,
+  angle: 0deg,
+  numbers: none,
+  0, [7], 1, [6], 2, [5], 3, [4], 4, [3], 5, [2], 6, [1], 7, [0],
+  ..args,
+)
+
 // The left gutter of a block bytefield: the absolute offset of the first byte
 // of each drawn row, in hexadecimal. The value `none` marks the row where the
 // payload jumps to the end of the block; the gutter reads `…`.

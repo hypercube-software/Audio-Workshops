@@ -3,7 +3,7 @@
 
 #chapter("The system parameters", l: "chap-system-params")
 
-The system parameters travel in a `WPARAM`, in groups `05` and `06`. The generic frame is in
+The system parameters travel in a `WPARAM`, in groups `05` and `06`. The generic message layout is in
 #cref(<chap-frames>).
 
 == The system group

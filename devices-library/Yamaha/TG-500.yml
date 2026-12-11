@@ -31,20 +31,12 @@ macros:
   # Switch Remote: SW1 is the PLAY MODE key, it cycles VCE -> MULTI -> PFM.
   # Values for a panel key: 40 7F = on (press), 00 3F = off (release).
   - "SW1(v)                                         : F0 43 10 29 08 00 00 00 v F7"
-  - "PlayModeNext()                                 : SW1(40 7F);SW1(00 3F)"
-  # Mode selection. Voice/Performance switch through Bank Select + Program Change.
-  # The TG-500 has NO SysEx for the play mode: MULTI needs the PLAY MODE key.
-  # SetMultiMode() forces VOICE first (known state), waits with SW1 'off' messages
-  # (the TG-500 needs ~20 ms after the Program Change) then presses SW1 once.
+  # The play mode follows the selected sound: a Voice bank enters Voice mode, a
+  # Performance bank enters Performance mode, a Multi bank enters Multi mode.
+  # No mode command is needed before a preset selection.
   - "BankMSB(v)                                     : B0 00 v"
   - "BankLSB(v)                                     : B0 20 v"
   - "ProgramChange(p)                               : C0 p"
-  - "SetVoiceMode()                                 : BankMSB($00);BankLSB($00);ProgramChange($00)"
-  - "SetPerformanceMode()                           : BankMSB($00);BankLSB($40);ProgramChange($00)"
-  # 12 SW1 'off' (~42 ms at MIDI speed): lets the forced VOICE program load
-  # before the PLAY MODE press (the TG-500 drops it if sent < 20 ms after PC).
-  - "SW1Wait()                                      : SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F);SW1(00 3F)"
-  - "SetMultiMode()                                 : SetVoiceMode();SW1Wait();PlayModeNext()"
 
   # Categories found in manual page 24
 categories:
@@ -73,7 +65,6 @@ categories:
 #
 deviceModes:
   Voice:
-    command: SetVoiceMode()
     backupCommand: Voice Edit Buffer()
     queryName: PatchName()
     midiChannels: 0
@@ -121,7 +112,6 @@ deviceModes:
         queryName: DrumPatchName()
         presetDomain: 63
   Performance:
-    command: SetPerformanceMode()
     backupCommand: Performance Edit Buffer()
     queryName: PerformanceName()
     midiChannels: 0
@@ -142,10 +132,6 @@ deviceModes:
         command: "$0044"
         #presetDomain: 0-63
   Multi:
-    # The TG-500 play mode is NOT changed by Bank Select + Program Change:
-    # 00/56 only selects the multi. SetMultiMode() forces VOICE, waits, then
-    # presses SW1 (PLAY MODE) once, which enters MULTI from VOICE.
-    command: SetMultiMode()
     midiChannels: 0-15
     banks:
       "Internal Multi":

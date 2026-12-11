@@ -5,7 +5,7 @@
 
 #chapter("The system block", l: "chap-system")
 
-The system block holds the settings of the machine. It takes 9 bytes in the message. The frame is
+The system block holds the settings of the machine. It takes 9 bytes in the message. The message is
 `F0 43 0n 7E 00 13 LM  0012SY <9 bytes> ck F7`. The `BULKDMP`
 #ident("LM  0012SY") carries it.
 

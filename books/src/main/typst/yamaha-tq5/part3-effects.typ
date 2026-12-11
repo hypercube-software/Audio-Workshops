@@ -4,7 +4,7 @@
 #chapter("Effect block", l: "chap-effects")
 
 The effect block is a universal block of 3 bytes. Its name is `LM  8036EF` and its byte count is
-`00 0D`, for a frame of 21 bytes.
+`00 0D`, for a message of 21 bytes.
 
 #figure(
   frame(
@@ -23,7 +23,7 @@ The effect block is a universal block of 3 bytes. Its name is `LM  8036EF` and i
       bytes(1, fill: l_gray)[F7],
       bytes(11)[ ],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [universal bulk]),
     (l_green, [byte count 13, name included]),
     (l_red, [effect name]),
@@ -81,7 +81,7 @@ The effect has no parameter change. The only way to change it is to write the EF
   caption: [Writing the effect],
 ) <fig-effects-write>
 
-The frame carries the 3 bytes, then the checksum of the name and the data. The block is replaced when the
+The message carries the 3 bytes, then the checksum of the name and the data. The block is replaced when the
 checksum is valid.
 
 == The composite request
@@ -90,4 +90,4 @@ A request for the name `LM  8036EF` returns a chain of 4 blocks: the effect, ACE
 effect is therefore read together with the voice it belongs to. A request for `LM  8036S` returns the
 effect and the system setup, without the voice.
 
-#cref(<chap-transfers>) gives the frames and the order of the chain.
+#cref(<chap-transfers>) gives the messages and the order of the chain.

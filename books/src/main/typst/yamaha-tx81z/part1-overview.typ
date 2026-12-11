@@ -68,7 +68,7 @@ This guide covers the instrument's protocol. 2 areas belong to other documents:
 
 - *The sound engine*: this guide gives each parameter's name, range and position; the
   owner's manual describes how a parameter shapes the sound.
-- *The front panel*: the owner's manual covers the menus, the display and the editing keys.
+- *The front panel*: the owner's manual covers the menus, the display and the editing buttons.
 
 This guide states the instrument's behaviour. It gives the parameter numbers and the block
 offsets as they travel in the messages and in the stored images.

@@ -9,7 +9,7 @@ writes to the edit buffer.
 
 == ACED
 
-ACED occupies 23 bytes. Its name is `LM  8976AE` and its byte count is `00 21`, for a frame of 41 bytes.
+ACED occupies 23 bytes. Its name is `LM  8976AE` and its byte count is `00 21`, for a message of 41 bytes.
 
 #figure(
   frame(
@@ -23,13 +23,12 @@ ACED occupies 23 bytes. Its name is `LM  8976AE` and its byte count is `00 21`, 
       bytes(1, fill: l_orange)[7E],
       bytes(2, fill: l_green)[00 21],
       bytes(10, fill: l_red)[LM  8976AE],
-      bytes(16, fill: l_yellow)[23 bytes],
-      bytes(7, fill: l_yellow)[ ],
+      bytes(23, fill: l_yellow)[23 bytes],
       bytes(1, fill: l_purple)[sum],
       bytes(1, fill: l_gray)[F7],
       bytes(7)[ ],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [universal bulk]),
     (l_green, [byte count 33, name included]),
     (l_red, [ACED name]),
@@ -43,18 +42,39 @@ The 4 operators occupy the first 20 bytes in 4 blocks of 5 parameters.
 
 #kfigure(
   ptable(
-    columns: (auto, 1fr, auto),
-    head([*Offset*], [*Parameter*], [*Range*]),
-    [`+0`], [Fixed Frequency `FIX`], [0-1],
-    [`+1`], [Fixed Frequency Range `FIXRG`], [0-7, 255 Hz to 32 kHz],
-    [`+2`], [Frequency Range Fine `FINE`], [0-15],
-    [`+3`], [Operator Waveform `OSW`], [0-7],
-    [`+4`], [Reserved], [—],
+    columns: (auto, 1fr, auto, auto, auto, auto, auto),
+    head([*Offset*], [*Parameter*], [*Range*], [*OP4*], [*OP2*], [*OP3*], [*OP1*]),
+    [`+0`], [Fixed Frequency `FIX`], [0-1], [0], [5], [10], [15],
+    [`+1`], [Fixed Frequency Range `FIXRG`], [0-7, 255 Hz to 32 kHz], [1], [6], [11], [16],
+    [`+2`], [Frequency Range Fine `FINE`], [0-15], [2], [7], [12], [17],
+    [`+3`], [Operator Waveform `OSW`], [0-7], [3], [8], [13], [18],
+    [`+4`], [Reserved], [—], [4], [9], [14], [19],
   ),
   caption: [The 5 parameters of an operator],
 ) <tab-aced-operator>
 
-The bases are 0 for OP4, 5 for OP2, 10 for OP3 and 15 for OP1.
+The bases are *0* for OP4, *5* for OP2, *10* for OP3 and *15* for OP1.
+
+#let tq-aced-op-codes = ("FIX", "FIXRG", "FINE", "OSW", "—")
+
+#figure(
+  align(center, block(width: 62%, frame(
+    bytefield(
+      bpr: 40,
+      byte-ruler(5),
+      ..(0, 5, 10, 15).enumerate().map(((row, base)) => note(left, row: row)[#text(size: 7pt)[#base]]),
+      ..tq-aced-op-codes.map(c => bytes(1, fill: l_green)[#c]),
+      ..tq-aced-op-codes.map(c => bytes(1, fill: l_orange)[#c]),
+      ..tq-aced-op-codes.map(c => bytes(1, fill: l_blue)[#c]),
+      ..tq-aced-op-codes.map(c => bytes(1, fill: l_purple)[#c]),
+    ),
+    (l_green, [OP4, base 0]),
+    (l_orange, [OP2, base 5]),
+    (l_blue, [OP3, base 10]),
+    (l_purple, [OP1, base 15]),
+  ))),
+  caption: [The 4 operator blocks],
+)
 
 #kfigure(
   ptable(
@@ -69,7 +89,7 @@ The bases are 0 for OP4, 5 for OP2, 10 for OP3 and 15 for OP1.
 
 == ACED2
 
-ACED2 occupies 10 bytes. Its name is `LM  8023AE` and its byte count is `00 14`, for a frame of 28 bytes.
+ACED2 occupies 10 bytes. Its name is `LM  8023AE` and its byte count is `00 14`, for a message of 28 bytes.
 
 #figure(
   frame(
@@ -88,7 +108,7 @@ ACED2 occupies 10 bytes. Its name is `LM  8023AE` and its byte count is `00 14`,
       bytes(1, fill: l_gray)[F7],
       bytes(4)[ ],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [universal bulk]),
     (l_green, [byte count 20, name included]),
     (l_red, [ACED2 name]),
@@ -132,7 +152,7 @@ The ACED parameters are written by a parameter change with the type 13.
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [additional voice type]),
     (l_purple, [parameter number, value]),
   ),
@@ -148,4 +168,4 @@ ACED2 has no parameter change: its 4 settings are written through the bulk.
 
 The ACED name returns the ACED block and then the VCED block. The ACED2 and EFEDS names return a chain
 of blocks, in a fixed order that #cref(<chap-transfers>) gives. A tool that requests a composite name
-reads the frames until the chain is complete.
+reads the messages until the chain is complete.

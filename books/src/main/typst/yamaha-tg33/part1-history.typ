@@ -4,7 +4,7 @@
 #chapter("A short history", l: "chap-history")
 
 Vector synthesis appeared in 1986 with the *Prophet VS* of *Sequential Circuits*. A voice mixed 4 digital
-waves, and a joystick moved the mix between them: the path of the joystick is what the instrument
+waveforms, and a joystick moved the mix between them: the path of the joystick is what the instrument
 calls a vector. The TG-33 keeps the principle, with 4 elements and 1 joystick.
 
 #figure(

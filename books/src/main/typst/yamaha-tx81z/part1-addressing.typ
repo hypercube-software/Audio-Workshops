@@ -123,4 +123,4 @@ A bulk written to the instrument updates the edit buffer, or the stored memory, 
 - The system, effect, micro-tuning and program change memory blocks write their own memory.
 
 `CMD_PARAM` writes the edit buffer that its subgroup selects. The instrument stores the edit
-buffer in a memory when it receives `STORE`, from the front key or from the remote switch.
+buffer in a memory when it receives `STORE`, from the front button or from the remote switch.

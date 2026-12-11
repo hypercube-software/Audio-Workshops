@@ -24,7 +24,7 @@ VCED is the voice block of the family: 93 bytes, 1 byte per parameter. It travel
       bytes(1, fill: l_gray)[F7],
       bytes(11)[ ],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [VCED format]),
     (l_green, [byte count 93]),
     (l_payload, [the 93 voice bytes]),
@@ -33,30 +33,65 @@ VCED is the voice block of the family: 93 bytes, 1 byte per parameter. It travel
   caption: [The VCED bulk],
 ) <fig-vced>
 
-The byte count is 93, written `00 5D`. The frame is 101 bytes.
+The byte count is 93, written `00 5D`. The message is 101 bytes.
+
+The 93 bytes of the memory block split in 5 parts:
+
+#figure(
+  grid(
+    columns: (13fr, 13fr, 13fr, 13fr, 41fr),
+    stroke: 0.5pt,
+    fill: (_, _) => l_payload,
+    inset: 6pt,
+    align: center + horizon,
+    [OP4], [OP2], [OP3], [OP1], [common],
+  ),
+  caption: [The 93 bytes of a voice],
+)
 
 == The operator block
 
 The 4 operators occupy the first 52 bytes in 4 blocks of 13 parameters. The order is OP4, OP2, OP3, OP1,
-at the bases 0, 13, 26 and 39.
+at the bases *0*, *13*, *26* and *39*.
+
+#let tq-op-codes = ("AR", "D1R", "D2R", "RR", "D1L", "LS", "RS", "EBS", "AME", "KVS", "OUT", "CRS", "DET")
+
+#figure(
+  frame(
+    bytefield(
+      bpr: 104,
+      byte-ruler(13),
+      ..(0, 13, 26, 39).enumerate().map(((row, base)) => note(left, row: row)[#text(size: 7pt)[#base]]),
+      ..tq-op-codes.map(c => bytes(1, fill: l_green)[#c]),
+      ..tq-op-codes.map(c => bytes(1, fill: l_orange)[#c]),
+      ..tq-op-codes.map(c => bytes(1, fill: l_blue)[#c]),
+      ..tq-op-codes.map(c => bytes(1, fill: l_purple)[#c]),
+    ),
+    (l_green, [OP4, base 0]),
+    (l_orange, [OP2, base 13]),
+    (l_blue, [OP3, base 26]),
+    (l_purple, [OP1, base 39]),
+  ),
+  caption: [The 4 operator blocks],
+)
 
 #kfigure(
   ptable(
-    columns: (auto, 1fr, auto),
-    head([*Offset*], [*Parameter*], [*Range*]),
-    [`+0`], [Attack Rate `AR`], [1-31],
-    [`+1`], [Decay 1 Rate `D1R`], [0-31],
-    [`+2`], [Decay 2 Rate `D2R`], [0-31],
-    [`+3`], [Release Rate `RR`], [1-15],
-    [`+4`], [Decay 1 Level `D1L`], [0-15],
-    [`+5`], [Level Scaling `LS`], [0-99],
-    [`+6`], [Rate Scaling `RS`], [0-3],
-    [`+7`], [EG Bias Sensitivity `EBS`], [0-7],
-    [`+8`], [Amplitude Modulation Enable `AME`], [0-1],
-    [`+9`], [Key Velocity Sensitivity `KVS`], [0-7],
-    [`+10`], [Output Level `OUT`], [0-99],
-    [`+11`], [Coarse Ratio `CRS`], [0-63],
-    [`+12`], [Detune `DET`], [0-6, centre 3],
+    columns: (auto, 1fr, auto, auto, auto, auto, auto),
+    head([*Offset*], [*Parameter*], [*Range*], [*OP4*], [*OP2*], [*OP3*], [*OP1*]),
+    [`+0`], [Attack Rate `AR`], [1-31], [0], [13], [26], [39],
+    [`+1`], [Decay 1 Rate `D1R`], [0-31], [1], [14], [27], [40],
+    [`+2`], [Decay 2 Rate `D2R`], [0-31], [2], [15], [28], [41],
+    [`+3`], [Release Rate `RR`], [1-15], [3], [16], [29], [42],
+    [`+4`], [Decay 1 Level `D1L`], [0-15], [4], [17], [30], [43],
+    [`+5`], [Level Scaling `LS`], [0-99], [5], [18], [31], [44],
+    [`+6`], [Rate Scaling `RS`], [0-3], [6], [19], [32], [45],
+    [`+7`], [EG Bias Sensitivity `EBS`], [0-7], [7], [20], [33], [46],
+    [`+8`], [Amplitude Modulation Enable `AME`], [0-1], [8], [21], [34], [47],
+    [`+9`], [Key Velocity Sensitivity `KVS`], [0-7], [9], [22], [35], [48],
+    [`+10`], [Output Level `OUT`], [0-99], [10], [23], [36], [49],
+    [`+11`], [Coarse Ratio `CRS`], [0-63], [11], [24], [37], [50],
+    [`+12`], [Detune `DET`], [0-6, centre 3], [12], [25], [38], [51],
   ),
   caption: [The 13 parameters of an operator],
 ) <tab-vced-operator>
@@ -124,7 +159,7 @@ A VCED parameter is written by a parameter change with the type 12 and a paramet
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [VOICE type]),
     (l_purple, [parameter 0-93, value]),
   ),

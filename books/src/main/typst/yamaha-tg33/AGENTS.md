@@ -20,7 +20,7 @@ A voice takes 587 bytes in a `BULKDMP` `LM  0012VE`; a multi takes 208 bytes in 
 | `part1-overview.typ` | Part I, chapter 1: the instrument, the data model, block and access, the scope, the conventions |
 | `part1-history.typ` | Part I, chapter 2: the Prophet VS, the acquisition of Sequential, the vector of the TG-33 |
 | `part1-hardware.typ` | Chapter 3: the H8/532, the memories, the 4 GEW5, the DSP, the polyphony |
-| `part1-frames.typ` | Chapter 4: the commands, the encoding of the data, the checksum, the frames, the reception |
+| `part1-frames.typ` | Chapter 4: the commands, the encoding of the data, the checksum, the messages of each command, the reception |
 | `part2-voice.typ` | Part II, chapter 1: The voice block (BULKDMP), the packed stream `000`–`24A`, the `VC` blocks, the hidden parameters (section 1.3) |
 | `part2-elements.typ` | Chapter 2: Voice parameters (WPARAM), the effect type, the AWM/FM tone and EG |
 | `part2-vector.typ` | Chapter 3: the vector speeds, the 50 LEVEL and DETUNE steps |

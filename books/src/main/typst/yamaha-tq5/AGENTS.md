@@ -13,7 +13,7 @@ The type code of the voice is `12`, not `42`. The book states the rule once, in 
 chapter, and never presents the group byte of the older 4-operator instruments as the type code.
 
 The VMEM bulk always carries 32 user voices, whatever the selected bank and voice, and its byte count
-is a fixed value. The 100-voice backup is the 4-frame panel bulk at the voices 0, 25, 50 and 75.
+is a fixed value. The 100-voice backup is the 4-message panel bulk at the voices 0, 25, 50 and 75.
 
 The sequencer is a container of its own: ASCII hexadecimal, packets of 256 binary bytes, a repeated
 header outside the checksum. The book separates the NSEQ framing from the decoded track stream and
@@ -28,7 +28,7 @@ from the 38-byte song data.
 | `part1-overview.typ` | Part I, chapter 1: the data model, the 4-operator voice, the sequencer, the scope |
 | `part1-history.typ` | Chapter 2: Chowning and FM, the DX7, the 4-operator family, the TQ-5 |
 | `part1-hardware.typ` | Chapter 3: the 6803, the YM2414B, the SRAM, the polyphony, the family |
-| `part1-frames.typ` | Chapter 4: the classes, the type codes, the checksum, the switch remote |
+| `part1-frames.typ` | Chapter 4: the commands, the type codes, the checksum, the switch remote |
 | `part1-addressing.typ` | Chapter 5: the edit buffer, the 100 voices, the panel bulk, the memory protect |
 | `part2-vced.typ` | Part II, chapter 1: the 93-byte VCED block |
 | `part2-vmem.typ` | Chapter 2: the 128-byte VMEM block and the 91 useful bytes |
@@ -60,15 +60,14 @@ from the 38-byte song data.
 - *song data*: the 38-byte block of track and song settings.
 - *NSEQ*: the sequence container, ASCII hexadecimal, 256 binary bytes per packet.
 - *type code*: the byte that follows the class byte in a parameter change (`12`, `13`, `10`, `24`).
-- *command name*: `CMD_PARM`, `CMD_BULK`, `CMD_REQUEST` for the 3 message classes.
+- *command name*: `CMD_PARAM`, `CMD_BULK`, `CMD_REQUEST` for the 3 commands.
 
 ## Rules specific to this book
 
 - The voice type code is `12`; the additional voice type code is `13`. The book never writes `42`.
 - The VMEM byte count is the fixed value `20 00`; it is a constant, not the payload size.
 - A universal block always carries its 10-character name, and the checksum covers the name.
-- The 100 voices are read as 4 VMEM frames of the panel bulk, at the voices 0, 25, 50 and 75; the
-  frames overlap, and a backup keeps each voice once.
+- The 100 voices are read as 4 VMEM messages of the panel bulk, at the voices 0, 25, 50 and 75; the\n  messages overlap, and a backup keeps each voice once.
 - The effect and the system setup are written through their bulks; the parameter change is not
   routed to them.
 - The sequencer has 2 containers: the NSEQ sequence and the 38-byte song data. The book describes

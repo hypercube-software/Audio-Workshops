@@ -5,7 +5,7 @@
 
 #chapter("The multi block", l: "chap-multi")
 
-A multi is the setup of the 16 parts. The frame is
+A multi is the setup of the 16 parts. The message is
 `F0 43 0n 7E 01 5A LM  0012ME <208 bytes> ck F7`. The `BULKDMP` #ident("LM  0012ME") carries 1 multi as 208 bytes; the
 `BULKDMP` #ident("LM  0012MU") carries the 16 multis of the user memory, 3328 bytes.
 

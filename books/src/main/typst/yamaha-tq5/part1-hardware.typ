@@ -7,6 +7,11 @@ The TQ-5 is the desktop version of the YS200. The 2 instruments share the FM gen
 the effect processor and the protocol; the TQ-5 has no keyboard, no wheels and no breath input, and it
 adds an 8-track sequencer.
 
+#figure(
+  image("assets/tq5-board.jpg", width: 95%),
+  caption: [Inside the TQ-5],
+)
+
 == The processors
 
 #kfigure(
@@ -28,6 +33,16 @@ adds an 8-track sequencer.
   ),
   caption: [The components of the TQ-5],
 ) <tab-components>
+
+#figure(
+  grid(
+    columns: (1fr, 1fr),
+    column-gutter: 8pt,
+    align(center, image("assets/ym2414b.jpg", width: 100%)),
+    align(center, image("assets/ym3413.jpg", width: 100%)),
+  ),
+  caption: [The YM2414B and the YM3413],
+)
 
 The CPU sees the program ROM in the `8000`-`FFFF` window, in 1 of 4 banks of 32 KB. The bank register
 selects the bank; the interrupt vectors at the end of each bank carry their own copy.

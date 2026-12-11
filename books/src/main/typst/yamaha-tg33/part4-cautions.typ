@@ -49,8 +49,7 @@ previous chapters.
 
 == Compatibility
 
-- *SY22 multi*: the 1504-byte multi block of a `BULKDMP` #ident("PK  2203VM") is read with the frame and
-  ignored. The multis of the TG-33 come from its own #ident("LM  0012ME") and #ident("LM  0012MU") dumps.
+- *SY22 multi*: the 1504-byte multi block of a `BULKDMP` #ident("PK  2203VM") is read as a message and ignored. The multis of the TG-33 come from its own #ident("LM  0012ME") and #ident("LM  0012MU") dumps.
 - *Last vector step*: the #ident("PK  2203AE") conversion sets the last step of LEVEL and DETUNE to `End`, while the
   #ident("PK  2203VM") conversion copies the stream. A voice that depends on its step 50 takes a different final
   position from the 2 paths.

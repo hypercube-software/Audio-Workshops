@@ -45,7 +45,7 @@ The same reply from an OS 2.10b unit ends with `02 0A` instead of `02 1E`.
 
 == Pressing a button
 
-The *Presets* key is button 12. The press, then the release:
+Button 12 is the *Presets* button. The press, then the release:
 
 #wireframe(
   (

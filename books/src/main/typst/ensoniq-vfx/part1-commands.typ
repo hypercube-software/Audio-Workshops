@@ -65,7 +65,7 @@ number plus `96`.
 Every press must be followed by its release. The manual recommends a delay of 2 to 300 milliseconds between 2
 commands, or at least between a press and its release.
 
-Button 12 is the *Presets* key: a press carries `12` and a release `108`.
+Button 12 is the *Presets* button: a press carries `12` and a release `108`.
 
 The command has no answer. A number outside the range produces the error `03`.
 
@@ -89,12 +89,12 @@ The command has no answer. A number outside the range produces the error `03`.
     [`13`], [Storage],
     [`14`], [Up arrow, INC],
     [`15`], [Down arrow, DEC],
-    [`16`], [Soft key 0, top left],
-    [`17`], [Soft key 1, top middle],
-    [`18`], [Soft key 2, top right],
-    [`19`], [Soft key 3, bottom left],
-    [`20`], [Soft key 4, bottom middle],
-    [`21`], [Soft key 5, bottom right],
+    [`16`], [Soft button 0, top left],
+    [`17`], [Soft button 1, top middle],
+    [`18`], [Soft button 2, top right],
+    [`19`], [Soft button 3, bottom left],
+    [`20`], [Soft button 4, bottom middle],
+    [`21`], [Soft button 5, bottom right],
     [`22`], [Master],
     [`25`], [MIDI Control],
     [`27`], [Program Control],

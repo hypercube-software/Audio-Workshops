@@ -6,7 +6,7 @@
 #chapter("The voice block", l: "chap-voice")
 
 A voice is the sound of 1 part. The `BULKDMP` #ident("LM  0012VE") carries it as 587 bytes.
-The frame is `F0 43 0n 7E 04 55 LM  0012VE <587 bytes> ck F7`.
+The message is `F0 43 0n 7E 04 55 LM  0012VE <587 bytes> ck F7`.
 
 The block also carries the hidden parameters, those with no `WPARAM` address: the tables mark them
 ■, and #cref(<chap-hidden>) gives their layout and their values.
