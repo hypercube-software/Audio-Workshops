@@ -410,7 +410,7 @@ PDF manuals are great because they often contain SysEx specifications, BUT here'
 
 Every guide below is a **free and open source** PDF book dedicated to the SysEx protocol of one device or one family of devices. Each book is also presented in the chapter of its manufacturer; this table simply collects all of them in one place.
 
-👉 These books would not have been possible without the help of **DeepSeek Flash**: producing the first 8 books required more than **9 billion tokens** of reverse engineering analysis, for a total cost of about **60 USD**. Everything is free: it is my donation to the community of synth enthusiasts.
+👉 These books would not have been possible without the help of **DeepSeek Flash**: producing the 13 books required more than **15 billion tokens** of reverse engineering analysis and Typst code generation, for a total cost of about **90 USD**. Everything is free: it is my donation to the community of synth enthusiasts.
 
 <!-- BEGIN BOOKS TABLE -->
 
