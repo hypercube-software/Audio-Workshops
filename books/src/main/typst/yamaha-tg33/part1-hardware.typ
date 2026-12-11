@@ -133,4 +133,4 @@ The TG-33 is the module version of the SY22 keyboard, with doubled specification
 - *Voices*: the TG-33 accepts SY22 voices and converts them to its own layout.
 - *Effects*: the effect data of the 2 instruments differ, and a converted SY22 voice takes the
   effect settings of the destination.
-- *Multis*: an SY22 multi block is read with the frame and ignored.
+- *Multis*: an SY22 multi block is read as a message and ignored.

@@ -88,8 +88,8 @@ conversion.
 
 == The front panel and the memory
 
-The panel has a *16 x 2 character LCD*, 8 menu and navigation buttons, the *DEMO* key under the display and 1 data
-wheel. The 8 buttons are the 4 edit menus (*MASTER*, *PRESET*, *MIDIMAP*, *HYPER*) and 4 navigation keys (*CURSOR*
+The panel has a *16 x 2 character LCD*, 8 menu and navigation buttons, the *DEMO* button under the display and 1 data
+wheel. The 8 buttons are the 4 edit menus (*MASTER*, *PRESET*, *MIDIMAP*, *HYPER*) and 4 navigation buttons (*CURSOR*
 left and right, *COPY*, *HOME/ENTER*).
 
 The RAM keeps *128 presets*, *128 hyperpresets* and *16 midimaps* on the Morpheus; the UltraProteus keeps the same

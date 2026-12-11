@@ -3,8 +3,7 @@
 
 #chapter("MIDI Protocol", l: "chap-frames")
 
-The TG-33 exchanges Yamaha SysEx messages. They all share 1 frame, and the frame selects 1 of
-6 commands. This chapter gives the frame, the commands and the fields of each command.
+The TG-33 exchanges Yamaha SysEx messages, and they all follow the same shape: 1 byte selects 1 of 6 commands. This chapter gives the shape of a message, the 6 commands and the fields of each one.
 
 == Commands
 
@@ -30,10 +29,10 @@ The TG-33 exchanges Yamaha SysEx messages. They all share 1 frame, and the frame
     (l_orange, [command]),
     (l_green, [arguments and payload]),
   ),
-  caption: [The frame of a message],
+  caption: [The shape of a message],
 )
 
-Every message of the TG-33 follows this frame.
+
 
 - *`F0`*: start of the exclusive message.
 - *`43`*: Yamaha manufacturer ID.

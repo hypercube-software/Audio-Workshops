@@ -71,8 +71,6 @@ blocks separate and states the compatibility rule once, in the last chapter.
 
 ## Rules specific to this book
 
-- The 3 commands are named `CMD_PARAM`, `CMD_BULK` and `CMD_REQUEST` in prose; their byte (`1n`, `0n`,
-  `2n`) appears only in the table that lists them.
 - The parameter numbers are decimal, as the manual and the message use them. A block offset is
   decimal, except in a bytefield where it is a hex position.
 - The VCED block is OP4, OP3, OP2, OP1; the VMEM block is OP4, OP2, OP3, OP1. State the order in the

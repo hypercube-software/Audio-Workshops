@@ -84,7 +84,7 @@ according to its `OUT ASGN` parameter.
     head([*Item*], [*Value*]),
     [Keyboard], [None],
     [Display], [LCD, 16 characters on 2 lines, backlit],
-    [Front keys], [POWER, STORE, UTILITY, EDIT, PLAY, PARAMETER −, PARAMETER +, DEC, INC, CURSOR, MASTER VOLUME],
+    [Front buttons], [POWER, STORE, UTILITY, EDIT, PLAY, PARAMETER −, PARAMETER +, DEC, INC, CURSOR, MASTER VOLUME],
     [MIDI], [IN, OUT, THRU],
     [Cassette], [Save and load interface],
     [Audio], [OUTPUT I/MIX, OUTPUT II, PHONES],

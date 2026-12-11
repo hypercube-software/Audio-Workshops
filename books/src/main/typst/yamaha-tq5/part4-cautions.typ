@@ -3,14 +3,14 @@
 
 #chapter("Cautions", l: "chap-cautions")
 
-The points below lose data or a transfer. They follow from the frames and from the memories described in
+The points below lose data or a transfer. They follow from the messages and from the memories described in
 the previous chapters.
 
 == The identifiers
 
-- The type code of the voice is `12`, not `42`. A frame written with `42` is ignored.
+- The type code of the voice is `12`, not `42`. A message written with `42` is ignored.
 - The type code of the additional voice is `13`.
-- The 3 message classes share the channel nibble. The receive channel is used by a request and by a
+- The 3 commands share the channel nibble. The receive channel is used by a request and by a
   parameter change, the transmit channel by a dump.
 
 == The byte count
@@ -24,7 +24,7 @@ the previous chapters.
 
 == The checksum
 
-- The checksum covers the name and the data, not the frame header.
+- The checksum covers the name and the data, not the message header.
 - A universal block carries the name in its checksum; the VCED and VMEM carry the data only.
 - The instrument accepts a block whose checksum is valid as a write; it emits no error for a wrong
   checksum. A tool verifies the checksum after a read and recomputes it before a write.
@@ -40,7 +40,7 @@ the previous chapters.
 == The memories
 
 - The VMEM reads and writes the user voices 0 to 31, whatever bank and voice are selected.
-- The complete 100-voice memory needs the 4 frames of the panel bulk, at the voices 0, 25, 50 and 75.
+- The complete 100-voice memory needs the 4 messages of the panel bulk, at the voices 0, 25, 50 and 75.
 - The memory protect `MLOCK` blocks the VMEM write and leaves the edit-buffer writes active.
 
 #caveat[
@@ -60,7 +60,7 @@ the previous chapters.
 - The sequence is ASCII hexadecimal, in packets of 256 binary bytes.
 - Each packet repeats the 12-byte header, and the repeated header is outside the checksum.
 - The NSEQ is requested by its universal name; the direct request `0A` receives no answer.
-- The remote switch and the SysEx writes are ignored in sequencer mode. The REC, START and STOP keys are
+- The remote switch and the SysEx writes are ignored in sequencer mode. The REC, START and STOP buttons are
   physical.
 
 == The remote switch
@@ -69,12 +69,12 @@ the previous chapters.
 - The remote switch returns no answer.
 - The remote switch is received on any receive channel.
 
-== The large frames
+== The large messages
 
-A VMEM frame of 4104 bytes needs a receive buffer of at least 4104 bytes. The NSEQ frame grows with the
-song; a tool reads the frames until the final `F7` and decodes each packet.
+A VMEM message of 4104 bytes needs a receive buffer of at least 4104 bytes. The NSEQ message grows with the
+song; a tool reads the messages until the final `F7` and decodes each packet.
 
 == The family
 
 The TQ-5 and the YS200 share the protocol. A librarian that targets the TQ-5 also reaches a YS200, and
-the reverse. The models of the family differ in their physical controls, not in the frames.
+the reverse. The models of the family differ in their physical controls, not in the messages.

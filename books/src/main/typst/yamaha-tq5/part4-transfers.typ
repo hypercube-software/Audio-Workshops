@@ -34,7 +34,7 @@ the instrument.
 #kfigure(
   ptable(
     columns: (auto, auto, auto),
-    head([*Request*], [*Block*], [*Frame*]),
+    head([*Request*], [*Block*], [*Length*]),
     [`F0 43 2n 03 F7`], [VCED], [101],
     [`F0 43 2n 04 F7`], [VMEM, 32 voices], [4104],
   ),
@@ -80,8 +80,8 @@ The name is compared character by character. Only a few suffixes are accepted.
   caption: [The universal names and their answers],
 ) <tab-names>
 
-The composite names return their blocks in the order of the table. A tool reads the frames until the
-chain is complete: a request for `LM  8036EF` returns 4 frames.
+The composite names return their blocks in the order of the table. A tool reads the messages until the
+chain is complete: a request for `LM  8036EF` returns 4 messages.
 
 Any other suffix is rejected without a response.
 
@@ -90,21 +90,21 @@ Any other suffix is rejected without a response.
 The sequence is requested by the universal name `LM  NSEQ`. The direct request `F0 43 2n 0A F7` receives
 no answer on the instrument.
 
-The answer is a frame of 530 bytes for an empty sequence, and more packets for a longer one. The sequence
+The answer is a message of 530 bytes for an empty sequence, and more packets for a longer one. The sequence
 is read with #cref(<chap-sequencer>) as a reference.
 
 == The panel bulk
 
-The complete 100-voice backup is not a single block. The panel bulk sends 4 VMEM frames, at the voices 0,
-25, 50 and 75, each preceded by the 7-byte frame `F0 43 1n 24 07 0n F7`. A tool that drives the panel
-writes the same sequence of frames.
+The complete 100-voice backup is not a single block. The panel bulk sends 4 VMEM messages, at the voices 0,
+25, 50 and 75, each preceded by the 7-byte message `F0 43 1n 24 07 0n F7`. A tool that drives the panel
+writes the same sequence of messages.
 
-== The large frames
+== The large messages
 
 #kfigure(
   ptable(
     columns: (auto, auto),
-    head([*Block*], [*Maximum frame*]),
+    head([*Block*], [*Maximum length*]),
     [VCED], [101],
     [VMEM], [4104],
     [ACED], [41],
@@ -114,10 +114,10 @@ writes the same sequence of frames.
     [NSEQ], [Variable],
     [Song data], [Variable],
   ),
-  caption: [The length of the frames],
-) <tab-frame-lengths>
+  caption: [The length of the messages],
+) <tab-message-lengths>
 
-The VMEM of 4104 bytes is the largest regular frame. The NSEQ frame grows with the song, in packets of
+The VMEM of 4104 bytes is the largest regular message. The NSEQ message grows with the song, in packets of
 256 binary bytes.
 
 == The response filter

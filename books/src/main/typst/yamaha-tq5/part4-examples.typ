@@ -3,7 +3,7 @@
 
 #chapter("Complete messages", l: "chap-examples")
 
-The messages of this chapter are complete frames, ready to send on a MIDI port. The channel is 1, i.e.
+The messages of this chapter are complete messages, ready to send on a MIDI port. The channel is 1, i.e.
 `n = 0`, unless stated otherwise.
 
 == Reading the voice
@@ -184,7 +184,7 @@ of #cref(<chap-system>).
   caption: [Request for the sequence],
 ) <fig-ex-request-nseq>
 
-The answer is 1 NSEQ frame of 530 bytes for an empty sequence. The data is ASCII hexadecimal, in packets
+The answer is 1 NSEQ message of 530 bytes for an empty sequence. The data is ASCII hexadecimal, in packets
 of 512 characters.
 
 == Writing 1 parameter

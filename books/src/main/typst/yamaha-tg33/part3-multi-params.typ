@@ -3,7 +3,7 @@
 
 #chapter("The multi parameters", l: "chap-multi-params")
 
-The multi parameters travel in a `WPARAM`, in group `04`. The generic frame is in
+The multi parameters travel in a `WPARAM`, in group `04`. The generic message layout is in
 #cref(<chap-frames>).
 
 == The common parameters

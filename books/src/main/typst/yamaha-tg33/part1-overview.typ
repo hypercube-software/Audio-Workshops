@@ -66,8 +66,7 @@ to its native layout on reception. An SY22 multi block of 1504 bytes travels wit
 
 This guide describes each object in 2 forms:
 
-- *The block*: the complete data, carried by a `BULKDMP`. The block chapter gives the frame, the
-  size and the payload map.
+- *The block*: the complete data, carried by a `BULKDMP`. The block chapter gives the message, its size and its payload map.
 - *The parameters*: 1 field at a time, written by a `WPARAM`. The parameter chapter gives the group,
   the subtype, the address and the value.
 

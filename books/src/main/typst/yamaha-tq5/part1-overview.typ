@@ -13,6 +13,11 @@ Its voices, its system setup, its effect settings and its songs can be read and 
 *SysEx* messages. This guide describes that protocol precisely enough to implement editors,
 librarians and backup tools for the instrument.
 
+#figure(
+  image("assets/tq5-front.jpg", width: 88%),
+  caption: [The TQ-5],
+)
+
 == The data model
 
 The instrument organises its data in 7 blocks and 1 sequence container:
@@ -39,7 +44,7 @@ A voice has 2 destinations:
 - The *user memory* holds 100 voices. A write to a memory replaces the stored voice.
 
 The VCED, ACED and ACED2 blocks describe 1 voice together. A parameter change writes the edit buffer.
-A VMEM bulk reads or writes 32 user voices; the panel bulk sends 4 VMEM frames that cover the 100
+A VMEM bulk reads or writes 32 user voices; the panel bulk sends 4 VMEM messages that cover the 100
 voices.
 
 The 100 preset voices live in ROM and are read-only. The 100 user voices and the song memory are backed
@@ -70,7 +75,7 @@ This guide covers the protocol of the instrument. 2 areas belong to other docume
 
 - The sound engine: this guide gives the name, the range and the position of each parameter; the
   owner's manual describes how a parameter shapes the sound.
-- The front panel: the owner's manual covers the menus, the display and the editing keys.
+- The front panel: the owner's manual covers the menus, the display and the editing buttons.
 
 This guide states the behaviour of the instrument. It gives the type code, the parameter number and the
 block offset as they travel in the messages.
@@ -80,7 +85,7 @@ block offset as they travel in the messages.
 A *parameter number* is the value carried by a parameter change. A *block offset* is the position of a
 byte in a stored block. The 2 numbering schemes differ, and a table always names the one it uses.
 
-The frame bytes are hexadecimal. The ranges and the parameter numbers of the tables are decimal, as the
+The message bytes are hexadecimal. The ranges and the parameter numbers of the tables are decimal, as the
 message uses them. A 14-bit byte count is carried on 2 bytes of 7 bits, high bits first.
 
 The examples use channel 1, i.e. `n = 0`, unless stated otherwise.

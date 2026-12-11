@@ -25,10 +25,9 @@ sequencer, a rhythm machine and digital effects, and the *TQ5* was its module, w
 for 1 of them played on the others.
 
 #figure(
-  image("assets/tq5.jpg", width: 62%),
-  caption: [The TQ-5#footnote[Photo: fm_andreas,
-    #link("https://creativecommons.org/licenses/by/2.0/")[CC BY 2.0], via
-    #link("https://commons.wikimedia.org/wiki/File:Yamaha_TQ5_(EOS).jpg")[Wikimedia Commons].]],
+  image("assets/ys200.jpg", width: 72%),
+  caption: [The YS200#footnote[Photo:
+    #link("https://www.deepsonic.ch/deep/htm/yamaha_ys200.php")[Deepsonic].]],
 )
 
 The *YS100* and the *B200* completed the family, and the TQ5 sat at its end: 100 voices, 8 songs and the

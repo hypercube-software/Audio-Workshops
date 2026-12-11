@@ -6,7 +6,7 @@
 #chapter("System setup", l: "chap-system")
 
 The system setup is a universal block of 100 bytes. Its name is `LM  8036S` and its byte count is
-`00 6E`, for a frame of 118 bytes.
+`00 6E`, for a message of 118 bytes.
 
 #figure(
   frame(
@@ -25,7 +25,7 @@ The system setup is a universal block of 100 bytes. Its name is `LM  8036S` and 
       bytes(1, fill: l_gray)[F7],
       bytes(10)[ ],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [universal bulk]),
     (l_green, [byte count 110, name included]),
     (l_red, [system name]),
@@ -101,7 +101,7 @@ The only system parameter reachable by a parameter change is the master tuning: 
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [system type]),
     (l_purple, [parameter 123, high byte 0 and value 0-127]),
   ),
@@ -119,35 +119,46 @@ the 100 bytes, replaces the byte and writes the block back with a new checksum.
 
 == The switch remote
 
-The front keys are emulated with the type 24 and a parameter number from 91 to 127.
+The front buttons are emulated with the type 24 and a parameter number from 91 to 127.
 
 #kfigure(
   ptable(
-    columns: (auto, auto, auto, auto),
-    head([*Parameter*], [*Key*], [*Parameter*], [*Key*]),
-    [`91-100`], [Ten keys 1-0], [`111`], [EG],
-    [`101`], [Ten key -], [`112`], [TONE],
-    [`102`], [Ten key +], [`113`], [LFO],
-    [`103`], [Left -], [`114`], [EFFECT],
-    [`104`], [Left +], [`115`], [NAME],
-    [`105`], [Left centre -], [`116`], [CARD],
-    [`106`], [Left centre +], [`117`], [USER],
-    [`107`], [Right centre -], [`118`], [PRESET],
-    [`108`], [Right centre +], [`119`], [SV/LD],
-    [`109`], [Right -], [`120`], [JOB],
-    [`110`], [Right +], [`121`], [STORE],
-    [—], [—], [`122`], [EXIT],
-    [—], [—], [`123`], [SEQ/PLAY],
-    [—], [—], [`124`], [REC],
-    [—], [—], [`125`], [STOP/CONT],
-    [—], [—], [`126`], [START],
-    [—], [—], [`127`], [Power on reset],
+    columns: (auto, 1fr),
+    head([*Parameter*], [*Button*]),
+    [`91-100`], [Numeric buttons 1-0],
+    [`101`], [Numeric button −],
+    [`102`], [Numeric button +],
+    [`103`], [Left -],
+    [`104`], [Left +],
+    [`105`], [Left centre -],
+    [`106`], [Left centre +],
+    [`107`], [Right centre -],
+    [`108`], [Right centre +],
+    [`109`], [Right -],
+    [`110`], [Right +],
+    [`111`], [EG],
+    [`112`], [TONE],
+    [`113`], [LFO],
+    [`114`], [EFFECT],
+    [`115`], [NAME],
+    [`116`], [CARD],
+    [`117`], [USER],
+    [`118`], [PRESET],
+    [`119`], [SV/LD],
+    [`120`], [JOB],
+    [`121`], [STORE],
+    [`122`], [EXIT],
+    [`123`], [SEQ/PLAY],
+    [`124`], [REC],
+    [`125`], [STOP/CONT],
+    [`126`], [START],
+    [`127`], [Power on reset],
   ),
   caption: [The switches],
 ) <tab-switches>
 
-The parameter is the switch number plus 91. The 10 keys enter a 0-based voice index, like a program
-change: the keys 0 then 1 select the voice 1. The switch 127 resets the instrument.
+The parameter is the switch number plus 91. The 10 buttons enter a 0-based voice index, like a
+program change: the buttons 0 then 1 select the voice 1. The switch 127 resets the instrument.
 
 #figure(
   frame(
@@ -163,7 +174,7 @@ change: the keys 0 then 1 select the voice 1. The switch 127 resets the instrume
       bytes(1, fill: l_purple)[dd],
       bytes(1, fill: l_gray)[F7],
     ),
-    (l_blue, [class and channel]),
+    (l_blue, [command and basic channel]),
     (l_orange, [switch remote]),
     (l_purple, [switch 91-127, released 00 or pressed 7F]),
   ),

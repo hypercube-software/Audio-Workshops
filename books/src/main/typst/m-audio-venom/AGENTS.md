@@ -91,8 +91,6 @@ explain it again.
   documentation.
 - Every parameter table gives the parameter offset and the dump index. The 2 columns are
   independent; the offset is an identifier, not a position in the block.
-- Commands are named in prose (`CMD_READ`, `DMP_DATA`, `MSG_ACK`); their code (`01`, `02`, `7F`)
-  appears only in the table that lists the codes.
 - A field marked *Off/On* is a byte: `0` to `63` is Off, `64` to `127` is On.
 - The bank of a message is 1-based; `PartMap [PARTn].Bank` is 0-based. State the conversion once, in
   the Addressing chapter.

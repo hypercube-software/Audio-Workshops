@@ -20,7 +20,7 @@ with #ident("PK  2203") instead of #ident("LM  0012").
 
 == The single voice
 
-A `BULKDMP` #ident("PK  2203AE") carries 1 SY22 voice of 574 bytes in a frame of 602 bytes. The instrument converts
+A `BULKDMP` #ident("PK  2203AE") carries 1 SY22 voice of 574 bytes in a message of 602 bytes. The instrument converts
 it to the native voice, which the `QBULKDMP` #ident("LM  0012VE") reads back.
 
 #figure(

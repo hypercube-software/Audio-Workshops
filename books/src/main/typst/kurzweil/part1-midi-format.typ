@@ -89,7 +89,7 @@ The amount of messages handled by a Kurzweil is a little bit intimidating.
     [`MOVEBANK`], [`0F`], [Moves all the objects of a bank to another bank],
     [`LOADMACRO`], [`10`], [Loads the macro in memory],
     [`MACRODONE`], [`11`], [Answer to `LOADMACRO` (`00` success, `01` failure)],
-    [`PANEL`], [`14`], [Sends front-panel key presses, 3 bytes per key event],
+    [`PANEL`], [`14`], [Sends front-panel button presses, 3 bytes per button event],
     [`ALLTEXT`], [`15`], [Asks for the 320 characters of the display],
     [`PARAMVALUE`], [`16`], [Asks for the value of the current parameter],
     [`PARAMNAME`], [`17`], [Asks for the name of the current parameter],
@@ -432,13 +432,13 @@ A program in packed format is `0F9A` bytes vs `184C` bytes in nibble format.
       bytes(1, fill: l_gray)[`78`],
       bytes(1, fill: l_orange)[`14`],
       bytes(1, fill: l_green)[action],
-      bytes(1, fill: l_purple)[key],
+      bytes(1, fill: l_purple)[button],
       bytes(1, fill: l_purple)[repeat],
       bytes(1, fill: l_gray)[`F7`],
       bytes(1, fill: white)[],
     ),
   ),
-  caption: [`PANEL` with one key event: each key is a 3-byte event],
+  caption: [`PANEL` with one button event: each button is a 3-byte event],
 )
 
 

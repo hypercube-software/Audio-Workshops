@@ -3,7 +3,7 @@
 
 #chapter("The BULKDMP command", l: "chap-bulk")
 
-A `BULKDMP` carries a complete block or a group of blocks. The same frame serves as a write and as
+A `BULKDMP` carries a complete block or a group of blocks. The same message serves as a write and as
 the answer to a `QBULKDMP`. #cref(<chap-frames>) gives the layout of the message; this chapter gives the
 7 types, their sizes and their sequence.
 

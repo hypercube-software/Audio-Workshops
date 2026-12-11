@@ -11,7 +11,7 @@ The protocol has no general address space. Each block is named by its format byt
 The voice edit buffer holds the voice the instrument works with. A parameter change with the type 12
 writes it; a parameter change with the type 13 writes its additional parameters. A VCED bulk replaces
 it. The edit buffer is not stored in a memory by itself: the instrument copies it to a user voice when
-it receives `STORE`, from the front key or from the remote switch.
+it receives `STORE`, from the front button or from the remote switch.
 
 == The user memory
 
@@ -32,8 +32,8 @@ The VMEM bulk reads and writes the user memory.
 
 The dump is not a snapshot of the selected bank: the preset ROM is never the source of a VMEM dump.
 
-The complete 100-voice memory is sent by the panel bulk, in 4 VMEM frames. Each frame starts at a
-different voice, so the 4 frames overlap.
+The complete 100-voice memory is sent by the panel bulk, in 4 VMEM messages. Each message starts at a
+different voice, so the 4 messages overlap.
 
 #kfigure(
   ptable(
@@ -44,14 +44,14 @@ different voice, so the 4 frames overlap.
     [3], [50], [Voices 50-81],
     [4], [75], [Voices 75-99 and 7 initial voices],
   ),
-  caption: [The 4 frames of the panel bulk],
+  caption: [The 4 messages of the panel bulk],
 ) <tab-panel-bulk>
 
 Blocks 1 to 3 carry 32 real voices, and their last 7 voices overlap the next block. Block 4 is padded
-to 32 with initial voices. Each block is preceded by the 7-byte frame `F0 43 1n 24 07 0n F7`, where `n`
+to 32 with initial voices. Each block is preceded by the 7-byte message `F0 43 1n 24 07 0n F7`, where `n`
 is the block number from 1 to 4. This is the only use of the switch remote with a parameter below 91.
 
-A backup that needs all 100 voices reads the 4 frames and keeps each voice once.
+A backup that needs all 100 voices reads the 4 messages and keeps each voice once.
 
 == The memory protect
 
