@@ -1,6 +1,6 @@
 # Audio-Workshops
 
-Multi-module Maven project (Java 21, Spring Boot 3.4.6, Lombok). MIDI/Audio workshop code plus production apps.
+Multi-module Maven project (Java 24, Spring Boot 3.4.6, Lombok). MIDI/Audio workshop code plus production apps.
 
 ## Modules
 
