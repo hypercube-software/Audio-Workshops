@@ -16,6 +16,12 @@
         <javafx.version>21</javafx.version>
         <jackson.version.core>2.15.4</jackson.version.core>
         <spring-shell.version>3.3.4</spring-shell.version>
+        <!-- CI and tests run on JDK 24 (see .github/workflows/maven.yml); the bytecode target
+             stays Java 21, inherited from the parent POM. -->
+        <!-- Mockito 5.20 and Byte Buddy 1.17.8 support Java 24. Spring Boot 3.4.6 pins older
+             versions (Mockito 5.14 / Byte Buddy 1.15) which stop at Java 23. -->
+        <mockito.version>5.20.0</mockito.version>
+        <byte-buddy.version>1.17.8</byte-buddy.version>
         <!-- JavaFX native classifier: win (default), mac (osx-intel), mac-aarch64 (osx-arm).
              Do NOT use the property name javafx.platform: the org.openjfx parent POM has a
              self-referencing profile on it which breaks Maven 3.9 resolution. -->
@@ -76,7 +82,7 @@
         <dependency>
             <groupId>net.bytebuddy</groupId>
             <artifactId>byte-buddy</artifactId>
-            <version>1.15.1</version>
+            <version>${byte-buddy.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -183,6 +189,15 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- Mockito 5 uses the inline mock maker and self-attaches to the JVM. Load it as
+                         an agent so JDK 21+ does not warn about dynamic agent loading. -->
+                    <argLine>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar -Xshare:off</argLine>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
