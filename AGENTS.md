@@ -97,7 +97,7 @@ Gotchas:
 
 ## CI
 
-- `maven.yml` — Maven build (Linux, JDK 21, Node 20)
+- `maven.yml` - Maven build (Linux, JDK 24, Node 20)
 - `release.yml` — Manual release (Windows + macOS, GraalVM, uploads artifacts per platform)
 - `doc.yml` — Typst books + Docsify site → GitHub Pages
 
