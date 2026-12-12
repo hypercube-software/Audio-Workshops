@@ -74,6 +74,24 @@ class MidiDeviceLibraryTest {
         file.delete();
     }
 
+    private static byte[] k2600Frame(int command, int... body) {
+        return k2600FrameForDevice(0x00, command, body);
+    }
+
+    private static byte[] k2600FrameForDevice(int deviceId, int command, int... body) {
+        byte[] frame = new byte[6 + body.length];
+        frame[0] = (byte) 0xF0;
+        frame[1] = 0x07;
+        frame[2] = (byte) deviceId;
+        frame[3] = 0x78;
+        frame[4] = (byte) command;
+        for (int i = 0; i < body.length; i++) {
+            frame[5 + i] = (byte) body[i];
+        }
+        frame[frame.length - 1] = (byte) 0xF7;
+        return frame;
+    }
+
     @Test
     void load() {
         // WHEN
@@ -133,6 +151,89 @@ class MidiDeviceLibraryTest {
         assertTrue(device.getFirewall()
                 .match(new byte[]{(byte) 0xF0, 0x47, 0x00, 0x25, 0x20, 0x00, 0x03, 0x50, 0x00, 0x18, (byte) 0xF7})
                 .isEmpty());
+    }
+
+    @Test
+    void loadK2600RFirewall() {
+        // GIVEN
+        MidiDeviceDefinition device = midiDeviceLibrary.getDevice("K2600R")
+                .orElseThrow();
+
+        // THEN: 7 protected object types x 3 write commands.
+        assertTrue(device.getFirewall()
+                .isEnabled());
+        assertEquals(21, device.getFirewall()
+                .getRules()
+                .size());
+
+        // WRITE (09) to a 68k code object, DSP microcode or a system table is blocked.
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x09, 0x00, 0x64, 0x00, 0x10))
+                .isPresent()); // TABLE (Master id 16)
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x09, 0x00, 0x62))
+                .isPresent()); // X_CODE
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x09, 0x00, 0x72))
+                .isPresent()); // SHAPE
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x09, 0x00, 0x73))
+                .isPresent()); // F_PROC
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x09, 0x01, 0x0E))
+                .isPresent()); // DITHER
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x09, 0x01, 0x0F))
+                .isPresent()); // KDFX_ALG
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x09, 0x01, 0x10))
+                .isPresent()); // STUDIO_PARAM
+
+        // LOAD (01) and NEW (06) use the same type filter.
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x01, 0x00, 0x64))
+                .isPresent());
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x06, 0x01, 0x10))
+                .isPresent());
+
+        // The device ID is ignored.
+        assertTrue(device.getFirewall()
+                .match(k2600FrameForDevice(0x7F, 0x09, 0x00, 0x64))
+                .isPresent());
+
+        // Normal user objects are allowed.
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x09, 0x01, 0x04, 0x00, 0x01))
+                .isEmpty()); // WRITE PROGRAM
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x01, 0x01, 0x04, 0x00, 0x01))
+                .isEmpty()); // LOAD PROGRAM
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x06, 0x01, 0x04, 0x00, 0x01))
+                .isEmpty()); // NEW PROGRAM
+
+        // Destructive commands and panel/macro automation are intentionally left allowed.
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x07, 0x00, 0x64, 0x00, 0x10))
+                .isEmpty()); // DEL TABLE
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x0E, 0x00, 0x00, 0x7F))
+                .isEmpty()); // DELBANK, all types and banks
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x14, 0x08, 0x01, 0x00))
+                .isEmpty()); // PANEL
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x10))
+                .isEmpty()); // LOADMACRO
+
+        // Read commands are allowed.
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x0A, 0x01, 0x04, 0x00, 0x01, 0x01))
+                .isEmpty()); // READ PROGRAM
+        assertTrue(device.getFirewall()
+                .match(k2600Frame(0x04, 0x01, 0x04, 0x00, 0x01))
+                .isEmpty()); // DIR PROGRAM
     }
 
     @Test
