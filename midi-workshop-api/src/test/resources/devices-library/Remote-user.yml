@@ -1,0 +1,4 @@
+deviceName: "Remote"
+brand: "Test"
+outputMidiDevice: "hypercube.serverpit.com:10192"
+remotePassword: "secret"

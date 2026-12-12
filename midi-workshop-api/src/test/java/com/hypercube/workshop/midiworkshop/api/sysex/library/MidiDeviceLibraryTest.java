@@ -2,6 +2,7 @@ package com.hypercube.workshop.midiworkshop.api.sysex.library;
 
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
 import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewallRule;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientCredentials;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerValueType;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiControllerValue;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
@@ -234,6 +235,20 @@ class MidiDeviceLibraryTest {
         assertTrue(device.getFirewall()
                 .match(k2600Frame(0x04, 0x01, 0x04, 0x00, 0x01))
                 .isEmpty()); // DIR PROGRAM
+    }
+
+    @Test
+    void loadRemoteDevice() {
+        // GIVEN / WHEN
+        MidiDeviceDefinition device = midiDeviceLibrary.getDevice("Remote")
+                .orElseThrow();
+
+        // THEN: host:port is completed with the device name for both directions
+        String definition = "hypercube.serverpit.com:10192:Remote";
+        assertEquals(definition, device.getOutputMidiDevice());
+        assertEquals(definition, device.getInputMidiDevice());
+        assertEquals("secret", device.getRemotePassword());
+        assertEquals("secret", NetworkClientCredentials.getPassword(definition));
     }
 
     @Test

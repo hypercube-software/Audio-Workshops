@@ -6,6 +6,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
 import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewall;
 import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewallRule;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientCredentials;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiBankFormat;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
@@ -96,6 +97,7 @@ public class MidiDeviceLibrary {
     public void load(File applicationFolder) {
         devices.clear();
         devicesPerNetworkId.clear();
+        NetworkClientCredentials.clear();
         File libraryFolder = Optional.ofNullable(System.getenv(ENV_MDL_FOLDER))
                 .map(File::new)
                 .orElse(new File(applicationFolder.getAbsolutePath(), DEVICES_LIBRARY_FOLDER));
@@ -128,7 +130,10 @@ public class MidiDeviceLibrary {
                         })
                         .map(this::sanityCheck)
                         .flatMap(Optional::stream)
-                        .forEach(midiDevice -> devices.put(midiDevice.getDeviceName(), midiDevice));
+                        .forEach(midiDevice -> {
+                            devices.put(midiDevice.getDeviceName(), midiDevice);
+                            registerRemoteCredentials(midiDevice);
+                        });
 
             } catch (IOException e) {
                 throw new MidiConfigError("Unable to read library folder:" + libraryFolder.toString());
@@ -343,6 +348,9 @@ public class MidiDeviceLibrary {
         if (user.getDawMidiDevice() != null) {
             org.setDawMidiDevice(user.getDawMidiDevice());
         }
+        if (user.getRemotePassword() != null) {
+            org.setRemotePassword(user.getRemotePassword());
+        }
         if (user.getFirewall()
                 .isEnabled()) {
             org.setFirewall(MidiFirewall.merge(org.getFirewall(), user.getFirewall()));
@@ -454,6 +462,33 @@ public class MidiDeviceLibrary {
             midiDeviceDefinition.setOutputMidiDevice(outputMidiDevice);
             midiDeviceDefinition.setInputMidiDevice(outputMidiDevice);
         }
+    }
+
+    /**
+     * Bind the password of a remote device to its final network definition.
+     * <p>Called after the user settings are merged, so the password travels with the definition
+     * used by {@link NetworkMidiOutPort} when the session is opened.</p>
+     */
+    private void registerRemoteCredentials(MidiDeviceDefinition device) {
+        String outputMidiDevice = device.getOutputMidiDevice();
+        if (outputMidiDevice != null && NetworkMidiOutPort.isRemoteAddress(outputMidiDevice)) {
+            NetworkClientCredentials.setPassword(outputMidiDevice, device.getRemotePassword());
+        }
+    }
+
+    /**
+     * Update the network credentials after a successful edition in the device ports dialog.
+     * <p>The previous definition is forgotten so a removed or changed endpoint does not keep an
+     * obsolete password in memory.</p>
+     *
+     * @param device             the updated definition
+     * @param previousDefinition the remote definition used before the edition, can be null
+     */
+    public void applyRemoteAccess(MidiDeviceDefinition device, String previousDefinition) {
+        if (previousDefinition != null && !previousDefinition.equals(device.getOutputMidiDevice())) {
+            NetworkClientCredentials.setPassword(previousDefinition, null);
+        }
+        registerRemoteCredentials(device);
     }
 
     /**

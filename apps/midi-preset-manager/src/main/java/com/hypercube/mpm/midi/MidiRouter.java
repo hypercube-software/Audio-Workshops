@@ -468,6 +468,16 @@ public class MidiRouter {
                 .getStatus() <= 0xF0) {
             log.info("Receive from DAW, targeting {}: {}", outputDevice.getDeviceName(), event);
         }
+        // The output may be a local port or a remote one. Open it on first use so a device driven
+        // only by the DAW works, even when it is not the main destination.
+        try {
+            if (!midiOutPort.isOpen()) {
+                midiOutPort.open();
+            }
+        } catch (RuntimeException e) {
+            log.error("Unable to open DAW destination '{}' for device '{}'", midiOutPort.getName(), outputDevice.getDeviceName(), e);
+            return;
+        }
 
         List<CustomMidiEvent> transformed = inputTransformers.get(outputDevice.getDeviceName())
                 .transform(-1, event);

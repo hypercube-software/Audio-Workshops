@@ -1,39 +1,38 @@
 package com.hypercube.mpm.javafx.widgets.dialog.ports;
 
 import com.hypercube.mpm.config.ConfigurationService;
-import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
+import com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccess;
+import com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccessDialogController;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.JavaFXSpringController;
 import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
 import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.ComboBoxTableCell;
-import javafx.scene.control.cell.PropertyValueFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @JavaFXSpringController
 public class DevicesPortsDialogController extends DialogController<DevicesPortsDialog, Void> {
-    public static final String INPUT_MIDI_DEVICE_YAML_DEFINITION = "inputMidiDevice:";
-    public static final String OUTPUT_MIDI_DEVICE_YAML_DEFINITION = "outputMidiDevice:";
-    public static final String DAW_MIDI_DEVICE_YAML_DEFINITION = "dawMidiDevice:";
     @Autowired
     ConfigurationService configurationService;
 
@@ -50,11 +49,20 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
     TableColumn<MidiDeviceDefinition, String> colMidiOut;
     @FXML
     TableColumn<MidiDeviceDefinition, String> colDAWOut;
+    @FXML
+    TableColumn<MidiDeviceDefinition, String> colRemote;
 
     List<MidiDeviceDefinition> devices;
 
+    /**
+     * Devices edited by the user, so a device whose ports are all cleared is still saved.
+     */
+    private final Set<MidiDeviceDefinition> modifiedDevices = new HashSet<>();
+
     @FXML
     public void onSaveButton(ActionEvent event) {
+        // Keep the previous behaviour: a device that is not plugged in only raises a warning,
+        // the user can still save the configuration.
         validate();
         save();
         close();
@@ -62,29 +70,34 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
 
     @FXML
     public void onCancelButton(ActionEvent event) {
-        validate();
         close();
     }
 
     @Override
     public void onViewLoaded() {
         super.onViewLoaded();
+        deviceList.getSelectionModel()
+                .setSelectionMode(SelectionMode.MULTIPLE);
         var cfg = configurationService.getProjectConfiguration();
         List<String> midiInPorts = cfg.getMidiPortsManager()
                 .getInputs()
                 .stream()
                 .map(MidiInPort::getName)
+                .filter(name -> !NetworkMidiOutPort.isRemoteAddress(name))
                 .toList();
         List<String> midiOutPorts = cfg.getMidiPortsManager()
                 .getOutputs()
                 .stream()
                 .map(MidiOutPort::getName)
+                .filter(name -> !NetworkMidiOutPort.isRemoteAddress(name))
                 .toList();
-        setUpColumn(colName, null);
-        setUpColumn(colBrand, null);
-        setUpColumn(colMidiIn, midiInPorts);
-        setUpColumn(colMidiOut, midiOutPorts);
-        setUpColumn(colDAWOut, midiInPorts);
+        setUpColumn(colName, null, MidiDeviceDefinition::getDeviceName);
+        setUpColumn(colBrand, null, MidiDeviceDefinition::getBrand);
+        setUpColumn(colMidiIn, midiInPorts, device -> isRemote(device) ? null : device.getInputMidiDevice());
+        setUpColumn(colMidiOut, midiOutPorts, device -> isRemote(device) ? null : device.getOutputMidiDevice());
+        setUpColumn(colDAWOut, midiInPorts, MidiDeviceDefinition::getDawMidiDevice);
+        colRemote.setCellValueFactory(cellData -> new SimpleStringProperty(remoteEndpoint(cellData.getValue())));
+        colRemote.setEditable(false);
 
         devices = cfg.getMidiDeviceLibrary()
                 .getDevices()
@@ -96,172 +109,163 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         deviceList.setItems(FXCollections.observableArrayList(devices));
     }
 
-    private void writeDawMidiDevice(MidiDeviceDefinition midiDeviceDefinition, PrintWriter out) {
-        if (midiDeviceDefinition.getDawMidiDevice() != null) {
-            out.println("dawMidiDevice: \"%s\"".formatted(midiDeviceDefinition.getDawMidiDevice()));
-        } else {
-            out.println("dawMidiDevice: null");
+    @FXML
+    public void onConfigureRemote(ActionEvent event) {
+        List<MidiDeviceDefinition> selected = List.copyOf(deviceList.getSelectionModel()
+                .getSelectedItems());
+        if (selected.isEmpty()) {
+            return;
         }
+        String endpoint = commonRemoteEndpoint(selected);
+        String host = null;
+        String port = null;
+        if (endpoint != null) {
+            String[] parts = endpoint.split(":", 2);
+            host = parts[0];
+            port = parts[1];
+        }
+        // A password is prefilled only for a single row: for a batch, the user types the shared one.
+        String password = selected.size() == 1 ? selected.getFirst()
+                .getRemotePassword() : null;
+        RemoteAccessDialogController.ask(getDialogStage(), host, port, password)
+                .ifPresent(access -> selected.forEach(device -> applyRemoteAccess(device, access)));
     }
 
-    private void writeOutputMidiDevice(MidiDeviceDefinition midiDeviceDefinition, PrintWriter out) {
-        if (midiDeviceDefinition.getOutputMidiDevice() != null) {
-            out.println("outputMidiDevice: \"%s\"".formatted(midiDeviceDefinition.getOutputMidiDevice()));
-        } else {
-            out.println("outputMidiDevice: null");
-        }
+    @FXML
+    public void onRemoveRemote(ActionEvent event) {
+        List.copyOf(deviceList.getSelectionModel()
+                        .getSelectedItems())
+                .stream()
+                .filter(this::isRemote)
+                .forEach(this::clearRemoteAccess);
     }
 
-    private void writeInputMidiDevice(MidiDeviceDefinition midiDeviceDefinition, PrintWriter out) {
-        if (midiDeviceDefinition.getInputMidiDevice() != null) {
-            out.println("inputMidiDevice: \"%s\"".formatted(midiDeviceDefinition.getInputMidiDevice()));
-        } else {
-            out.println("inputMidiDevice: null");
+    private void applyRemoteAccess(MidiDeviceDefinition device, RemoteAccess access) {
+        String previousDefinition = device.getOutputMidiDevice();
+        String definition = NetworkMidiOutPort.remoteDefinition(access.host(), access.port(), device.getDeviceName());
+        device.setInputMidiDevice(definition);
+        device.setOutputMidiDevice(definition);
+        device.setRemotePassword(access.password());
+        var cfg = configurationService.getProjectConfiguration();
+        cfg.getMidiDeviceLibrary()
+                .applyRemoteAccess(device, previousDefinition);
+        if (previousDefinition != null && NetworkMidiOutPort.isRemoteAddress(previousDefinition)) {
+            // Close even when the endpoint is unchanged: the password may have been updated.
+            cfg.getMidiPortsManager()
+                    .closeOutput(previousDefinition);
         }
+        modifiedDevices.add(device);
+        deviceList.refresh();
+    }
+
+    private void clearRemoteAccess(MidiDeviceDefinition device) {
+        String previousDefinition = device.getOutputMidiDevice();
+        device.setInputMidiDevice(null);
+        device.setOutputMidiDevice(null);
+        device.setRemotePassword(null);
+        if (previousDefinition != null) {
+            var cfg = configurationService.getProjectConfiguration();
+            cfg.getMidiDeviceLibrary()
+                    .applyRemoteAccess(device, previousDefinition);
+            cfg.getMidiPortsManager()
+                    .closeOutput(previousDefinition);
+        }
+        modifiedDevices.add(device);
+        deviceList.refresh();
+    }
+
+    private String commonRemoteEndpoint(List<MidiDeviceDefinition> selected) {
+        Set<String> endpoints = selected.stream()
+                .filter(this::isRemote)
+                .map(device -> NetworkMidiOutPort.getRemoteEndpoint(device.getOutputMidiDevice()))
+                .collect(Collectors.toSet());
+        return endpoints.size() == 1 ? endpoints.iterator()
+                .next() : null;
     }
 
     private void save() {
         devices.stream()
-                .filter(d -> d.getInputMidiDevice() != null || d.getOutputMidiDevice() != null || d.getDawMidiDevice() != null)
-                .forEach(this::saveOrUpdateUserDevice);
-    }
-
-    /**
-     * This method will update the "user" YAML file without destroying its content
-     */
-    private void saveOrUpdateUserDevice(MidiDeviceDefinition midiDeviceDefinition) {
-        File definitionFile = midiDeviceDefinition.getDefinitionFile();
-        File userFile = new File(definitionFile.getAbsolutePath()
-                .replace(".yml", "-user.yml"));
-        if (!userFile.exists()) {
-            try (PrintWriter out = new PrintWriter(userFile)) {
-                out.println("deviceName: \"%s\"".formatted(midiDeviceDefinition.getDeviceName()));
-                out.println("brand: \"%s\"".formatted(midiDeviceDefinition.getBrand()));
-                out.println("#");
-                out.println("# MIDI port used to receive messages from the device");
-                out.println("#");
-                writeInputMidiDevice(midiDeviceDefinition, out);
-                out.println("#");
-                out.println("# MIDI port used to send messages to the device");
-                out.println("#");
-                writeOutputMidiDevice(midiDeviceDefinition, out);
-                out.println("#");
-                out.println("# Virtual MIDI port used to convert back 8 bit CC from DAW to 16 CC to the device");
-                out.println("#");
-                writeDawMidiDevice(midiDeviceDefinition, out);
-            } catch (FileNotFoundException e) {
-                throw new ApplicationError(e);
-            }
-        } else {
-            try {
-                List<String> lines = Files.readAllLines(userFile.toPath());
-                boolean inputMidiDeviceIsSet = false;
-                boolean outputMidiDeviceIsSet = false;
-                boolean dawMidiDeviceIsSet = false;
-                for (String line : lines) {
-                    String lineCut = removeComment(line);
-                    if (lineCut.contains(INPUT_MIDI_DEVICE_YAML_DEFINITION)) {
-                        inputMidiDeviceIsSet = true;
-                    } else if (lineCut.contains(OUTPUT_MIDI_DEVICE_YAML_DEFINITION)) {
-                        outputMidiDeviceIsSet = true;
-                    } else if (lineCut.contains(DAW_MIDI_DEVICE_YAML_DEFINITION)) {
-                        dawMidiDeviceIsSet = true;
-                    }
-                }
-                try (PrintWriter out = new PrintWriter(userFile)) {
-                    for (String line : lines) {
-                        String lineCut = removeComment(line);
-                        if (lineCut.contains(INPUT_MIDI_DEVICE_YAML_DEFINITION)) {
-                            writeInputMidiDevice(midiDeviceDefinition, out);
-                        } else if (lineCut.contains(OUTPUT_MIDI_DEVICE_YAML_DEFINITION)) {
-                            writeOutputMidiDevice(midiDeviceDefinition, out);
-                        } else if (lineCut.contains(DAW_MIDI_DEVICE_YAML_DEFINITION)) {
-                            writeDawMidiDevice(midiDeviceDefinition, out);
-                        } else {
-                            out.println(line);
-                        }
-
-                        if (line.contains(INPUT_MIDI_DEVICE_YAML_DEFINITION) && !inputMidiDeviceIsSet) {
-                            writeInputMidiDevice(midiDeviceDefinition, out);
-                            inputMidiDeviceIsSet = true;
-                        } else if (line.contains(OUTPUT_MIDI_DEVICE_YAML_DEFINITION) && !outputMidiDeviceIsSet) {
-                            writeOutputMidiDevice(midiDeviceDefinition, out);
-                            outputMidiDeviceIsSet = true;
-                        } else if (line.contains(DAW_MIDI_DEVICE_YAML_DEFINITION) && !dawMidiDeviceIsSet) {
-                            writeDawMidiDevice(midiDeviceDefinition, out);
-                            dawMidiDeviceIsSet = true;
-                        }
-                    }
-                    if (!inputMidiDeviceIsSet) {
-                        writeInputMidiDevice(midiDeviceDefinition, out);
-                    } else if (!outputMidiDeviceIsSet) {
-                        writeOutputMidiDevice(midiDeviceDefinition, out);
-                    } else if (!dawMidiDeviceIsSet) {
-                        writeDawMidiDevice(midiDeviceDefinition, out);
-                    }
-                }
-            } catch (IOException e) {
-                throw new ApplicationError(e);
-            }
-
-        }
-    }
-
-    private String removeComment(String line) {
-        int idx = line.indexOf("#");
-        if (idx != -1) {
-            return line.substring(0, idx);
-        } else {
-            return line;
-        }
+                .filter(device -> modifiedDevices.contains(device)
+                        || device.getInputMidiDevice() != null
+                        || device.getOutputMidiDevice() != null
+                        || device.getDawMidiDevice() != null)
+                .forEach(DevicePortsYaml::save);
     }
 
     private boolean validate() {
-        var cfg = configurationService.getProjectConfiguration();
-        var undefinedDevices = devices.stream()
-                .filter(d ->
-                        (d.getInputMidiDevice() != null && cfg.getMidiPortsManager()
-                                .getInput(d.getInputMidiDevice())
-                                .isEmpty())
-                                ||
-                                (d.getOutputMidiDevice() != null && cfg.getMidiPortsManager()
-                                        .getOutput(d.getOutputMidiDevice())
-                                        .isEmpty())
-                )
+        var invalidDevices = devices.stream()
+                .filter(this::hasInvalidPorts)
                 .toList();
-        if (!undefinedDevices.isEmpty()) {
+        if (!invalidDevices.isEmpty()) {
             GenericDialogController.warn("Configuration issue", """
-                    Some devices use unknown Midi ports.
-                    This mean you didn't switch on those before starting this application.
+                    Some devices use unknown Midi ports or an invalid remote endpoint.
+                    This mean you didn't switch on those before starting this application,
+                    or the remote server address is not valid.
                     You need to click on menu "Rescan MIDI Ports" to use them.
                     """);
             return false;
-        } else {
-            return true;
+        }
+        return true;
+    }
+
+    private boolean hasInvalidPorts(MidiDeviceDefinition device) {
+        if (isRemote(device)) {
+            return !isValidRemoteEndpoint(device);
+        }
+        var midiPortsManager = configurationService.getProjectConfiguration()
+                .getMidiPortsManager();
+        return (device.getInputMidiDevice() != null && midiPortsManager.getInput(device.getInputMidiDevice())
+                .isEmpty())
+                || (device.getOutputMidiDevice() != null && midiPortsManager.getOutput(device.getOutputMidiDevice())
+                .isEmpty());
+    }
+
+    private boolean isValidRemoteEndpoint(MidiDeviceDefinition device) {
+        String endpoint = NetworkMidiOutPort.getRemoteEndpoint(device.getOutputMidiDevice());
+        if (endpoint == null) {
+            return false;
+        }
+        String[] parts = endpoint.split(":", 2);
+        try {
+            int port = Integer.parseInt(parts[1]);
+            return port >= 1 && port <= 65535;
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 
+    private boolean isRemote(MidiDeviceDefinition device) {
+        return NetworkMidiOutPort.isRemoteAddress(device.getOutputMidiDevice());
+    }
+
+    private String remoteEndpoint(MidiDeviceDefinition device) {
+        return isRemote(device) ? NetworkMidiOutPort.getRemoteEndpoint(device.getOutputMidiDevice()) : null;
+    }
+
     private void onColumnEditCommit(TableColumn.CellEditEvent<MidiDeviceDefinition, String> event) {
-        MidiDeviceDefinition device = event.getTableView()
-                .getItems()
-                .get(event.getTablePosition()
-                        .getRow());
+        MidiDeviceDefinition device = event.getRowValue();
         String fieldName = (String) event.getTableColumn()
                 .getUserData();
         String newValue = event.getNewValue();
-        if (newValue.equals("<EMPTY>")) {
+        if (newValue == null || newValue.equals("<EMPTY>")) {
             newValue = null;
+        }
+        // A local MIDI In/Out and a remote access are mutually exclusive. The DAW port is a
+        // separate local input and must not remove the remote access.
+        if ((fieldName.equals("inputMidiDevice") || fieldName.equals("outputMidiDevice")) && isRemote(device)) {
+            clearRemoteAccess(device);
         }
         switch (fieldName) {
             case "inputMidiDevice" -> device.setInputMidiDevice(newValue);
             case "outputMidiDevice" -> device.setOutputMidiDevice(newValue);
             case "dawMidiDevice" -> device.setDawMidiDevice(newValue);
         }
+        modifiedDevices.add(device);
+        deviceList.refresh();
     }
 
-    private void setUpColumn(TableColumn<MidiDeviceDefinition, String> column, List<String> values) {
-        String fieldName = (String) column.getUserData();
-        column.setCellValueFactory(new PropertyValueFactory<MidiDeviceDefinition, String>(fieldName));
+    private void setUpColumn(TableColumn<MidiDeviceDefinition, String> column, List<String> values, Function<MidiDeviceDefinition, String> getter) {
+        column.setCellValueFactory(cellData -> new SimpleStringProperty(getter.apply(cellData.getValue())));
         if (values != null) {
             ArrayList<String> viewValues = new ArrayList<>(values);
             viewValues.add(0, "<EMPTY>");
