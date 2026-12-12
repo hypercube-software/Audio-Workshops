@@ -189,11 +189,14 @@ public class MidiDeviceLibrary {
     }
 
     private boolean checkDefinitionFilename(MidiDeviceDefinition midiDevice) {
-        if (!midiDevice.getDefinitionFile()
-                .getName()
-                .startsWith(midiDevice.getDeviceName())) {
+        String deviceName = midiDevice.getDeviceName();
+        String fileName = midiDevice.getDefinitionFile()
+                .getName();
+        // Windows file systems are case-insensitive and the library contains legacy names such as
+        // Daw.yml for device "DAW" or CS2X-presets.yml for device "CS2x".
+        if (!fileName.regionMatches(true, 0, deviceName, 0, deviceName.length())) {
             log.error("{} does not start with the name of the device {}", midiDevice.getDefinitionFile()
-                    .getAbsolutePath(), midiDevice.getDeviceName());
+                    .getAbsolutePath(), deviceName);
             return false;
         }
         return true;

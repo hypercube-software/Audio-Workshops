@@ -1,0 +1,8 @@
+deviceName: "Case"
+brand: "Test"
+deviceModes:
+  Mode:
+    banks:
+      Bank:
+        presets:
+          - "3F4000 | Category | Preset"
