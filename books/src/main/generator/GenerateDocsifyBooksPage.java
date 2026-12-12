@@ -4,6 +4,7 @@
 // Launched by books/pom.xml (exec-maven-plugin, generate-resources phase) in
 // source-file mode (`java -cp <tool-libs> GenerateDocsifyBooksPage.java`), with:
 //   -Dbooks.config=<dir>   configuration directory (default: config)
+//   -Dbooks.target=<dir>   directory of the compiled PDFs (default: <books>/target)
 //   -Ddocsify.page=<file>  page to update (default: ../site/docs/midi-sysex.md)
 //
 // The generator updates 2 things in midi-sysex.md:
@@ -12,7 +13,11 @@
 //   2. every <book-card ...>...</book-card> element, matched by its pdf attribute.
 //
 // The rest of the page is left untouched. The table row order is the
-// manufacturer, then the device, both case-insensitive.
+// manufacturer, then the device, both case-insensitive. The Pages column comes
+// from the page count of the compiled PDF, read with PDFBox. A PDF that was not
+// compiled (a `-Dbooks.only` build) keeps the count already present in the page.
+// A configured book with no <book-card> is reported as a warning, because the
+// page presents every book in the chapter of its manufacturer.
 //
 // This is the JDK 11+ single-file source-code launcher, JEP 330 ("Launch
 // Single-File Source-Code Programs"): the JDK compiles this file in memory and
@@ -25,12 +30,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 
@@ -61,8 +70,36 @@ public class GenerateDocsifyBooksPage {
             .normalize();
 
         List<Book> books = loadBooks(configDir.resolve("books"), booksRoot, siteDocs);
-        updatePage(page, books);
+        Map<String, Integer> pages = pageCounts(books, targetDir(booksRoot));
+        updatePage(page, books, pages);
         System.out.println("Docsify books page: " + page);
+    }
+
+    static Path targetDir(Path booksRoot) {
+        String configured = System.getProperty("books.target");
+        Path target = configured != null && !configured.isBlank()
+            ? Path.of(configured)
+            : booksRoot.resolve("target");
+        return target.toAbsolutePath().normalize();
+    }
+
+    // The page count of every compiled PDF, keyed by PDF name. A book that was
+    // not compiled in this build is absent from the map: the caller keeps the
+    // count already written in the page.
+    static Map<String, Integer> pageCounts(List<Book> books, Path target) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (Book book : books) {
+            Path pdf = target.resolve(book.pdf());
+            if (!Files.isRegularFile(pdf)) {
+                continue;
+            }
+            try (PDDocument document = Loader.loadPDF(pdf.toFile())) {
+                counts.put(book.pdf(), document.getNumberOfPages());
+            } catch (IOException e) {
+                System.out.println("Warning: cannot read " + pdf + ": " + e.getMessage());
+            }
+        }
+        return counts;
     }
 
     static List<Book> loadBooks(Path booksDir, Path booksRoot, Path siteDocs) throws IOException {
@@ -120,16 +157,18 @@ public class GenerateDocsifyBooksPage {
         }
     }
 
-    static String renderTable(List<Book> books) {
+    static String renderTable(List<Book> books, Map<String, Integer> pages) {
         StringBuilder out = new StringBuilder();
-        out.append("| Cover | Manufacturer | Device | Title | Description | Download |\n");
-        out.append("| :---: | --- | --- | --- | --- | --- |\n");
+        out.append("| Cover | Manufacturer | Device | Title | Description | Pages | Download |\n");
+        out.append("| :---: | --- | --- | --- | --- | :---: | --- |\n");
         for (Book book : books) {
+            Integer count = pages.get(book.pdf());
             out.append("| ").append(coverCell(book))
                 .append(" | ").append(manufacturerCell(book))
                 .append(" | **").append(cell(book.device())).append("**")
                 .append(" | ").append(cell(book.siteTitle()))
                 .append(" | ").append(cell(book.description()))
+                .append(" | ").append(count == null ? "\u2014" : count.toString())
                 .append(" | [PDF](").append(book.pdf()).append(") |\n");
         }
         return out.toString().stripTrailing();
@@ -182,14 +221,15 @@ public class GenerateDocsifyBooksPage {
             .replaceAll("(^-|-$)", "");
     }
 
-    static void updatePage(Path page, List<Book> books) throws IOException {
+    static void updatePage(Path page, List<Book> books, Map<String, Integer> pages) throws IOException {
         if (!Files.isRegularFile(page)) {
             throw new IllegalArgumentException("Missing Docsify page: " + page);
         }
         String text = Files.readString(page, StandardCharsets.UTF_8);
         String newline = text.contains("\r\n") ? "\r\n" : "\n";
 
-        String updated = replaceTable(text, renderTable(books), newline, page);
+        Map<String, Integer> counts = withPreviousCounts(text, books, pages);
+        String updated = replaceTable(text, renderTable(books, counts), newline, page);
         updated = replaceCards(updated, books, newline);
 
         if (updated.equals(text)) {
@@ -198,6 +238,34 @@ public class GenerateDocsifyBooksPage {
             Files.writeString(page, updated, StandardCharsets.UTF_8);
             System.out.println("Docsify books page updated");
         }
+    }
+
+    // The PDFs of a partial build (`-Dbooks.only`) are not in the target
+    // directory: keep the count already written in the page rather than
+    // blanking the column.
+    static Map<String, Integer> withPreviousCounts(String text, List<Book> books, Map<String, Integer> pages) {
+        Map<String, Integer> counts = new LinkedHashMap<>(pages);
+        for (Book book : books) {
+            if (counts.containsKey(book.pdf())) {
+                continue;
+            }
+            Integer previous = previousPageCount(text, book.pdf());
+            if (previous != null) {
+                counts.put(book.pdf(), previous);
+            } else {
+                System.out.println("Warning: no page count for " + book.pdf()
+                    + "; compile the book or keep its previous value in the page");
+            }
+        }
+        return counts;
+    }
+
+    // The Pages cell sits just before the Download cell of its row.
+    static Integer previousPageCount(String text, String pdf) {
+        Pattern pattern = Pattern.compile(
+            "\\|\\s*(\\d+)\\s*\\|\\s*\\[PDF\\]\\(" + Pattern.quote(pdf) + "\\)");
+        Matcher matcher = pattern.matcher(text);
+        return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
     }
 
     static String replaceTable(String text, String table, String newline, Path page) {
@@ -218,6 +286,7 @@ public class GenerateDocsifyBooksPage {
             byPdf.put(book.pdf(), book);
         }
 
+        Set<String> found = new LinkedHashSet<>();
         Matcher matcher = BOOK_CARD.matcher(text);
         StringBuilder out = new StringBuilder();
         while (matcher.find()) {
@@ -231,10 +300,18 @@ public class GenerateDocsifyBooksPage {
             if (book == null) {
                 throw new IllegalArgumentException("book-card references unknown PDF: " + pdf);
             }
+            found.add(pdf);
             matcher.appendReplacement(out,
                 Matcher.quoteReplacement(renderCard(book).replace("\n", newline)));
         }
         matcher.appendTail(out);
+
+        for (Book book : books) {
+            if (!found.contains(book.pdf())) {
+                System.out.println("Warning: no <book-card> for " + book.pdf()
+                    + " in the Docsify page; add one to the chapter of " + book.brand());
+            }
+        }
         return out.toString();
     }
 

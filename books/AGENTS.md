@@ -59,7 +59,9 @@ The minimum to add a book:
 1. `config/books/<id>.yaml` (see *Book configuration*).
 2. `config/themes.yaml`: a theme entry with its own `seed`, unless the book reuses an existing theme.
 3. `src/main/typst/<id>/`: `main.typ`, `lib.typ`, the chapter files, and its `AGENTS.md`.
-4. The rows of *The 13 books*, of *Structure* and of *Compilation* in this file.
+4. A `<book-card>` in the chapter of its brand in `site/docs/midi-sysex.md`: the table is generated
+   from the configuration, the card is not.
+5. The rows of *The 13 books*, of *Structure* and of *Compilation* in this file.
 
 ## The 13 books
 
@@ -165,9 +167,15 @@ in `site/docs/midi-sysex.md`:
 - every `<book-card>...</book-card>` element, matched by its `pdf` attribute.
 
 It runs at `generate-resources`, right after the books are compiled. The table columns are Cover,
-Manufacturer, Device, Title, Description and Download; rows are sorted by brand, then device. A card
-title is `title`, an em dash, `subtitle` and a final period. Never edit the block or the cards by
-hand: change the book YAML and rebuild.
+Manufacturer, Device, Title, Description, Pages and Download; rows are sorted by brand, then device.
+The Pages count is read from the compiled PDF in `books/target/`, so a book left out of a
+`-Dbooks.only` build keeps the count already written in the page. A card title is `title`, an em
+dash, `subtitle` and a final period. Never edit the block or the cards by hand: change the book YAML
+and rebuild.
+
+The generator rewrites the cards it finds; it cannot guess where a missing one belongs. A configured
+book with no `<book-card>` is therefore reported as a warning at build time, and its download button
+is absent from the site until the card is added.
 
 The optional `device` and `site-title` keys override the generated labels when the brand/model pair
 is not the name shown on the site.

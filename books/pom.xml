@@ -154,6 +154,7 @@
                                 <argument>-cp</argument>
                                 <argument>${project.build.directory}/tool-lib/*</argument>
                                 <argument>-Dbooks.config=${books.config}</argument>
+                                <argument>-Dbooks.target=${books.target}</argument>
                                 <argument>${project.basedir}/src/main/generator/GenerateDocsifyBooksPage.java</argument>
                             </arguments>
                         </configuration>
