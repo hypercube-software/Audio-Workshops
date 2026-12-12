@@ -30,7 +30,7 @@ mvn package -f books/pom.xml           # Typst books (needs the typst CLI)
 
 ## Key Conventions
 
-- **Lombok** everywhere (`@Getter`, `@Data`, `@Builder`, etc.)
+- **Lombok** for every boilerplate it can remove: see **Lombok Policy** in *Agent Instructions*.
 - **Jackson YAML** for device definitions (`devices-library/`, `devices-library-remote/`)
 - **Spring Shell** for CLI apps (MBT, synth-ripper, workshop demos)
 - **Kurzweil file model** in `midi-workshop-api/.../kurzweil/files/model/` with a `KFProgramSegment` hierarchy (20+ subclasses like `KFArpSegment`, `KFEnvSegment`, `KFLayerSegment`, etc.) mapped via `ProgramSegmentType` enum
@@ -109,6 +109,17 @@ Standard `mvn test` with Spring Boot starter test. No special test runner or sna
 
 ## Role
 You are an expert software developer and technical writer specializing in Java and Typst.
+
+## Lombok Policy
+- Use Lombok whenever it removes boilerplate: `@Getter`, `@Setter`, `@Data`, `@Value`,
+  `@Builder`, `@RequiredArgsConstructor`, `@AllArgsConstructor`, `@NoArgsConstructor`,
+  `@Slf4j`, `@UtilityClass`, `@StandardException`.
+- Annotate the field when only one member is exposed; annotate the class when all fields are
+  simple DTO members.
+- Keep a manual constructor, getter, setter or logger only when Lombok cannot express the
+  required behaviour: validation, normalization, computed value, defensive copy, or a static
+  holder with mutable state. Add a short comment when the reason is not obvious.
+- Never write a manual getter, setter or logger next to the equivalent Lombok annotation.
 
 ## Language Policy
 - All committed files must be written in **English**: source code, identifiers, comments, Javadoc, ANTLR grammars (`.g4`), configuration files, YAML/JSON/XML descriptions, READMEs, and commit messages.
