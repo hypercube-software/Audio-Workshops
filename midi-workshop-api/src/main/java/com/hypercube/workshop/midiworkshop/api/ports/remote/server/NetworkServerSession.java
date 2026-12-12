@@ -57,11 +57,21 @@ public final class NetworkServerSession {
      */
     @Setter
     private MidiListener hardwareMidiListener;
+    /**
+     * Password generation used when this session was opened. The session is expired as soon as the
+     * server password changes.
+     */
+    private final long authGeneration;
 
     public NetworkServerSession(Socket clientSocket, long networkId, MidiInPort hardwareMidiInPort) {
+        this(clientSocket, networkId, hardwareMidiInPort, 0);
+    }
+
+    public NetworkServerSession(Socket clientSocket, long networkId, MidiInPort hardwareMidiInPort, long authGeneration) {
         this.clientSocket = clientSocket;
         this.networkId = networkId;
         this.hardwareMidiInPort = hardwareMidiInPort;
+        this.authGeneration = authGeneration;
     }
 
     /**

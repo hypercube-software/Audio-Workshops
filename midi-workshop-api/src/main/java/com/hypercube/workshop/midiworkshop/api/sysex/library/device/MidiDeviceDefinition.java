@@ -1,6 +1,7 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.library.device;
 
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
+import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewall;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.NetworkIdBuilder;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiBankFormat;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
@@ -109,6 +110,19 @@ public class MidiDeviceDefinition {
      * Used to import SysEx files and modify them to match the Edit Buffer only
      */
     private List<PatchOverride> patchOverrides;
+    /**
+     * Optional MIDI firewall. Rules are compiled when the device library is loaded.
+     * <p>When no rule is configured, the firewall is inactive and matching costs nothing.</p>
+     */
+    private MidiFirewall firewall = MidiFirewall.INACTIVE;
+
+    /**
+     * Never return {@code null}: a device without a {@code firewall} section uses the inactive
+     * singleton.
+     */
+    public MidiFirewall getFirewall() {
+        return firewall == null ? MidiFirewall.INACTIVE : firewall;
+    }
 
     public Optional<MidiDeviceMode> getMode(String mode) {
         return Optional.ofNullable(deviceModes.get(mode));
