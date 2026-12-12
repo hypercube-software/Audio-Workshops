@@ -88,3 +88,6 @@ controllers:
   - "53 | Filter 2 Freq | CC | 0 | 127"
   - "55 | Filter 2 Res | CC | 0 | 127"
   - "004C | LFO 1 Rate | NRPN_MSB_LSB | 0 | 1000"
+firewall:
+  - name: "Firmware update container"
+    pattern: "F0 00 20 29 00 [71-73] * F7"

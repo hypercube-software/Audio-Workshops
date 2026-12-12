@@ -1,6 +1,7 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.library;
 
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
+import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewallRule;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerValueType;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiControllerValue;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
@@ -83,6 +84,55 @@ class MidiDeviceLibraryTest {
         assertEquals(DEVICE_NAME, midiDeviceDefinition.getDeviceName());
         assertEquals(21, midiDeviceDefinition.getMacros()
                 .size());
+    }
+
+    @Test
+    void loadFirewall() {
+        // GIVEN
+        MidiDeviceDefinition device = midiDeviceLibrary.getDevice("Mininova")
+                .orElseThrow();
+
+        // THEN
+        assertTrue(device.getFirewall()
+                .isEnabled());
+        assertEquals(1, device.getFirewall()
+                .getRules()
+                .size());
+        MidiFirewallRule matched = device.getFirewall()
+                .match(new byte[]{(byte) 0xF0, 0x00, 0x20, 0x29, 0x00, 0x71, 0x00, 0x1E, 0x00, 0x00, 0x01, 0x01, 0x06, 0x09,
+                        (byte) 0xF7})
+                .orElseThrow();
+        assertEquals("Firmware update container", matched.getName());
+        // A normal edit-buffer request must not be blocked.
+        assertTrue(device.getFirewall()
+                .match(new byte[]{(byte) 0xF0, 0x00, 0x20, 0x29, 0x03, 0x01, 0x7F, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00,
+                        (byte) 0xF7})
+                .isEmpty());
+    }
+
+    @Test
+    void loadMpk261Firewall() {
+        // GIVEN
+        MidiDeviceDefinition device = midiDeviceLibrary.getDevice("MPK-261")
+                .orElseThrow();
+
+        // THEN
+        assertTrue(device.getFirewall()
+                .isEnabled());
+        assertEquals(2, device.getFirewall()
+                .getRules()
+                .size());
+        MidiFirewallRule update = device.getFirewall()
+                .match(new byte[]{(byte) 0xF0, 0x47, 0x00, 0x25, 0x72, 0x00, 0x00, (byte) 0xF7})
+                .orElseThrow();
+        assertEquals("Enter firmware update mode (erases the OS)", update.getName());
+        assertTrue(device.getFirewall()
+                .match(new byte[]{(byte) 0xF0, 0x47, 0x00, 0x24, 0x70, 0x3A, 0x31, 0x30, 0x30, (byte) 0xF7})
+                .isPresent());
+        // A normal read request must not be blocked.
+        assertTrue(device.getFirewall()
+                .match(new byte[]{(byte) 0xF0, 0x47, 0x00, 0x25, 0x20, 0x00, 0x03, 0x50, 0x00, 0x18, (byte) 0xF7})
+                .isEmpty());
     }
 
     @Test

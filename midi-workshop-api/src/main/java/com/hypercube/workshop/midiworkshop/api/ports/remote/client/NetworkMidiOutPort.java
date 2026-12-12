@@ -75,8 +75,16 @@ public class NetworkMidiOutPort extends MidiOutPort {
      */
     @Getter
     private NetworkMidiInPort networkMidiInPort;
+    /**
+     * Password sent once when the session is opened. {@code null} means no password.
+     */
+    private volatile String password;
 
     public NetworkMidiOutPort(String definition) {
+        this(definition, NetworkClientCredentials.getPassword());
+    }
+
+    public NetworkMidiOutPort(String definition, String password) {
         super(definition);
         this.definition = definition;
         String[] parts = definition.split(":");
@@ -84,6 +92,14 @@ public class NetworkMidiOutPort extends MidiOutPort {
         this.port = Integer.parseInt(parts[1]);
         this.deviceName = parts[2];
         this.networkId = NetworkIdBuilder.getDeviceNetworkId(deviceName);
+        this.password = password;
+    }
+
+    /**
+     * Change the password used by the next session opening.
+     */
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public static boolean isRemoteAddress(String name) {
@@ -119,7 +135,7 @@ public class NetworkMidiOutPort extends MidiOutPort {
     @Override
     protected void effectiveOpen() throws IOException {
         connections.putIfAbsent(definition, openMidiOutConnection());
-        sendViaTCP(new OpenSesssionNetworkMessage(NetWorkMessageOrigin.TCP, networkId));
+        sendViaTCP(new OpenSesssionNetworkMessage(NetWorkMessageOrigin.TCP, networkId, password));
     }
 
     @Override
@@ -200,6 +216,12 @@ public class NetworkMidiOutPort extends MidiOutPort {
                 NetworkMessage msg = NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, tcpInputStream);
                 if (msg instanceof MidiNetworkMessage midiNetworkMessage) {
                     networkMidiInPort.onNewMidiEvent(midiNetworkMessage.getEvent());
+                } else if (msg instanceof SessionErrorNetworkMessage sessionError) {
+                    log.error("Network session rejected by '{}': {} ({})", getEndpoint(), sessionError.getType(), sessionError.getReason());
+                    // The server is closing the socket: release our side and let the next open()
+                    // create a fresh connection (for instance after the user enters a new password).
+                    close();
+                    break;
                 } else {
                     break;
                 }

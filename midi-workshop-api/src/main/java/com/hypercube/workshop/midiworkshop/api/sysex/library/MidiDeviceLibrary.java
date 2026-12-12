@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
+import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewall;
+import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewallRule;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiBankFormat;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
@@ -341,6 +343,10 @@ public class MidiDeviceLibrary {
         if (user.getDawMidiDevice() != null) {
             org.setDawMidiDevice(user.getDawMidiDevice());
         }
+        if (user.getFirewall()
+                .isEnabled()) {
+            org.setFirewall(MidiFirewall.merge(org.getFirewall(), user.getFirewall()));
+        }
         for (var mode : user.getDeviceModes()
                 .values()) {
             if (!org.getDeviceModes()
@@ -413,6 +419,7 @@ public class MidiDeviceLibrary {
             module.addDeserializer(MidiDevicePreset.class, new MidiDevicePresetDeserializer(devices, midiDeviceFile));
             module.addDeserializer(MidiDeviceController.class, new MidiDeviceControllerDeserializer());
             module.addDeserializer(MidiPresetDomain.class, new MidiPresetDomainDeserializer(midiDeviceFile));
+            module.addDeserializer(MidiFirewallRule.class, new MidiFirewallRuleDeserializer());
             module.addDeserializer(int.class, new IntegerDeserializer());
 
             mapper.registerModule(module);

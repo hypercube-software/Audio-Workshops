@@ -5,6 +5,14 @@ deviceName: "Mininova"
 brand: "Novation"
 presetFormat: BANK_LSB_PRG
 presetNaming: STANDARD
+#
+# MIDI firewall: the update container reboots the device in firmware mode.
+# The selector is at offset 0x05: 0x71 header, 0x72 data, 0x73 final block.
+# See the Mininova SysEx specification, section "Update container".
+#
+firewall:
+  - name: "Firmware update container"
+    pattern: "F0 00 20 29 00 [71-73] * F7"
 macros:
   - "EditBuffer()               : F0 002029 03017F 40 000000 00 00 F7"
   # bank is [1,3] , prg is in [0,127]

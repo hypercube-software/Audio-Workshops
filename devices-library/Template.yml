@@ -31,6 +31,33 @@ outputMidiDevice: "2- MIDISPORT Uno Out"
 #
 dawMidiDevice: "DAW to Device"
 #
+# MIDI firewall (optional)
+# ------------------------
+# Some SysEx requests can brick a synth (firmware update, factory reset, ...).
+# This section blocks frames before they reach the hardware. It is applied by the
+# network server and, as a defense in depth, by the network input port.
+#
+# Patterns are compiled when the device library is loaded, never for each message.
+# A pattern matches a complete MIDI frame and supports:
+#   F0 43 10 4C F7   exact bytes
+#   ??               any byte (typically the device id)
+#   1?  ?0           one nibble fixed, the other one ignored
+#   [00-7F]          a hexadecimal byte range
+#   *                any number of bytes, zero or more (must be a standalone token)
+#
+# When no rule matches, the frame is allowed. When this section is absent or
+# contains no rule, the firewall is inactive.
+#
+# Example (replace the pattern with the real one from the device manual):
+#
+# firewall:
+#   - name: "Vendor firmware update"
+#     pattern: "F0 ?? ?? 7F 00 00 0A * F7"
+#   - name: "Factory reset"
+#     pattern: "F0 ?? ?? 7F 00 00 00 F7"
+#   # A string is also accepted, the pattern is used as the rule name:
+#   - "F0 ?? ?? 7F 00 00 0B F7"
+#
 # How long we need to wait after a program change before querying the edit buffer
 # default is 1000
 #

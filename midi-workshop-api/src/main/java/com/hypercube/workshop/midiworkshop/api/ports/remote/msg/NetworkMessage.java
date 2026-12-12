@@ -23,6 +23,7 @@ public abstract class NetworkMessage {
                 case OPEN_SESSION -> new OpenSesssionNetworkMessage(origin, networkId);
                 case CLOSE_SESSION -> new CloseSessionNetworkMessage(origin, networkId);
                 case MIDI_EVENT -> new MidiNetworkMessage(origin, networkId);
+                case AUTHENTICATION_FAILED, SESSION_EXPIRED -> new SessionErrorNetworkMessage(origin, networkId, type);
             };
             msg.completeDeserialize(in);
             return msg;
