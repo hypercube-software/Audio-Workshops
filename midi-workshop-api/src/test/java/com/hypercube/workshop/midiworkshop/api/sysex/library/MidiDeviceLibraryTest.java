@@ -252,6 +252,26 @@ class MidiDeviceLibraryTest {
     }
 
     @Test
+    void loadCaseInsensitiveDefinitionFilename() {
+        // GIVEN a file whose name only differs by case from the device name
+        // (CASE-presets.yml for device "Case")
+        // WHEN
+        MidiDeviceDefinition device = midiDeviceLibrary.getDevice("Case")
+                .orElseThrow();
+
+        // THEN the presets are merged into the device
+        var mode = device.getMode("Mode")
+                .orElseThrow();
+        var bank = mode.getBank("Bank")
+                .orElseThrow();
+        assertEquals(1, bank.getPresets()
+                .size());
+        assertEquals("Preset", bank.getPresets()
+                .getFirst()
+                .name());
+    }
+
+    @Test
     void loadDrumkits() {
         // WHEN
         MidiDeviceDefinition midiDeviceDefinition = midiDeviceLibrary.getDevice("CS1x")
