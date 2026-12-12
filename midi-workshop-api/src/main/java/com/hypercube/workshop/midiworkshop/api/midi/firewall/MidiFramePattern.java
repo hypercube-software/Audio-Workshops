@@ -107,6 +107,12 @@ public final class MidiFramePattern {
         int lastStarToken = -1;
         int lastStarPayload = 0;
         while (payloadIndex < payload.length) {
+            // A trailing wildcard absorbs the rest of the frame. Returning immediately keeps
+            // prefix patterns fast even for a very large WRITE payload.
+            if (tokenIndex == tokens.size() && tokens.getLast()
+                    .isStar()) {
+                return true;
+            }
             if (tokenIndex < tokens.size()) {
                 Token token = tokens.get(tokenIndex);
                 if (token.isStar()) {

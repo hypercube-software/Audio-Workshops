@@ -10,16 +10,6 @@
 deviceName: "MPK-261"
 presetFormat: BANK_MSB_LSB_PRG
 brand: "AKAI"
-#
-# MIDI firewall: these two commands drive the firmware update mode and erase the OS.
-# The model byte selects the MPK-225 (23), MPK-249 (24) or MPK-261 (25).
-# See books/src/main/typst/akai-mpk261/part1-firmware.typ.
-#
-firewall:
-  - name: "Enter firmware update mode (erases the OS)"
-    pattern: "F0 47 00 [23-25] 72 00 00 F7"
-  - name: "Firmware OS transfer"
-    pattern: "F0 47 00 [23-25] 70 * F7"
 macros:
   - "readBytes(size,addr1,addr2) : -- : F0470025 20 00 03 size addr1 addr2 F7"
   - "readSomething() : readBytes(0x50,0x00,0x18)"
@@ -28,3 +18,14 @@ controllers:
   - "01   | Modulation   | CC         | 0 | 127"
   - "0B   | Expression   | CC         | 0 | 127"
   - "40   | Sustain      | CC         | 0 | 127"  
+
+#
+# MIDI firewall: these two commands drive the firmware update mode and erase the OS.
+# The model byte selects the MPK-225 (23), MPK-249 (24) or MPK-261 (25).
+# See books/src/main/typst/akai-mpk261/part1-firmware.typ.
+#
+firewall:
+  - name: "Enter firmware update mode (erases the OS)"
+    pattern: "F0 47 00 [23-25] 72 00 00 *"
+  - name: "Firmware OS transfer"
+    pattern: "F0 47 00 [23-25] 70 *"

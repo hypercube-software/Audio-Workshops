@@ -78,6 +78,30 @@ class MidiFramePatternTest {
         MidiFramePattern middle = MidiFramePattern.compile("F0 * 4C F7");
         assertTrue(middle.matches(bytes(0xF0, 0x43, 0x10, 0x4C, 0xF7)));
         assertTrue(middle.matches(bytes(0xF0, 0x4C, 0xF7)));
+        // The final literal matches early; the matcher must backtrack to the last star.
+        assertTrue(middle.matches(bytes(0xF0, 0x4C, 0x4C, 0xF7)));
+    }
+
+    @Test
+    void prefixPatternAbsorbsSuffix() {
+        MidiFramePattern pattern = MidiFramePattern.compile("F0 07 ?? 78 09 00 64 *");
+        assertTrue(pattern.matches(bytes(0xF0, 0x07, 0x00, 0x78, 0x09, 0x00, 0x64)));
+        assertTrue(pattern.matches(bytes(0xF0, 0x07, 0x7F, 0x78, 0x09, 0x00, 0x64, 0x00, 0x10, 0xF7)));
+        assertFalse(pattern.matches(bytes(0xF0, 0x07, 0x00, 0x78, 0x09, 0x00, 0x65, 0xF7)));
+    }
+
+    @Test
+    void prefixPatternHandlesLongPayload() {
+        MidiFramePattern pattern = MidiFramePattern.compile("F0 07 ?? 78 09 00 64 *");
+        byte[] payload = new byte[1_000_000];
+        payload[0] = (byte) 0xF0;
+        payload[1] = 0x07;
+        payload[2] = 0x10;
+        payload[3] = 0x78;
+        payload[4] = 0x09;
+        payload[5] = 0x00;
+        payload[6] = 0x64;
+        assertTrue(pattern.matches(payload));
     }
 
     @Test

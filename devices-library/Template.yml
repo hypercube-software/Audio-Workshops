@@ -38,8 +38,9 @@ dawMidiDevice: "DAW to Device"
 # network server and, as a defense in depth, by the network input port.
 #
 # Patterns are compiled when the device library is loaded, never for each message.
-# A pattern matches a complete MIDI frame and supports:
-#   F0 43 10 4C F7   exact bytes
+# A pattern matches the start of a MIDI frame and supports:
+#   F0 43 10 4C F7   exact bytes, the frame must have this exact length
+#   F0 43 10 *       prefix, the trailing '*' absorbs the rest of the frame
 #   ??               any byte (typically the device id)
 #   1?  ?0           one nibble fixed, the other one ignored
 #   [00-7F]          a hexadecimal byte range
@@ -52,11 +53,11 @@ dawMidiDevice: "DAW to Device"
 #
 # firewall:
 #   - name: "Vendor firmware update"
-#     pattern: "F0 ?? ?? 7F 00 00 0A * F7"
+#     pattern: "F0 ?? ?? 7F 00 00 0A *"
 #   - name: "Factory reset"
-#     pattern: "F0 ?? ?? 7F 00 00 00 F7"
+#     pattern: "F0 ?? ?? 7F 00 00 00 *"
 #   # A string is also accepted, the pattern is used as the rule name:
-#   - "F0 ?? ?? 7F 00 00 0B F7"
+#   - "F0 ?? ?? 7F 00 00 0B *"
 #
 # How long we need to wait after a program change before querying the edit buffer
 # default is 1000

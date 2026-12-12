@@ -152,3 +152,59 @@ controllers:
   - "01   | Modulation  | CC           | 0 | 127"
   - "0B   | Expression  | CC           | 0 | 127"
   - "40   | Sustain     | CC           | 0 | 127"
+
+#
+# MIDI firewall: the K2600 has no SysEx command to update the OS. The boot loader
+# installs it from floppy or SCSI. The danger is the object database: WRITE, LOAD and
+# NEW can create RAM copies of 68k code objects, DSP microcode or system tables.
+# DEL is not blocked: a ROM object cannot be deleted, and deleting a RAM copy only
+# uncovers the ROM object.
+#
+firewall:
+  # WRITE (09): complete object, equivalent to DEL + NEW + LOAD.
+  - name: "WRITE TABLE (system tables and microcode table)"
+    pattern: "F0 07 ?? 78 09 00 64 *"
+  - name: "WRITE X_CODE (68k code)"
+    pattern: "F0 07 ?? 78 09 00 62 *"
+  - name: "WRITE SHAPE (68k code)"
+    pattern: "F0 07 ?? 78 09 00 72 *"
+  - name: "WRITE F_PROC (68k code)"
+    pattern: "F0 07 ?? 78 09 00 73 *"
+  - name: "WRITE DITHER (DSP code and constants)"
+    pattern: "F0 07 ?? 78 09 01 0E *"
+  - name: "WRITE KDFX_ALG (DSP algorithm and microcode)"
+    pattern: "F0 07 ?? 78 09 01 0F *"
+  - name: "WRITE STUDIO_PARAM (DSP utility algorithm)"
+    pattern: "F0 07 ?? 78 09 01 10 *"
+
+  # LOAD (01): writes into an existing object.
+  - name: "LOAD TABLE"
+    pattern: "F0 07 ?? 78 01 00 64 *"
+  - name: "LOAD X_CODE"
+    pattern: "F0 07 ?? 78 01 00 62 *"
+  - name: "LOAD SHAPE"
+    pattern: "F0 07 ?? 78 01 00 72 *"
+  - name: "LOAD F_PROC"
+    pattern: "F0 07 ?? 78 01 00 73 *"
+  - name: "LOAD DITHER"
+    pattern: "F0 07 ?? 78 01 01 0E *"
+  - name: "LOAD KDFX_ALG"
+    pattern: "F0 07 ?? 78 01 01 0F *"
+  - name: "LOAD STUDIO_PARAM"
+    pattern: "F0 07 ?? 78 01 01 10 *"
+
+  # NEW (06): mode 1 creates a RAM copy of a ROM object.
+  - name: "NEW TABLE"
+    pattern: "F0 07 ?? 78 06 00 64 *"
+  - name: "NEW X_CODE"
+    pattern: "F0 07 ?? 78 06 00 62 *"
+  - name: "NEW SHAPE"
+    pattern: "F0 07 ?? 78 06 00 72 *"
+  - name: "NEW F_PROC"
+    pattern: "F0 07 ?? 78 06 00 73 *"
+  - name: "NEW DITHER"
+    pattern: "F0 07 ?? 78 06 01 0E *"
+  - name: "NEW KDFX_ALG"
+    pattern: "F0 07 ?? 78 06 01 0F *"
+  - name: "NEW STUDIO_PARAM"
+    pattern: "F0 07 ?? 78 06 01 10 *"

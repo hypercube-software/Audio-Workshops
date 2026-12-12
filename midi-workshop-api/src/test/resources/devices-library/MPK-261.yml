@@ -6,6 +6,6 @@ presetFormat: BANK_MSB_LSB_PRG
 brand: "AKAI"
 firewall:
   - name: "Enter firmware update mode (erases the OS)"
-    pattern: "F0 47 00 [23-25] 72 00 00 F7"
+    pattern: "F0 47 00 [23-25] 72 00 00 *"
   - name: "Firmware OS transfer"
-    pattern: "F0 47 00 [23-25] 70 * F7"
+    pattern: "F0 47 00 [23-25] 70 *"
