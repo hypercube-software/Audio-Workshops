@@ -50,6 +50,12 @@ public class MidiDeviceDefinition {
      */
     private String dawMidiDevice;
     /**
+     * Password sent to the remote server when this device is reached through a network endpoint.
+     * <p>It is only used when {@code inputMidiDevice}/{@code outputMidiDevice} hold a
+     * {@code host:port:name} definition. A null value means no authentication.</p>
+     */
+    private String remotePassword;
+    /**
      * Optional limit to output messages in bytes per sec.
      */
     private Integer outputBandWidth;

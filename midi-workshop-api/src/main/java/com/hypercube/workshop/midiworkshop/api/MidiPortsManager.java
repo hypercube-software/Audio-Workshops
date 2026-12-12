@@ -165,6 +165,30 @@ public class MidiPortsManager {
         return out;
     }
 
+    /**
+     * Close an output port when it is already known and forget it.
+     * <p>Unlike {@link #getOutput(String)}, this method never creates a port: it is used when a
+     * remote endpoint is removed or when its password changes. The port and its network input are
+     * removed from the cached lists so the next opening creates a fresh session with the current
+     * credentials.</p>
+     */
+    public void closeOutput(String name) {
+        if (name == null) {
+            return;
+        }
+        outputs.stream()
+                .filter(o -> o.getName()
+                        .equals(name))
+                .findFirst()
+                .ifPresent(port -> {
+                    if (port instanceof NetworkMidiOutPort networkMidiOutPort) {
+                        inputs.remove(networkMidiOutPort.getNetworkMidiInPort());
+                    }
+                    port.close();
+                    outputs.remove(port);
+                });
+    }
+
     public MidiInPort openInput(String name) {
         MidiInPort in = getInput(name).orElseThrow(() -> new MidiError("Input Port '%s' not found".formatted(name)));
         in.open();

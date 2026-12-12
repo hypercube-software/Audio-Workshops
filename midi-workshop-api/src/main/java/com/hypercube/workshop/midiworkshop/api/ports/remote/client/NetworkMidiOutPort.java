@@ -81,7 +81,7 @@ public class NetworkMidiOutPort extends MidiOutPort {
     private volatile String password;
 
     public NetworkMidiOutPort(String definition) {
-        this(definition, NetworkClientCredentials.getPassword());
+        this(definition, NetworkClientCredentials.getPassword(definition));
     }
 
     public NetworkMidiOutPort(String definition, String password) {
@@ -108,6 +108,33 @@ public class NetworkMidiOutPort extends MidiOutPort {
         }
         return REMOTE_DEVICE_PATTERN.matcher(name)
                 .matches();
+    }
+
+    /**
+     * Build a full remote device definition from its parts.
+     *
+     * @param host       server host name or IP address
+     * @param port       server TCP/UDP port
+     * @param deviceName name of the device in the MIDI device library
+     * @return a definition like {@code host:port:deviceName}
+     */
+    public static String remoteDefinition(String host, int port, String deviceName) {
+        return "%s:%d:%s".formatted(host, port, deviceName);
+    }
+
+    /**
+     * Extract the {@code host:port} endpoint from a full remote definition.
+     *
+     * @param definition a definition like {@code host:port:deviceName}
+     * @return the endpoint, or {@code null} when the definition is not a remote address
+     */
+    public static String getRemoteEndpoint(String definition) {
+        if (!isRemoteAddress(definition)) {
+            return null;
+        }
+        // The device name may contain colons, the host cannot: split only on the first two separators.
+        String[] parts = definition.split(":", 3);
+        return "%s:%s".formatted(parts[0], parts[1]);
     }
 
     /**
