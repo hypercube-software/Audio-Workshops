@@ -163,9 +163,11 @@ Anything that can be expressed in the FXML must not be written in Java.
   `dataSource="model.midiInPorts"`, `selectedItems="model.currentDeviceState.id.mode"`,
   `selectedItem="model.selectedDevice"`. The path is resolved by the controller's
   `BindingManager` against the controller itself, so it always starts with `model.`.
-- Two-way editing stays in the controller: bind the control property to the view property with
-  `bindBidirectional(...)` (see `GenericDialogController.updateVisibleWidgets`). Do not try to
-  express two-way editing with `${...}`.
+- FXML expressions are read-only. Use `${controller.model.xxx}` for derived state only
+  (`text`, `visible`, `disable`), never to edit data.
+- Editable controls are unidirectional: observe them with `PropertiesHelper.onChange` in
+  `onViewLoaded()`, validate the draft in the handler, then commit it to the model only when the
+  whole form is valid. Never `bindBidirectional` an editable control.
 
 ### 3.4 Layout
 
@@ -226,6 +228,13 @@ A controller that owns the model sets it in `onViewLoaded()`:
   `prototype`; a plain `@Component` would share one controller between views, and
   `ControllerHelper` rejects that.
 - `@FXML` fields are injected by `fx:id`. Keep them package-private; `public` is legacy.
+- Call `getView()` once and keep the result in a local variable when it is used more than once:
+  `var view = getView();`. The same applies to `getModel()`.
+- Observe user input with `PropertiesHelper.onChange(control, ...)` in `onViewLoaded()`. The
+  `BiConsumer` form receives `(oldValue, newValue)`; the `Runnable` form calls a no-argument
+  handler such as `this::onFormChange`. Overloads exist for `TextInputControl`, `ComboBoxBase`,
+  `CheckBox` and any `ObservableValue`. Do not write ad-hoc `addListener` calls. These listeners
+  are not tracked by the scene lifecycle; they live as long as the control.
 - One controller instance per view, never reused.
 - Never instantiate a controller yourself; Spring provides it through the FXML loader.
 
@@ -260,6 +269,8 @@ Consequences:
   properties share one reaction, as `AttributeSelectorController` does for `editButtons`.
 - Handlers run in declaration order, on the JavaFX thread. The first invocation happens when
   the window is shown; listeners are detached when it is hidden.
+- These handlers are for **view properties** set by the parent FXML. User input (text,
+  selection, check box) is observed with `PropertiesHelper.onChange`, never with `onXxxChange`.
 
 ### 4.4 Threading
 
@@ -283,6 +294,28 @@ Consequences:
 - `SceneListener` is implemented only when the widget must react to being shown or hidden:
   `MainWindowController` (device init, key handlers) and `ProgressDialogController`
   (attached/detached flag). Everything else is handled by `PropertiesHelper`.
+- Dialog forms are one-way. The controls keep the draft; the model stores the last valid state.
+  A change handler validates the draft and only then commits it:
+
+  ```java
+  setModel(ModelHelper.forgeMMVM(new RemoteAccessModel()));
+  PropertiesHelper.onChange(hostField, this::onFormChange);
+
+  private void onFormChange() {
+      getModel().updateFromDraft(hostField.getText(), portField.getText(), passwordField.getText());
+  }
+  ```
+
+  The model exposes `invalid` and `errorMessage`; the FXML binds derived state only:
+
+  ```xml
+  <Label text="${controller.model.errorMessage}"
+         visible="${controller.model.invalid}"
+         managed="${controller.model.invalid}"/>
+  <Button text="Ok" onAction="#onOk" disable="${controller.model.invalid}"/>
+  ```
+
+  The Ok button is disabled while the draft is invalid, so the model never holds an invalid value.
 
 ## 5. MVVM model
 
@@ -316,6 +349,9 @@ public class MainModel {
 - `@NotObservable` marks fields that must stay untouched: static caches, final maps mutated in
   place, loggers.
 - Expose one instance per application through `getObservableInstance()`.
+- `getObservableInstance()` is for the application model. A transient view model (dialog, wizard)
+  is forged per instance, usually in `onViewLoaded()`:
+  `setModel(ModelHelper.forgeMMVM(new XxxModel()))`.
 - The forge updates the generated JavaFX property on the FX thread, but it writes the backing
   field directly. Code that reads the model to update the UI still wraps its work in
   `runOnJavaFXThread`.
@@ -454,6 +490,8 @@ public class SelectionChangedEvent<T> extends Event {
 - Legacy to avoid in new code:
   - boolean properties declared as `String` (`AttributeSelector.allowMultiSelection`),
   - `public @FXML` fields,
-  - manual getters/setters in `Controller` next to Lombok annotations.
+  - manual getters/setters in `Controller` next to Lombok annotations,
+  - `GenericDialogController` binds `textValue` bidirectionally; new dialogs use the one-way form
+    pattern of section 4.5.
 - Existing files are not to be realigned by force: these rules apply to new code and to files
   already being modified.
