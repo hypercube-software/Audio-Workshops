@@ -28,7 +28,7 @@ jobs:
 
       - uses: graalvm/setup-graalvm@v1
         with:
-          java-version: '21'
+          java-version: '24'
           distribution: 'graalvm-community'
 
       - name: Set up Node
@@ -41,17 +41,21 @@ jobs:
       - name: Jar Build with Maven
         run: bash .github/scripts/mvn-retry.sh mvn -B -ntp clean install --file pom.xml -DskipTests
 
+      - name: Setup MSVC (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Native Build Synth-ripper with Maven
-        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp -Pnative native:compile --file synth-ripper/pom.xml -DskipTests
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile --file apps/synth-ripper/pom.xml -DskipTests
 
       - name: Native Build midi-backup-translator with Maven
-        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp -Pnative native:compile --file midi-backup-translator/pom.xml -DskipTests
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile --file apps/midi-backup-translator/pom.xml -DskipTests
 
       - name: Build midi-preset-manager for all macOS archs
         if: ${{ runner.os == 'macOS' }}
         run: |
-          bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-intel --file midi-preset-manager/pom.xml -DskipTests package
-          bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-arm --file midi-preset-manager/pom.xml -DskipTests package
+          bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-intel --file apps/midi-preset-manager/pom.xml -DskipTests package
+          bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-arm --file apps/midi-preset-manager/pom.xml -DskipTests package
 
       # ------------------------------------------------------------------------------------------------------------
       # Midi Device Library
@@ -70,22 +74,22 @@ jobs:
       # ------------------------------------------------------------------------------------------------------------
       - name: Prepare mpm distrib
         run: |
-          ls -la midi-preset-manager/target
-          cp midi-preset-manager/doc/readme.txt midi-preset-manager/target
-          cp midi-preset-manager/mpm.cmd midi-preset-manager/target    
-          cp midi-preset-manager/mpm.sh midi-preset-manager/target
-          cp -R devices-library midi-preset-manager/target
+          ls -la apps/midi-preset-manager/target
+          cp apps/midi-preset-manager/doc/readme.txt apps/midi-preset-manager/target
+          cp apps/midi-preset-manager/mpm.cmd apps/midi-preset-manager/target
+          cp apps/midi-preset-manager/mpm.sh apps/midi-preset-manager/target
+          cp -R devices-library apps/midi-preset-manager/target
       - name: Check Intel JAR existence
         if: ${{ runner.os == 'macOS' }}
         run: |
-          if [ ! -f midi-preset-manager/target/mpm-osx-intel.jar ]; then
+          if [ ! -f apps/midi-preset-manager/target/mpm-osx-intel.jar ]; then
             echo "::error::mpm-osx-intel.jar is missing after build!"
             exit 1 # Fails the job immediately if the file is missing
           fi
       - name: Check Intel JAR existence
         if: ${{ runner.os == 'macOS' }}
         run: |
-          if [ ! -f midi-preset-manager/target/mpm-osx-arm.jar ]; then
+          if [ ! -f apps/midi-preset-manager/target/mpm-osx-arm.jar ]; then
             echo "::error::mpm-osx-arm.jar is missing after build!"
             exit 1 # Fails the job immediately if the file is missing
           fi      
@@ -95,95 +99,95 @@ jobs:
         with:
           name: midi-preset-manager-x64
           path: |
-            midi-preset-manager/target/mpm-win.jar
-            midi-preset-manager/target/mpm.cmd
-            midi-preset-manager/target/devices-library
-            midi-preset-manager/target/readme.txt
+            apps/midi-preset-manager/target/mpm-win.jar
+            apps/midi-preset-manager/target/mpm.cmd
+            apps/midi-preset-manager/target/devices-library
+            apps/midi-preset-manager/target/readme.txt
       - uses: actions/upload-artifact@v4
         if: ${{ runner.os == 'macOS' }}
         with:
           name: midi-preset-manager-osx-arm
           path: |
-            midi-preset-manager/target/mpm-osx-arm.jar
-            midi-preset-manager/target/mpm.sh
-            midi-preset-manager/target/devices-library
-            midi-preset-manager/target/readme.txt
+            apps/midi-preset-manager/target/mpm-osx-arm.jar
+            apps/midi-preset-manager/target/mpm.sh
+            apps/midi-preset-manager/target/devices-library
+            apps/midi-preset-manager/target/readme.txt
       - uses: actions/upload-artifact@v4
         if: ${{ runner.os == 'macOS' }}
         with:
           name: midi-preset-manager-osx-intel
           path: |
-            midi-preset-manager/target/mpm-osx-intel.jar
-            midi-preset-manager/target/mpm.sh
-            midi-preset-manager/target/devices-library
-            midi-preset-manager/target/readme.txt
+            apps/midi-preset-manager/target/mpm-osx-intel.jar
+            apps/midi-preset-manager/target/mpm.sh
+            apps/midi-preset-manager/target/devices-library
+            apps/midi-preset-manager/target/readme.txt
 
       # ------------------------------------------------------------------------------------------------------------
       # midi-backup-translator
       # ------------------------------------------------------------------------------------------------------------
       - name: Prepare midi-backup-translator distrib
         run: |
-          cp midi-backup-translator/doc/readme.pdf midi-backup-translator/target
-          cp -R midi-backup-translator/config/config-example.yml midi-backup-translator/target/config-example.yml
-          cp -R devices-library midi-backup-translator/target
+          cp apps/midi-backup-translator/doc/readme.pdf apps/midi-backup-translator/target
+          cp -R apps/midi-backup-translator/config/config-example.yml apps/midi-backup-translator/target/config-example.yml
+          cp -R devices-library apps/midi-backup-translator/target
       - uses: actions/upload-artifact@v4
         if: ${{ runner.os == 'Windows' }}
         with:
           name: midi-backup-translator-x64
           path: |
-            midi-backup-translator/target/midi-backup-translator.exe
-            midi-backup-translator/target/jsound.dll
-            midi-backup-translator/target/config-example.yml
-            midi-backup-translator/target/devices-library
-            midi-backup-translator/target/readme.pdf
+            apps/midi-backup-translator/target/midi-backup-translator.exe
+            apps/midi-backup-translator/target/jsound.dll
+            apps/midi-backup-translator/target/config-example.yml
+            apps/midi-backup-translator/target/devices-library
+            apps/midi-backup-translator/target/readme.pdf
       - uses: actions/upload-artifact@v4
         if: ${{ runner.os == 'macOS' }}
         with:
           name: midi-backup-translator-osx
           path: |
-            midi-backup-translator/target/midi-backup-translator
-            midi-backup-translator/target/config-example.yml
-            midi-backup-translator/target/devices-library
-            midi-backup-translator/target/readme.pdf
+            apps/midi-backup-translator/target/midi-backup-translator
+            apps/midi-backup-translator/target/config-example.yml
+            apps/midi-backup-translator/target/devices-library
+            apps/midi-backup-translator/target/readme.pdf
       - uses: actions/upload-artifact@v4
         if: ${{ runner.os == 'Windows' }}
         with:
           name: midi-backup-translator-jvm
           path: |
-            midi-backup-translator/target/midi-backup-translator*.jar
-            midi-backup-translator/target/config-example.yml
-            midi-backup-translator/target/devices-library
-            midi-backup-translator/target/readme.pdf
+            apps/midi-backup-translator/target/midi-backup-translator*.jar
+            apps/midi-backup-translator/target/config-example.yml
+            apps/midi-backup-translator/target/devices-library
+            apps/midi-backup-translator/target/readme.pdf
       # ------------------------------------------------------------------------------------------------------------
       # synth-ripper
       # ------------------------------------------------------------------------------------------------------------
       - name: Prepare synth-ripper distrib
         run: |
-          ls -la synth-ripper/target
-          cp synth-ripper/doc/readme.txt synth-ripper/target
-          cp -R synth-ripper/config synth-ripper/target
+          ls -la apps/synth-ripper/target
+          cp apps/synth-ripper/doc/readme.txt apps/synth-ripper/target
+          cp -R apps/synth-ripper/config apps/synth-ripper/target
       - uses: actions/upload-artifact@v4
         if: ${{ runner.os == 'Windows' }}
         with:
           name: synth-ripper-x64
           path: |
-            synth-ripper/target/synth-ripper.exe
-            synth-ripper/target/jsound.dll
-            synth-ripper/target/config
-            synth-ripper/target/readme.txt
+            apps/synth-ripper/target/synth-ripper.exe
+            apps/synth-ripper/target/jsound.dll
+            apps/synth-ripper/target/config
+            apps/synth-ripper/target/readme.txt
       - uses: actions/upload-artifact@v4
         if: ${{ runner.os == 'macOS' }}
         with:
           name: synth-ripper-osx
           path: |
-            synth-ripper/target/synth-ripper
-            synth-ripper/target/config
-            synth-ripper/target/readme.txt
+            apps/synth-ripper/target/synth-ripper
+            apps/synth-ripper/target/config
+            apps/synth-ripper/target/readme.txt
       - uses: actions/upload-artifact@v4
         if: ${{ runner.os == 'Windows' }}
         with:
           name: synth-ripper-jdk
           path: |
-            synth-ripper/target/synth-ripper*.jar
-            synth-ripper/target/config
-            synth-ripper/target/readme.txt
+            apps/synth-ripper/target/synth-ripper*.jar
+            apps/synth-ripper/target/config
+            apps/synth-ripper/target/readme.txt

@@ -16,8 +16,7 @@
         <javafx.version>21</javafx.version>
         <jackson.version.core>2.15.4</jackson.version.core>
         <spring-shell.version>3.3.4</spring-shell.version>
-        <!-- CI and tests run on JDK 24 (see .github/workflows/maven.yml); the bytecode target
-             stays Java 21, inherited from the parent POM. -->
+        <!-- CI and tests run on JDK 24; the bytecode target is Java 24, inherited from the parent POM. -->
         <!-- Mockito 5.20 and Byte Buddy 1.17.8 support Java 24. Spring Boot 3.4.6 pins older
              versions (Mockito 5.14 / Byte Buddy 1.15) which stop at Java 23. -->
         <mockito.version>5.20.0</mockito.version>
@@ -205,10 +204,6 @@
                 <configuration>
                     <mainClass>com.hypercube.mpm.MidiPresetManagerApplication</mainClass>
                 </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.graalvm.buildtools</groupId>
-                <artifactId>native-maven-plugin</artifactId>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

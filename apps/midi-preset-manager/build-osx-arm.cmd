@@ -1,9 +1,7 @@
 @echo on
+if not defined JAVA_HOME (
+    echo ERROR: JAVA_HOME is not set. Install JDK 24 and set JAVA_HOME.
+    exit /b 1
+)
 
-set JAVA_HOME=C:\Java\graalvm-jdk-21.0.7+8.1
-
-..\mvnw -Posx-arm -DskipTests -B clean package
-
-
-
-
+..\..\mvnw -Posx-arm -DskipTests -B clean package

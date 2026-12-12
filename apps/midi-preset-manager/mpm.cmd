@@ -1,7 +1,15 @@
+@echo off
 @rem ---------------------------------------------------------------------------------------------------
-@rem This script is designed to be run anywhere, it will look for the jar in the script folder
-@rem Typically you run this script in the folder of your current project, it will generate a config.yml
+@rem This script is designed to be run anywhere, it will look for the jar in the script folder.
+@rem Set JAVA_HOME to a JDK 24 installation, or put java on the PATH.
 @rem ---------------------------------------------------------------------------------------------------
-set JAVA_HOME=C:\Java\graalvm-jdk-24.0.1+9.1
-set DEBUG=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:10092
-%JAVA_HOME%\bin\java %DEBUG% --enable-native-access=ALL-UNNAMED -jar mpm-win.jar %*
+setlocal
+if defined JAVA_HOME (
+    set "JAVA=%JAVA_HOME%\bin\java.exe"
+) else (
+    set "JAVA=java"
+)
+@rem Debug options, uncomment to enable remote debugging
+@rem set "DEBUG=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:10092"
+"%JAVA%" %DEBUG% --enable-native-access=ALL-UNNAMED -jar "%~dp0mpm-win.jar" %*
+endlocal

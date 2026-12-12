@@ -1,8 +1,10 @@
 #!/bin/bash
 
 # --- Configuration ---
-# Set the path to the Java installation (e.g., GraalVM, OpenJDK)
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/graalvm-jdk-24.0.1+9.1/Contents/Home
+# Set JAVA_HOME to a JDK 24 installation, or put java on the PATH.
+# export JAVA_HOME=/path/to/graalvm-jdk-24
+JAVA="${JAVA_HOME:+$JAVA_HOME/bin/java}"
+JAVA="${JAVA:-java}"
 
 # Debugging options (uncomment the line below to enable remote debugging)
 #DEBUG="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:10092"
@@ -42,8 +44,8 @@ JAR_PATH="${SCRIPT_DIR}/${JAR_NAME}"
 ## 3. CHECK EXISTENCE AND LAUNCH
 if [ -f "$JAR_PATH" ]; then
     echo "Launching application $JAR_NAME on $ARCH architecture..."
-    # Execute the JAR using the determined JAVA_HOME and pass all script arguments ($@)
-    "$JAVA_HOME/bin/java" $DEBUG --enable-native-access=ALL-UNNAMED -jar "$JAR_PATH" "$@"
+    # Execute the JAR using the determined Java runtime and pass all script arguments ($@)
+    "$JAVA" $DEBUG --enable-native-access=ALL-UNNAMED -jar "$JAR_PATH" "$@"
 else
     echo "ERROR: The JAR file for the $ARCH architecture was not found."
     echo "Searched path: $JAR_PATH"
