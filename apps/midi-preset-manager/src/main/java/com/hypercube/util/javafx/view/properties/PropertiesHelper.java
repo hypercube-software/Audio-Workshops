@@ -12,6 +12,9 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBoxBase;
+import javafx.scene.control.TextInputControl;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +25,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 
 /**
  * <p>This class handle the lifecycle of a {@link Node} for you, and avoid memory leaks related to properties listener
@@ -58,6 +62,59 @@ public class PropertiesHelper implements SceneListener {
      * Tells if the scene is already attached or not
      */
     private boolean sceneAttached = false;
+
+    /**
+     * Observe a property and receive both the old and the new value.
+     * <p>Use it to observe user input in a controller. Unlike {@link #declareListener(String, StringProperty)},
+     * the listener is not tracked by the scene lifecycle: it lives as long as the observed property.</p>
+     *
+     * @param property the observed property
+     * @param listener receives {@code (oldValue, newValue)}
+     */
+    public static <T> void onChange(ObservableValue<T> property, BiConsumer<T, T> listener) {
+        property.addListener((observableValue, oldValue, newValue) -> listener.accept(oldValue, newValue));
+    }
+
+    /**
+     * Observe the text of a text input control.
+     *
+     * @param control  a {@link TextInputControl} ({@code TextField}, {@code PasswordField}, {@code TextArea})
+     * @param listener receives {@code (oldValue, newValue)}
+     */
+    public static void onChange(TextInputControl control, BiConsumer<String, String> listener) {
+        onChange(control.textProperty(), listener);
+    }
+
+    /**
+     * Observe the text of a text input control with a no-argument handler.
+     * <p>Typical use: {@code PropertiesHelper.onChange(hostField, this::onFormChange);}</p>
+     *
+     * @param control  a {@link TextInputControl}
+     * @param listener called on every text change
+     */
+    public static void onChange(TextInputControl control, Runnable listener) {
+        onChange(control.textProperty(), (oldValue, newValue) -> listener.run());
+    }
+
+    /**
+     * Observe the selected value of a combo box.
+     *
+     * @param control  a {@link ComboBoxBase}
+     * @param listener receives {@code (oldValue, newValue)}
+     */
+    public static <T> void onChange(ComboBoxBase<T> control, BiConsumer<T, T> listener) {
+        onChange(control.valueProperty(), listener);
+    }
+
+    /**
+     * Observe the selected state of a check box.
+     *
+     * @param control  a {@link CheckBox}
+     * @param listener receives {@code (oldValue, newValue)}
+     */
+    public static void onChange(CheckBox control, BiConsumer<Boolean, Boolean> listener) {
+        onChange(control.selectedProperty(), listener);
+    }
 
     /**
      * This method must be called in all views to observe the scene change

@@ -7,9 +7,6 @@
          fx:controller="com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccessDialogController"
          stylesheets="@../../MainWindow.css,@../DialogCommon.css,@RemoteAccessDialog.css"
          type="GridPane" xmlns="http://javafx.com/javafx/17.0.12">
-    <!-- DEFINE PROPERTY String:host -->
-    <!-- DEFINE PROPERTY String:port -->
-    <!-- DEFINE PROPERTY String:password -->
     <GridPane styleClass="mpmDialog">
         <columnConstraints>
             <ColumnConstraints halignment="RIGHT" minWidth="120.0"/>
@@ -54,13 +51,16 @@
                 <Insets right="20.0"/>
             </GridPane.margin>
         </PasswordField>
-        <Label fx:id="errorLabel" styleClass="errorLabel" GridPane.columnSpan="2" GridPane.rowIndex="3">
+        <Label styleClass="errorLabel" text="${controller.model.errorMessage}"
+               visible="${controller.model.invalid}" managed="${controller.model.invalid}"
+               GridPane.columnSpan="2" GridPane.rowIndex="3">
             <GridPane.margin>
                 <Insets left="20.0" right="20.0"/>
             </GridPane.margin>
         </Label>
         <HBox alignment="CENTER" spacing="20.0" GridPane.columnSpan="2" GridPane.rowIndex="4">
-            <Button defaultButton="true" minWidth="100.0" onAction="#onOk" text="Ok"/>
+            <Button defaultButton="true" disable="${controller.model.invalid}" minWidth="100.0" onAction="#onOk"
+                    text="Ok"/>
             <Button cancelButton="true" minWidth="100.0" onAction="#onCancel" text="Cancel"/>
             <padding>
                 <Insets bottom="20.0"/>
