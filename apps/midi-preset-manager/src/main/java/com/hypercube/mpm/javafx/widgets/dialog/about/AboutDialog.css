@@ -1,0 +1,40 @@
+.mpmDialog .aboutTitle {
+    -fx-font-size: 26px;
+    -fx-text-fill: #E9EEF8;
+}
+
+.mpmDialog .aboutVersion {
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #FFFFFFAA;
+}
+
+.mpmDialog .aboutLink {
+    -fx-font-size: 13px;
+    -fx-text-fill: #F0A23C;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.mpmDialog .aboutLink:hover {
+    -fx-text-fill: #FFD27A;
+    -fx-underline: true;
+}
+
+.mpmDialog .aboutInfo {
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #9FB3C8;
+}
+
+.mpmDialog .button {
+    -fx-background-color: #F0A23C;
+    -fx-text-fill: #101820;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-padding: 6 22 6 22;
+}
+
+.mpmDialog .button:hover {
+    -fx-background-color: #FFD27A;
+}

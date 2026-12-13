@@ -72,6 +72,11 @@ rm -rf "${STAGE}"
 mkdir -p "${STAGE}"
 cp "${MODULE_DIR}/target/${MAIN_JAR}" "${STAGE}/"
 cp "${MODULE_DIR}/doc/readme.txt" "${STAGE}/"
+# The JVM launcher shows the splash before the application starts: it lives next to the JAR.
+# The @150pct and @2x variants are picked by the JVM on a scaled display.
+cp "${MODULE_DIR}/packaging/splash/splash.png" "${STAGE}/"
+cp "${MODULE_DIR}/packaging/splash/splash@150pct.png" "${STAGE}/"
+cp "${MODULE_DIR}/packaging/splash/splash@2x.png" "${STAGE}/"
 # The library of the repository is the seed of the user library: its patches and its -user.yml
 # files are the ones of the end user, they are never shipped.
 rsync -a \
@@ -97,6 +102,7 @@ COMMON_OPTIONS=(
     --java-options "-Dmpm-packaged=true"
     --java-options "-Dfile.encoding=UTF-8"
     --java-options "--enable-native-access=ALL-UNNAMED"
+    --java-options '-splash:$APPDIR/splash.png'
     --add-modules "${RUNTIME_MODULES}"
     --mac-package-name "${APP_DISPLAY_NAME}"
     --mac-package-identifier "${BUNDLE_IDENTIFIER}"

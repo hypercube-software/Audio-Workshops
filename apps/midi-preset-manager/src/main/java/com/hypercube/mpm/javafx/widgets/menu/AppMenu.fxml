@@ -39,6 +39,6 @@
     <Menu text="Help">
         <CheckMenuItem fx:id="menuAlwaysOnTop" text="Always on top"
                        onAction="#onMenuAlwaysOnTop"/>
-        <MenuItem text="About"/>
+        <MenuItem text="About MIDI Preset Manager..." onAction="#onMenuAbout"/>
     </Menu>
 </MenuBar>

@@ -11,5 +11,9 @@ if defined JAVA_HOME (
 )
 @rem Debug options, uncomment to enable remote debugging
 @rem set "DEBUG=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:10092"
-"%JAVA%" %DEBUG% --enable-native-access=ALL-UNNAMED -jar "%~dp0mpm-win.jar" %*
+@rem The splash is shown by the JVM before the application starts, when the portable archive
+@rem ships it next to the JAR.
+set "SPLASH_OPTION="
+if exist "%~dp0splash.png" set "SPLASH_OPTION=-splash:%~dp0splash.png"
+"%JAVA%" %DEBUG% %SPLASH_OPTION% --enable-native-access=ALL-UNNAMED -jar "%~dp0mpm-win.jar" %*
 endlocal

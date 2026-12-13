@@ -10,6 +10,7 @@ import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.event.SelectionChangedEvent;
 import com.hypercube.mpm.javafx.widgets.WidgetIdentifiers;
+import com.hypercube.mpm.javafx.widgets.dialog.about.AboutDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialog;
@@ -119,6 +120,11 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     public void onMenuOpenDeviceToolBox(ActionEvent event) {
         var dlg = DialogController.buildDialog(SysexToolboxDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
         dlg.showAndWait();
+    }
+
+    @FXML
+    public void onMenuAbout(ActionEvent event) {
+        AboutDialogController.show(JavaFXApplication.getMainStage());
     }
 
     @FXML

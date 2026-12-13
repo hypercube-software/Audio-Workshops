@@ -6,6 +6,7 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.mpm.model.Patch;
+import com.hypercube.mpm.javafx.bootstrap.StartupLog;
 import com.hypercube.util.javafx.yaml.ObservableSerializer;
 import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
@@ -59,7 +60,9 @@ public class ConfigurationService {
 
     public void loadConfig() {
         midiPortsManager.collectHardwareDevices();
+        StartupLog.mark("MIDI ports enumerated");
         loadMidiDeviceLibrary();
+        StartupLog.mark("device library loaded");
         favorites = loadFavoritePatches();
         try {
             if (!configFile.exists() || configFile.length() == 0) {
@@ -73,6 +76,7 @@ public class ConfigurationService {
             config.setMidiDeviceLibrary(midiDeviceLibrary);
             config.setMidiPortsManager(midiPortsManager);
             projectConfiguration = config;
+            StartupLog.mark("project configuration loaded");
         } catch (IOException e) {
             throw new ConfigError(e);
         }

@@ -243,3 +243,43 @@ magick size-16.png size-20.png size-24.png size-32.png size-40.png size-48.png \
 
 The ICNS container is written directly, chunk by chunk (`icns` header, then one PNG chunk per type),
 because `png2icns` is not available on Windows.
+
+## Splash screen
+
+The application shows a splash screen while Spring and the device library load. It is displayed by
+the JVM launcher itself (`-splash:`), before the Java `main` and therefore before JavaFX and Spring:
+the first pixels appear in about 200 ms instead of 8 seconds.
+
+| File | Role |
+|------|------|
+| `splash/splash.png` | 640x340 card, transparent margins, soft drop shadow at the bottom right |
+| `splash/splash@150pct.png` | the 150 % variant, picked by the JVM on a scaled display |
+| `splash/splash@2x.png` | the 200 % variant |
+| `splash/logo.png` | the artwork of `icons/orbital-midi-2.svg` without its tile: no badge, no border on the splash card |
+| `splash/generate-splash.py` | regenerates the three PNG files with Pillow and numpy (development only) |
+
+The installers pass `-splash:$APPDIR/splash.png` (the launcher variable is expanded by
+`jpackage`), and the portable archives ship the three files next to the JAR, where `mpm.cmd` and
+`mpm.sh` pick them up. `StageReadyListener` closes the splash right after `stage.show()`. Spring Boot
+is started with `.headless(false)`: it marks AWT headless by default, which would make
+`SplashScreen.getSplashScreen()` throw and leave the splash on screen forever.
+
+`logo.png` is also copied to `src/main/resources/icons/MidiPresetManager-logo.png`: the About box
+(*Help > About MIDI Preset Manager...*) reuses the same logo, card and shadow, and shows the
+installed version, the project page and the Java/JavaFX runtime.
+
+The PNG has an alpha channel, so the drop shadow is painted in the image: the splash window is
+undecorated and the operating system adds no shadow of its own. The JVM picks `splash@150pct.png`
+or `splash@2x.png` from the file name on a HiDPI screen, so always pass `splash.png` to `-splash:`.
+
+Regenerate the splash after a change to the logo:
+
+```bash
+# The logo without the tile: remove the first <rect .../> of the SVG and set
+# viewBox="96 80 328 340", then render it at 4x with ImageMagick (RSVG delegate).
+python apps/midi-preset-manager/packaging/splash/generate-splash.py
+```
+
+The IDE run and a plain `java -jar` have no splash; only the installers and the portable archives
+pass `-splash:`. The application accepts `-Dmpm.startup.exit=<milliseconds>`: it closes itself that
+long after the window is shown, which makes an automated smoke test of an installation possible.

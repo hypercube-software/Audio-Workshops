@@ -65,6 +65,11 @@ if exist "%STAGE%" rmdir /s /q "%STAGE%"
 mkdir "%STAGE%"
 copy /y "%MODULE_DIR%\target\%MAIN_JAR%" "%STAGE%" >nul
 copy /y "%MODULE_DIR%\doc\readme.txt" "%STAGE%" >nul
+@rem The JVM launcher shows the splash before the application starts: it lives next to the JAR.
+@rem The @150pct and @2x variants are picked by the JVM on a scaled display.
+copy /y "%~dp0..\splash\splash.png" "%STAGE%" >nul
+copy /y "%~dp0..\splash\splash@150pct.png" "%STAGE%" >nul
+copy /y "%~dp0..\splash\splash@2x.png" "%STAGE%" >nul
 @rem The library of the repository is the seed of the user library: its patches and its -user.yml
 @rem files are the ones of the end user, they are never shipped.
 robocopy "%REPO_DIR%\devices-library" "%STAGE%\devices-library" /E /XF *-user.yml *-user.yaml *.syx /NFL /NDL /NJH /NJS /NP >nul
@@ -94,6 +99,7 @@ echo Building the application image...
     --java-options "-Dmpm-packaged=true" ^
     --java-options "-Dfile.encoding=UTF-8" ^
     --java-options "--enable-native-access=ALL-UNNAMED" ^
+    --java-options "-splash:$APPDIR\splash.png" ^
     --add-modules %RUNTIME_MODULES%
 if errorlevel 1 (
     echo ERROR: jpackage failed to build the application image.
