@@ -12,7 +12,7 @@
     <name>synth-ripper</name>
     <description>Synth Ripper convert your hardware to SFZ</description>
     <properties>
-        <org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
+        <org.mapstruct.version>1.6.3</org.mapstruct.version>
     </properties>
     <dependencies>
         <dependency>

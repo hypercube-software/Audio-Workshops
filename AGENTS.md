@@ -1,6 +1,6 @@
 # Audio-Workshops
 
-Multi-module Maven project (Java 25, Spring Boot 4.2.0, Spring Shell 4.0.4, Lombok). MIDI/Audio workshop code plus production apps.
+Multi-module Maven project (Java 25, Spring Boot 4.2.0, Spring Shell 4.0.4, Jackson 3, Lombok). MIDI/Audio workshop code plus production apps.
 
 ## Modules
 
@@ -31,13 +31,13 @@ mvn package -f books/pom.xml           # Typst books (needs the typst CLI)
 ## Key Conventions
 
 - **Lombok** for every boilerplate it can remove: see **Lombok Policy** in *Agent Instructions*.
-- **Jackson YAML** for device definitions (`devices-library/`, `devices-library-remote/`)
+- **Jackson 3** (`tools.jackson`) for device definitions and JSON (`devices-library/`, `devices-library-remote/`); mappers are built with `YAMLMapper.builder()` / `JsonMapper.builder()` and disable `DETECT_PARAMETER_NAMES` to keep the Jackson 2 binding rules
 - **Spring Shell** for CLI apps (MBT, synth-ripper, workshop demos)
 - **Kurzweil file model** in `midi-workshop-api/.../kurzweil/files/model/` with a `KFProgramSegment` hierarchy (20+ subclasses like `KFArpSegment`, `KFEnvSegment`, `KFLayerSegment`, etc.) mapped via `ProgramSegmentType` enum
 - **UML generation** runs during `midi-workshop-api` build via JShell (`process-classes` phase)
 - **IntelliJ run configs** in `.run/` — useful for testing MIDI/Audio commands
 - **Devices defined in YAML** with macros, banks, presets, categories
-- **Native compilation** uses GraalVM native-maven-plugin; requires Visual Studio build tools on Windows
+- **Native compilation** uses GraalVM native-maven-plugin; requires Visual Studio build tools on Windows; the model packages are registered for reflection by `ReflectionHintsSupport` and the `META-INF/spring/aot.factories` registrars
 - **synth-ripper native build**: run `build-analysis.cmd` then `build-native.cmd`
 - **Synth Editor** requires Node.js for Quasar frontend build
 - **Typst books** live in `books/src/main/typst/`: shared template/settings/artwork in `common/`, one sub-directory per book (`kurzweil/`, `roland-se-02/`, `akai-mpk261/`, `boss-ds-330/`, `novation-summit/`) with `main.typ` as entry point; one config file per book in `books/config/books/` sets its PDF name, theme, root, cover and metadata; `books/config/themes.yaml` holds the seeds and colours of the artwork; always compile with `--root books/src/main/typst` so a book can import `../common`
