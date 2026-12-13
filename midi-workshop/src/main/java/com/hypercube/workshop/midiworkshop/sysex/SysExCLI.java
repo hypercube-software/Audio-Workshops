@@ -36,10 +36,10 @@ import com.hypercube.workshop.midiworkshop.monitor.MidiMonitorEventListener;
 import com.hypercube.workshop.midiworkshop.sysex.samplers.SampleDumpStandardExample;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellCommandGroup;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
-import org.springframework.shell.standard.ShellOption;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.CommandGroup;
+import org.springframework.shell.core.command.annotation.Option;
+import org.springframework.stereotype.Component;
 
 import javax.sound.midi.MidiEvent;
 import javax.sound.midi.MidiUnavailableException;
@@ -61,8 +61,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static com.hypercube.workshop.midiworkshop.api.sysex.util.SysExConstants.SYSEX_GENERAL_INFORMATION;
 import static com.hypercube.workshop.midiworkshop.api.sysex.util.SysExConstants.SYSEX_IDENTITY_RESPONSE;
 
-@ShellComponent()
-@ShellCommandGroup("SysEx CLI")
+@Component
+@CommandGroup(name = "SysEx CLI")
 @Slf4j
 @RequiredArgsConstructor
 public class SysExCLI {
@@ -75,8 +75,8 @@ public class SysExCLI {
     private final CyclicBarrier listenerThreadReady = new CyclicBarrier(2);
     private final Semaphore sysExReceived = new Semaphore(0);
 
-    @ShellMethod(value = "parse SysEx file and dump the device memory to disk")
-    public void parse(@ShellOption(value = "-i", help = "*.syx file") File input, @ShellOption(value = "-o", help = "Memory Dump in TXT format") File output) {
+    @Command(name = "parse", description = "parse SysEx file and dump the device memory to disk")
+    public void parse(@Option(shortName = 'i', description = "*.syx file") File input, @Option(shortName = 'o', description = "Memory Dump in TXT format") File output) {
         Device d = sysExParser.parse(input);
         if (d != null) {
             DeviceMemoryDumper dumper = new DeviceMemoryDumper(d.getMemory());
@@ -86,11 +86,11 @@ public class SysExCLI {
     }
 
 
-    @ShellMethod(value = "read device identity")
+    @Command(name = "query-identity", description = "read device identity")
     public void queryIdentity(
-            @ShellOption(value = "-i", help = "Input MIDI Port") String inputDevice,
-            @ShellOption(value = "-o", help = "Output MIDI Port") String outputDevice,
-            @ShellOption(value = "-f") File output) throws IOException, MidiUnavailableException, InterruptedException {
+            @Option(shortName = 'i', description = "Input MIDI Port") String inputDevice,
+            @Option(shortName = 'o', description = "Output MIDI Port") String outputDevice,
+            @Option(shortName = 'f') File output) throws IOException, MidiUnavailableException, InterruptedException {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         m.listPorts();
@@ -114,13 +114,13 @@ public class SysExCLI {
         }
     }
 
-    @ShellMethod(value = "read device memory")
-    public void readMemory(@ShellOption(value = "-m", help = "Device Model (any manufacturer)") String modelName,
-                           @ShellOption(value = "-r", defaultValue = "", help = "Memory space name (optional when the mmap has only Default)") String memorySpaceName,
-                           @ShellOption(value = "-i", help = "Input MIDI Port") String inputDevice,
-                           @ShellOption(value = "-o", help = "Output MIDI Port") String outputDevice,
-                           @ShellOption(value = "-a", help = "Packed address of a parameter (2 to 4 MIDI bytes, e.g. 0128 or 400000)") String address,
-                           @ShellOption(value = "-s", help = "Parameter size in bytes") int size) throws IOException, MidiUnavailableException {
+    @Command(name = "read-memory", description = "read device memory")
+    public void readMemory(@Option(shortName = 'm', description = "Device Model (any manufacturer)") String modelName,
+                           @Option(shortName = 'r', defaultValue = "", description = "Memory space name (optional when the mmap has only Default)") String memorySpaceName,
+                           @Option(shortName = 'i', description = "Input MIDI Port") String inputDevice,
+                           @Option(shortName = 'o', description = "Output MIDI Port") String outputDevice,
+                           @Option(shortName = 'a', description = "Packed address of a parameter (2 to 4 MIDI bytes, e.g. 0128 or 400000)") String address,
+                           @Option(shortName = 's', description = "Parameter size in bytes") int size) throws IOException, MidiUnavailableException {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         m.listPorts();
@@ -157,13 +157,13 @@ public class SysExCLI {
         return String.join(" ", hex);
     }
 
-    @ShellMethod(value = "Use the device memory map to query data and save everything to disk as SysEx file")
-    public void dumpMemory(@ShellOption(value = "-m", help = "Device Model (any manufacturer)") String modelName,
-                           @ShellOption(value = "-r", defaultValue = "", help = "Memory space name (optional when the mmap has only Default)") String memorySpaceName,
-                           @ShellOption(value = "-z", defaultValue = "", help = "Comma separated zone names to dump (all zones when empty)") String zoneNames,
-                           @ShellOption(value = "-i", defaultValue = "") String inputDevice,
-                           @ShellOption(value = "-o") String outputDevice,
-                           @ShellOption(value = "-f") File output) throws InterruptedException, IOException {
+    @Command(name = "dump-memory", description = "Use the device memory map to query data and save everything to disk as SysEx file")
+    public void dumpMemory(@Option(shortName = 'm', description = "Device Model (any manufacturer)") String modelName,
+                           @Option(shortName = 'r', defaultValue = "", description = "Memory space name (optional when the mmap has only Default)") String memorySpaceName,
+                           @Option(shortName = 'z', defaultValue = "", description = "Comma separated zone names to dump (all zones when empty)") String zoneNames,
+                           @Option(shortName = 'i', defaultValue = "") String inputDevice,
+                           @Option(shortName = 'o') String outputDevice,
+                           @Option(shortName = 'f') File output) throws InterruptedException, IOException {
         if (output.exists()) {
             Files.delete(output.toPath());
         }
@@ -299,8 +299,8 @@ public class SysExCLI {
         }
     }
 
-    @ShellMethod(value = "Use the device library to dump all presets names of a synth")
-    public void dumpPresets(@ShellOption(value = "-d", help = "Device Name") String deviceName) throws InterruptedException, IOException {
+    @Command(name = "dump-presets", description = "Use the device library to dump all presets names of a synth")
+    public void dumpPresets(@Option(shortName = 'd', description = "Device Name") String deviceName) throws InterruptedException, IOException {
         library.load(ConfigHelper.getApplicationFolder(this.getClass()));
         midiPortsManager.collectHardwareDevices();
         var mapper = new ObjectMapper(new YAMLFactory());
@@ -352,10 +352,10 @@ public class SysExCLI {
         }
     }
 
-    @ShellMethod("Request a sample via Sample Dump Standard")
-    public void sdsRequest(@ShellOption(value = "-d", help = "Device Name") String deviceName,
-                           @ShellOption(value = "-s", help = "Sample ID") int sampleId,
-                           @ShellOption(value = "-f", help = "Output PCM file") String filename
+    @Command(name = "sds-request", description = "Request a sample via Sample Dump Standard")
+    public void sdsRequest(@Option(shortName = 'd', description = "Device Name") String deviceName,
+                           @Option(shortName = 's', description = "Sample ID") int sampleId,
+                           @Option(shortName = 'f', description = "Output PCM file") String filename
     ) {
         sampleDumpStandardExample.request(deviceName, sampleId, filename);
     }

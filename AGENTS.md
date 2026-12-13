@@ -1,6 +1,6 @@
 # Audio-Workshops
 
-Multi-module Maven project (Java 24, Spring Boot 3.4.6, Lombok). MIDI/Audio workshop code plus production apps.
+Multi-module Maven project (Java 25, Spring Boot 4.2.0, Spring Shell 4.0.4, Lombok). MIDI/Audio workshop code plus production apps.
 
 ## Modules
 
@@ -97,7 +97,7 @@ Gotchas:
 
 ## CI
 
-- `maven.yml` - Maven build (Linux, JDK 24, Node 20)
+- `maven.yml` - Maven build (Linux, JDK 25, Node 20)
 - `release.yml` — Manual release (Windows + macOS, GraalVM, uploads artifacts per platform)
 - `doc.yml` — Typst books + Docsify site → GitHub Pages
 

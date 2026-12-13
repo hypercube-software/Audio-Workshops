@@ -8,15 +8,15 @@ import com.hypercube.workshop.synthripper.model.SynthRipperError;
 import com.hypercube.workshop.synthripper.model.config.SynthRipperConfiguration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
-import org.springframework.shell.standard.ShellOption;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.Option;
+import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.io.IOException;
 
 @Slf4j
-@ShellComponent
+@Component
 @RequiredArgsConstructor
 public class SynthRipperCLI {
 
@@ -25,8 +25,8 @@ public class SynthRipperCLI {
     private final ConfigFactory configFactory;
     private SynthRipperConfiguration config;
 
-    @ShellMethod(value = "Get device infos")
-    public void info(@ShellOption(value = "-v", defaultValue = "false") boolean verbose) {
+    @Command(name = "info", description = "Get device infos")
+    public void info(@Option(shortName = 'v', defaultValue = "false") boolean verbose) {
         log.info("Available devices:");
         MidiPortsManager midiPortsManager = new MidiPortsManager();
         midiPortsManager.collectHardwareDevices();
@@ -53,8 +53,8 @@ public class SynthRipperCLI {
                 });
     }
 
-    @ShellMethod(value = "Record audio input")
-    public void rip(@ShellOption(value = "-c") File configFile) {
+    @Command(name = "rip", description = "Record audio input")
+    public void rip(@Option(shortName = 'c') File configFile) {
         config = configFactory.loadConfig(configFile);
         config.getSelectedPresets();
         MidiPortsManager midiPortsManager = new MidiPortsManager();

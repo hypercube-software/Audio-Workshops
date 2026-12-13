@@ -13,14 +13,9 @@
     <description>JavaFX application to manage presets on hardware synths</description>
 
     <properties>
-        <javafx.version>21</javafx.version>
-        <jackson.version.core>2.15.4</jackson.version.core>
-        <spring-shell.version>3.3.4</spring-shell.version>
-        <!-- CI and tests run on JDK 24; the bytecode target is Java 24, inherited from the parent POM. -->
-        <!-- Mockito 5.20 and Byte Buddy 1.17.8 support Java 24. Spring Boot 3.4.6 pins older
-             versions (Mockito 5.14 / Byte Buddy 1.15) which stop at Java 23. -->
-        <mockito.version>5.20.0</mockito.version>
-        <byte-buddy.version>1.17.8</byte-buddy.version>
+        <javafx.version>26.0.2</javafx.version>
+        <!-- CI and tests run on JDK 25; the bytecode target is Java 25, inherited from the parent POM.
+             Spring Boot 4.2 manages Jackson 2, Mockito and Byte Buddy versions for JDK 25. -->
         <!-- JavaFX native classifier: win (default), mac (osx-intel), mac-aarch64 (osx-arm).
              Do NOT use the property name javafx.platform: the org.openjfx parent POM has a
              self-referencing profile on it which breaks Maven 3.9 resolution. -->
@@ -81,7 +76,6 @@
         <dependency>
             <groupId>net.bytebuddy</groupId>
             <artifactId>byte-buddy</artifactId>
-            <version>${byte-buddy.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -92,17 +86,14 @@
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-core</artifactId>
-            <version>${jackson.version.core}</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version.core}</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.dataformat</groupId>
             <artifactId>jackson-dataformat-yaml</artifactId>
-            <version>${jackson.version.core}</version>
         </dependency>
     </dependencies>
     <build>

@@ -8,20 +8,20 @@ import com.hypercube.workshop.audioworkshop.files.riff.RiffReader;
 import com.hypercube.workshop.audioworkshop.files.riff.insights.RiffInspector;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
-import org.springframework.shell.standard.ShellOption;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.Option;
+import org.springframework.stereotype.Component;
 
 import java.io.*;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
-@ShellComponent
+@Component
 @AllArgsConstructor
 public class WaveCLI {
-    @ShellMethod(value = "Search loop points in a WAV file")
-    public void scanWav(@ShellOption(value = "-i") File file) throws Exception {
+    @Command(name = "scan-wav", description = "Search loop points in a WAV file")
+    public void scanWav(@Option(shortName = 'i') File file) throws Exception {
         try (RiffReader riffReader = new RiffReader(file, false)) {
             RiffFileInfo riffFileInfo = riffReader.parse();
             if (riffFileInfo != null) {
@@ -54,8 +54,8 @@ public class WaveCLI {
         }
     }
 
-    @ShellMethod(value = "Dump all sample values from a WAV File to a CSV file")
-    public void wavToCSV(@ShellOption(value = "-i") File file, @ShellOption(value = "-o") File csvFile) throws IOException {
+    @Command(name = "wav-to-csv", description = "Dump all sample values from a WAV File to a CSV file")
+    public void wavToCSV(@Option(shortName = 'i') File file, @Option(shortName = 'o') File csvFile) throws IOException {
         try (RiffReader riffReader = new RiffReader(file, false)) {
             RiffFileInfo riffFileInfo = riffReader.parse();
             if (riffFileInfo != null) {
@@ -68,8 +68,8 @@ public class WaveCLI {
         }
     }
 
-    @ShellMethod(value = "Generate the WAV waveform in PNG")
-    public void wavToPng(@ShellOption(value = "-i") File file, @ShellOption(value = "-o") File pngWaveform, @ShellOption(value = "-W") int width, @ShellOption(value = "-H") int height) throws IOException {
+    @Command(name = "wav-to-png", description = "Generate the WAV waveform in PNG")
+    public void wavToPng(@Option(shortName = 'i') File file, @Option(shortName = 'o') File pngWaveform, @Option(shortName = 'W') int width, @Option(shortName = 'H') int height) throws IOException {
         try (RiffReader riffReader = new RiffReader(file, false)) {
             RiffFileInfo riffFileInfo = riffReader.parse();
             if (riffFileInfo != null) {
@@ -82,8 +82,8 @@ public class WaveCLI {
         }
     }
 
-    @ShellMethod(value = "Load a file")
-    public void parseWAV(@ShellOption(value = "-i") File file) throws IOException {
+    @Command(name = "parse-wav", description = "Load a file")
+    public void parseWAV(@Option(shortName = 'i') File file) throws IOException {
         try (RiffReader riffReader = new RiffReader(file, false)) {
             RiffFileInfo riffFileInfo = riffReader.parse();
             if (riffFileInfo != null) {

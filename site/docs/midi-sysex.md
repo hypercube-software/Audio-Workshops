@@ -23,7 +23,7 @@ Here is what to know:
   - Fortunately `javax.sound.midi.SysexMessage#getData()` gives you the right buffer, so it is possible to understand that you are receiving a **partial SysEx**
   - 👉 `HardwareMidiInPort` reconstructs the complete SysEx for you before dispatching it to the listeners, so you don't have to worry about all of this.
 - Below JDK 23, sending big SysEx to a device may also send garbage. It happened to me with a Yamaha TG-500
-  - The project is now built and run with JDK 24 (the UI still uses JavaFX 21)
+  - The project is now built and run with JDK 25 (the UI uses JavaFX 26)
   - so this issue does not occur anymore at runtime
 
 # Overview

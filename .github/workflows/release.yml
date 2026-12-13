@@ -28,7 +28,7 @@ jobs:
 
       - uses: graalvm/setup-graalvm@v1
         with:
-          java-version: '24'
+          java-version: '25'
           distribution: 'graalvm-community'
 
       - name: Set up Node
@@ -48,7 +48,7 @@ jobs:
 
       - name: Native Build Synth-ripper (macOS)
         if: ${{ runner.os == 'macOS' }}
-        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile --file apps/synth-ripper/pom.xml -DskipTests
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile -Pnative --file apps/synth-ripper/pom.xml -DskipTests
 
       - name: Native Build midi-backup-translator (Windows)
         if: ${{ runner.os == 'Windows' }}
@@ -57,7 +57,7 @@ jobs:
 
       - name: Native Build midi-backup-translator (macOS)
         if: ${{ runner.os == 'macOS' }}
-        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile --file apps/midi-backup-translator/pom.xml -DskipTests
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile -Pnative --file apps/midi-backup-translator/pom.xml -DskipTests
 
       - name: Build midi-preset-manager for all macOS archs
         if: ${{ runner.os == 'macOS' }}

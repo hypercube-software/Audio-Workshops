@@ -4,21 +4,21 @@ import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
-import org.springframework.shell.standard.ShellOption;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.Option;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.util.List;
 
-@ShellComponent
+@Component
 @Slf4j
 @AllArgsConstructor
 public class MidiMonitorCLI {
     private final MidiMonitor midiMonitor;
 
-    @ShellMethod(value = "Monitor MIDI input")
-    public void monitor(@ShellOption(value = "-i", defaultValue = "") String inputDevice) throws IOException {
+    @Command(name = "monitor", description = "Monitor MIDI input")
+    public void monitor(@Option(shortName = 'i', defaultValue = "") String inputDevice) throws IOException {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         if (!inputDevice.isEmpty()) {
@@ -33,8 +33,8 @@ public class MidiMonitorCLI {
 
     }
 
-    @ShellMethod(value = "Read MIDI input and send to another MIDI output")
-    public void filter(@ShellOption(value = "-i", defaultValue = "") String inputDevice, @ShellOption(value = "-o") String outputDevice) throws IOException {
+    @Command(name = "filter", description = "Read MIDI input and send to another MIDI output")
+    public void filter(@Option(shortName = 'i', defaultValue = "") String inputDevice, @Option(shortName = 'o') String outputDevice) throws IOException {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         if (!inputDevice.isEmpty()) {
@@ -58,7 +58,7 @@ public class MidiMonitorCLI {
         }
     }
 
-    @ShellMethod(value = "List MIDI devices")
+    @Command(name = "list", description = "List MIDI devices")
     public void list() {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();

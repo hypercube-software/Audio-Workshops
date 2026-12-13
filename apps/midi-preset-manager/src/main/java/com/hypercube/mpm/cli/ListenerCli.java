@@ -5,16 +5,16 @@ import com.hypercube.workshop.midiworkshop.api.ports.AbstractMidiDevice;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.NetworkServer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.stereotype.Component;
 
-@ShellComponent
+@Component
 @Slf4j
 @RequiredArgsConstructor
 public class ListenerCli {
     private final NetworkServer networkServer;
 
-    @ShellMethod(key = "listen", value = "listen UDP MIDI")
+    @Command(name = "listen", description = "listen UDP MIDI")
     public void listen() {
         networkServer.getConfig()
                 .midiPortsManager()

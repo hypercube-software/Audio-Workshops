@@ -7,9 +7,9 @@ import com.hypercube.workshop.audioworkshop.api.pcm.BitDepth;
 import com.hypercube.workshop.audioworkshop.api.pcm.PCMEncoding;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
-import org.springframework.shell.standard.ShellOption;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.Option;
+import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.io.IOException;
@@ -17,13 +17,13 @@ import java.nio.ByteOrder;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
-@ShellComponent
+@Component
 @AllArgsConstructor
 public class RecordCLI {
     public static final int BUFFER_DURATION_MS = 250;
 
-    @ShellMethod(value = "Record audio input")
-    public void recordWAV(@ShellOption(value = "-i") String inputDevice, @ShellOption(value = "-f") File wavFile) {
+    @Command(name = "record-wav", description = "Record audio input")
+    public void recordWAV(@Option(shortName = 'i') String inputDevice, @Option(shortName = 'f') File wavFile) {
         AudioDeviceManager m = new AudioDeviceManager();
         m.collectDevices();
         m.getInputs()
@@ -36,8 +36,8 @@ public class RecordCLI {
         simpleRecorder.recordWAV(in, format, wavFile);
     }
 
-    @ShellMethod(value = "Record audio input and monitor at the same time")
-    public void listen(@ShellOption(value = "-i") String inputDevice, @ShellOption(value = "-o") String outputDevice, @ShellOption(value = "-f") File wavFile) {
+    @Command(name = "listen", description = "Record audio input and monitor at the same time")
+    public void listen(@Option(shortName = 'i') String inputDevice, @Option(shortName = 'o') String outputDevice, @Option(shortName = 'f') File wavFile) {
         AudioDeviceManager m = new AudioDeviceManager();
         m.collectDevices();
         m.getInputs()
