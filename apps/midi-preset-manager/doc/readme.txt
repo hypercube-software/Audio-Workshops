@@ -5,7 +5,7 @@ JavaFX application to browse, test and manage the presets of hardware synthesize
 
 Starting the application
 ------------------------
-Installed with the MSI (Windows) or the DMG (macOS):
+Installed with the Windows setup or the macOS DMG:
     Start menu > MidiPresetManager
     /Applications/MidiPresetManager.app
 

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+    <defs>
+        <!-- Tile background: the radial gradient of the application window (black at the bottom right,
+             theme colour #005678 at the edge) -->
+        <radialGradient id="bg-grad" cx="100%" cy="100%" r="100%">
+            <stop offset="0%" stop-color="#000000"/>
+            <stop offset="55%" stop-color="#003a52"/>
+            <stop offset="100%" stop-color="#005678"/>
+        </radialGradient>
+
+        <!-- Neon gradient of the network and of the keyboard outline -->
+        <linearGradient id="neon-grad" x1="15%" y1="20%" x2="85%" y2="80%">
+            <stop offset="0%" stop-color="#ffd27a"/>
+            <stop offset="50%" stop-color="#f0a23c"/>
+            <stop offset="100%" stop-color="#d9772a"/>
+        </linearGradient>
+
+        <!-- Tile border -->
+        <linearGradient id="border-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#5c4a33"/>
+            <stop offset="100%" stop-color="#4a3a28"/>
+        </linearGradient>
+    </defs>
+
+    <!-- Tile -->
+    <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bg-grad)" stroke="url(#border-grad)"
+          stroke-width="5"/>
+
+    <!-- Orbital network -->
+    <g fill="none" stroke="url(#neon-grad)" stroke-width="6.5" stroke-linecap="round">
+        <circle cx="256" cy="240" r="142"/>
+        <ellipse cx="256" cy="240" rx="138.5" ry="78" transform="rotate(-38 256 240)"/>
+        <ellipse cx="256" cy="240" rx="138.5" ry="78" transform="rotate(38 256 240)"/>
+    </g>
+
+    <!-- Hollow nodes: the dark fill hides the orbit under the node -->
+    <g stroke="url(#neon-grad)" stroke-width="5.5" fill="#18263A">
+        <circle cx="256" cy="98" r="10"/>
+        <circle cx="114" cy="240" r="10"/>
+        <circle cx="398" cy="240" r="10"/>
+        <circle cx="368" cy="152" r="10"/>
+    </g>
+
+    <!-- Solid nodes -->
+    <g fill="url(#neon-grad)">
+        <circle cx="152" cy="182" r="9"/>
+        <circle cx="312" cy="176" r="9"/>
+        <circle cx="360" cy="296" r="9"/>
+    </g>
+
+    <!-- Five-pin MIDI DIN socket -->
+    <g transform="translate(256, 232)">
+        <circle cx="0" cy="0" r="56" fill="#E9EEF8" stroke="url(#neon-grad)" stroke-width="6.5"/>
+        <!-- Same shape as the keyway, three pixels larger, so it frames it in black -->
+        <path d="M -11,-55 L -11,-42 C -11,-38 -8,-34 -4,-34 L 4,-34 C 8,-34 11,-38 11,-42 L 11,-55 Z"
+              fill="#0b1118"/>
+        <!-- Keyway at the top -->
+        <path d="M -8,-55 L -8,-42 C -8,-39 -6,-37 -3,-37 L 3,-37 C 6,-37 8,-39 8,-42 L 8,-55 Z"
+              fill="url(#neon-grad)"/>
+        <!-- Five pins on the lower arc, 45 degrees apart -->
+        <g fill="#182538">
+            <circle cx="-33" cy="4" r="6.2"/>
+            <circle cx="-23.3" cy="27.3" r="6.2"/>
+            <circle cx="0" cy="37" r="6.2"/>
+            <circle cx="23.3" cy="27.3" r="6.2"/>
+            <circle cx="33" cy="4" r="6.2"/>
+        </g>
+    </g>
+
+    <!-- Keyboard in perspective. Every edge shares the same convergence as the case -->
+    <g transform="translate(0, 8)">
+        <!-- Opaque body that masks the orbits behind the keyboard -->
+        <polygon points="150,326 362,326 386,400 126,400" fill="#172438"/>
+
+        <!-- White keys -->
+        <g fill="#E9EEF8" stroke="#182538" stroke-width="3" stroke-linejoin="round">
+            <polygon points="152.1,332 181.8,332 168.8,388 133.9,388"/>
+            <polygon points="181.8,332 211.5,332 203.7,388 168.8,388"/>
+            <polygon points="211.5,332 241.2,332 238.6,388 203.7,388"/>
+            <polygon points="241.2,332 270.8,332 273.4,388 238.6,388"/>
+            <polygon points="270.8,332 300.5,332 308.3,388 273.4,388"/>
+            <polygon points="300.5,332 330.2,332 343.2,388 308.3,388"/>
+            <polygon points="330.2,332 359.9,332 378.1,388 343.2,388"/>
+        </g>
+
+        <polygon points="132.9,388 379.1,388 381.7,396 130.3,396" fill="#A6B4D0"/>
+
+        <!-- Black keys, centred on the white key separations -->
+        <g fill="#182538">
+            <polygon points="174,332 189.5,332 182.4,366 165.3,366"/>
+            <polygon points="203.7,332 219.2,332 215.3,366 198.2,366"/>
+            <polygon points="263.1,332 278.6,332 281,366 263.9,366"/>
+            <polygon points="292.8,332 308.3,332 313.8,366 296.7,366"/>
+            <polygon points="322.5,332 338,332 346.7,366 329.6,366"/>
+        </g>
+
+        <!-- Case, neon outline -->
+        <polygon points="150,326 362,326 386,400 126,400"
+                 fill="none" stroke="url(#neon-grad)" stroke-width="6.5" stroke-linejoin="round"/>
+    </g>
+</svg>
