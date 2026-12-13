@@ -1,6 +1,7 @@
 package com.hypercube.mpm;
 
 import com.hypercube.mpm.cli.MidiPresetManagerCliApplication;
+import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import javafx.application.Application;
 import org.springframework.boot.ApplicationRunner;
@@ -29,6 +30,14 @@ public class MidiPresetManagerApplication {
 
     public static void main(String[] args) {
         Locale.setDefault(new Locale("en"));
+        // The log file follows the user data folder, which is read-only only when it is not defined
+        try {
+            System.setProperty("mpm.log.folder", MpmFolders.getLogFile()
+                    .getParentFile()
+                    .getAbsolutePath());
+        } catch (RuntimeException e) {
+            System.setProperty("mpm.log.folder", ".");
+        }
         try {
             if (args.length != 0) {
                 String configFile = args[0];

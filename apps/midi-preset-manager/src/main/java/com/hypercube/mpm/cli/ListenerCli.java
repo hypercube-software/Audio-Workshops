@@ -1,6 +1,6 @@
 package com.hypercube.mpm.cli;
 
-import com.hypercube.workshop.midiworkshop.api.config.ConfigHelper;
+import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.workshop.midiworkshop.api.ports.AbstractMidiDevice;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.NetworkServer;
 import lombok.RequiredArgsConstructor;
@@ -19,9 +19,10 @@ public class ListenerCli {
         networkServer.getConfig()
                 .midiPortsManager()
                 .collectHardwareDevices();
+        MpmFolders.ensureDeviceLibrary();
         networkServer.getConfig()
                 .midiDeviceLibrary()
-                .load(ConfigHelper.getApplicationFolder(MidiPresetManagerCliApplication.class));
+                .loadLibrary(MpmFolders.getDeviceLibraryFolder());
         listDevices();
         networkServer.start(10192);
     }

@@ -3,6 +3,7 @@ package com.hypercube.mpm.javafx.widgets.dialog.sysex;
 import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.app.DeviceToolBox;
 import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.hexa.DataViewerPayload;
 import com.hypercube.mpm.javafx.widgets.hexa.HexaDataViewer;
@@ -83,7 +84,7 @@ public class SysexToolboxDialogController extends DialogController<SysexToolboxD
             FileChooser fileChooser = new FileChooser();
             fileChooser.setTitle("Save SysEx response");
             if (initialDirectory == null) {
-                initialDirectory = new File(".");
+                initialDirectory = MpmFolders.getDataFolder();
             }
             fileChooser.setInitialDirectory(initialDirectory);
             fileChooser.getExtensionFilters()
