@@ -3,6 +3,7 @@ package com.hypercube.mpm;
 import com.hypercube.mpm.cli.MidiPresetManagerCliApplication;
 import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
+import com.hypercube.mpm.javafx.bootstrap.StartupLog;
 import javafx.application.Application;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -13,7 +14,7 @@ import java.io.File;
 import java.util.Locale;
 
 @SpringBootApplication
-@ComponentScan("com.hypercube")
+@ComponentScan({"com.hypercube.mpm", "com.hypercube.workshop.midiworkshop.api", "com.hypercube.util.javafx"})
 public class MidiPresetManagerApplication {
 
     /**
@@ -29,6 +30,7 @@ public class MidiPresetManagerApplication {
 
 
     public static void main(String[] args) {
+        StartupLog.mark("main");
         Locale.setDefault(new Locale("en"));
         // The log file follows the user data folder, which is read-only only when it is not defined
         try {

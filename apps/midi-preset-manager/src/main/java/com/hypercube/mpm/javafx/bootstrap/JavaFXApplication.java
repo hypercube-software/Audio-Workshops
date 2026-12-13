@@ -5,10 +5,13 @@ import com.hypercube.mpm.javafx.event.StageReadyEvent;
 import com.hypercube.mpm.midi.MidiRouter;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.util.javafx.controller.ControllerHelper;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
+import javafx.application.HostServices;
 import javafx.application.Platform;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -26,13 +29,24 @@ import java.net.URLDecoder;
 public class JavaFXApplication extends Application {
     @Getter
     static Stage mainStage;
+    /**
+     * Services of the JavaFX launcher, used to open the project page from the About box.
+     */
+    @Getter
+    private static HostServices launcherHostServices;
     private ConfigurableApplicationContext applicationContext;
 
     @Override
     public void init() throws Exception {
+        StartupLog.mark("JavaFX toolkit ready");
         applicationContext = new SpringApplicationBuilder().sources(MidiPresetManagerApplication.class)
+                // Spring Boot marks AWT headless by default. The JVM splash screen is an AWT window
+                // owned by the launcher: with the flag set, SplashScreen.getSplashScreen() throws a
+                // HeadlessException and the splash could never be closed.
+                .headless(false)
                 .build()
                 .run();
+        StartupLog.mark("Spring context ready");
         ControllerHelper.setNonSceneBuilderLaunch(true);
         ControllerHelper.setSpringContext(applicationContext);
     }
@@ -40,7 +54,27 @@ public class JavaFXApplication extends Application {
     @Override
     public void start(Stage primaryStage) throws Exception {
         //loadFont("fonts/Roboto-Medium.ttf");
+        launcherHostServices = getHostServices();
         applicationContext.publishEvent(new StageReadyEvent(primaryStage));
+        scheduleStartupExit();
+    }
+
+    /**
+     * Close the application a few milliseconds after the window is shown when {@code mpm.startup.exit}
+     * is set, in milliseconds. The packaging scripts use it to record the AOT cache with a real startup
+     * and to smoke-test an installation.
+     */
+    private void scheduleStartupExit() {
+        long exitAfterMs = Long.getLong("mpm.startup.exit", 0);
+        if (exitAfterMs <= 0) {
+            return;
+        }
+        PauseTransition delay = new PauseTransition(Duration.millis(exitAfterMs));
+        delay.setOnFinished(event -> {
+            StartupLog.mark("startup exit");
+            Platform.exit();
+        });
+        delay.play();
     }
 
     @Override

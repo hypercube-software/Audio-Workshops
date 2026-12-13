@@ -60,14 +60,24 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
 
     @Override
     public void onSceneAttach(Scene newScene) {
+        newScene.setOnKeyPressed(virtualKeyboard::translateKeyDown);
+        newScene.setOnKeyReleased(virtualKeyboard::translateKeyUp);
+        // The total recall wakes every MIDI out device with Active Sensing and waits several
+        // seconds per device: run it once the window is painted, so the application appears
+        // immediately and the progress dialog sits on top of a visible window.
+        runLaterOnJavaFXThread(this::restoreDevicesAndSelection);
+    }
+
+    /**
+     * Restore the device states and the project selection, once the main window is shown.
+     */
+    private void restoreDevicesAndSelection() {
         try {
             deviceStateManager.initDevices();
         } catch (MidiError e) {
             showError(e);
         }
         try {
-            newScene.setOnKeyPressed(virtualKeyboard::translateKeyDown);
-            newScene.setOnKeyReleased(virtualKeyboard::translateKeyUp);
             restoreConfigSelection();
         } catch (MidiError e) {
             showError(e);
@@ -299,25 +309,27 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
 
     private void onBanksChanged(SelectionChangedEvent<String> selectionChangedEvent) {
         var model = getModel();
+        var state = model.getCurrentDeviceState();
         List<String> selectedItems = selectionChangedEvent.getSelectedItems();
-        if (!selectedItems.isEmpty()) {
-            model.getCurrentDeviceState()
-                    .setSelectedBankNames(selectedItems);
-        } else {
-            model.getCurrentDeviceState()
-                    .setSelectedBankNames(List.of());
+        if (state != null) {
+            state.setSelectedBankNames(selectedItems);
         }
         refreshPatches();
     }
 
     private void onPatchChanged(SelectionChangedEvent<Patch> selectionChangedEvent) {
         var model = getModel();
+        var state = model.getCurrentDeviceState();
+        if (state == null) {
+            // The device states are restored after the window is shown: a patch selection can
+            // arrive before the current state exists and there is nothing to save yet.
+            return;
+        }
         List<Patch> selectedItems = selectionChangedEvent.getSelectedItems();
         if (!selectedItems.isEmpty()) {
             Patch patch = selectedItems
                     .getFirst();
-            if (!patch.equals(model.getCurrentDeviceState()
-                    .getCurrentPatch())) {
+            if (!patch.equals(state.getCurrentPatch())) {
                 patchesManager.setCurrentPatch(patch);
                 deviceStateManager.saveDeviceState();
             }
@@ -338,13 +350,17 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
             model.setModeCategories(List.of());
             model.setModeChannels(List.of());
             model.setModeBanks(List.of());
-            model.getCurrentDeviceState()
-                    .setCurrentSearchOutput(List.of());
+            var state = model.getCurrentDeviceState();
+            if (state != null) {
+                state.setCurrentSearchOutput(List.of());
+            }
         } else {
             deviceStateManager.onModeChanged(selectedItems.getFirst());
-            midiRouter.changeOutputChannel(getModel().getCurrentDeviceState()
-                    .getId()
-                    .getChannel());
+            var state = getModel().getCurrentDeviceState();
+            if (state != null) {
+                midiRouter.changeOutputChannel(state.getId()
+                        .getChannel());
+            }
             refreshPatches();
         }
         return null;

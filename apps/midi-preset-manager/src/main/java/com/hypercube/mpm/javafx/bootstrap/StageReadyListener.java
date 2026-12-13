@@ -13,6 +13,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationListener;
 import org.springframework.stereotype.Component;
 
+import java.awt.SplashScreen;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -49,11 +50,36 @@ public class StageReadyListener implements ApplicationListener<StageReadyEvent> 
         JavaFXApplication.mainStage = stage;
         addIcons(stage);
         MainWindow mainWindow = new MainWindow();
+        StartupLog.mark("main window built");
         Scene scene = new Scene(mainWindow);
         stage.setScene(scene);
         stage.sizeToScene();
         stage.setTitle(this.applicationTitle);
         stage.show();
+        StartupLog.mark("window shown");
+        closeSplash();
+    }
+
+    /**
+     * Close the splash screen shown by the JVM launcher ({@code -splash:}). It was displayed before
+     * the application started, so the user sees the logo while Spring and the device library load.
+     * <p>Nothing to do when the application runs from the IDE or from a plain JAR: the splash only
+     * exists when the launcher passes {@code -splash:}.</p>
+     */
+    private void closeSplash() {
+        try {
+            SplashScreen splash = SplashScreen.getSplashScreen();
+            if (splash == null) {
+                log.debug("No JVM splash screen to close");
+                return;
+            }
+            splash.close();
+            StartupLog.mark("splash closed");
+        } catch (UnsupportedOperationException e) {
+            // AWT may stay headless when the application is embedded or when the runtime has no
+            // splash support: the splash then disappears with the process, which is harmless.
+            log.debug("The JVM splash screen is not available", e);
+        }
     }
 
     private void addIcons(Stage stage) {

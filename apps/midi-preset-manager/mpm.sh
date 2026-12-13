@@ -44,8 +44,14 @@ JAR_PATH="${SCRIPT_DIR}/${JAR_NAME}"
 ## 3. CHECK EXISTENCE AND LAUNCH
 if [ -f "$JAR_PATH" ]; then
     echo "Launching application $JAR_NAME on $ARCH architecture..."
+    # The splash is shown by the JVM before the application starts, when the portable archive
+    # ships it next to the JAR.
+    SPLASH_OPTION=()
+    if [ -f "${SCRIPT_DIR}/splash.png" ]; then
+        SPLASH_OPTION=("-splash:${SCRIPT_DIR}/splash.png")
+    fi
     # Execute the JAR using the determined Java runtime and pass all script arguments ($@)
-    "$JAVA" $DEBUG --enable-native-access=ALL-UNNAMED -jar "$JAR_PATH" "$@"
+    "$JAVA" $DEBUG "${SPLASH_OPTION[@]}" --enable-native-access=ALL-UNNAMED -jar "$JAR_PATH" "$@"
 else
     echo "ERROR: The JAR file for the $ARCH architecture was not found."
     echo "Searched path: $JAR_PATH"

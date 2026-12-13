@@ -86,6 +86,9 @@ jobs:
           cp apps/midi-preset-manager/doc/readme.txt apps/midi-preset-manager/target
           cp apps/midi-preset-manager/mpm.cmd apps/midi-preset-manager/target
           cp apps/midi-preset-manager/mpm.sh apps/midi-preset-manager/target
+          cp apps/midi-preset-manager/packaging/splash/splash.png apps/midi-preset-manager/target
+          cp apps/midi-preset-manager/packaging/splash/splash@150pct.png apps/midi-preset-manager/target
+          cp apps/midi-preset-manager/packaging/splash/splash@2x.png apps/midi-preset-manager/target
           cp -R devices-library apps/midi-preset-manager/target
       - name: Check Intel JAR existence
         if: ${{ runner.os == 'macOS' }}
@@ -109,6 +112,9 @@ jobs:
           path: |
             apps/midi-preset-manager/target/mpm-win.jar
             apps/midi-preset-manager/target/mpm.cmd
+            apps/midi-preset-manager/target/splash.png
+            apps/midi-preset-manager/target/splash@150pct.png
+            apps/midi-preset-manager/target/splash@2x.png
             apps/midi-preset-manager/target/devices-library
             apps/midi-preset-manager/target/readme.txt
       - uses: actions/upload-artifact@v7
@@ -118,6 +124,9 @@ jobs:
           path: |
             apps/midi-preset-manager/target/mpm-osx-arm.jar
             apps/midi-preset-manager/target/mpm.sh
+            apps/midi-preset-manager/target/splash.png
+            apps/midi-preset-manager/target/splash@150pct.png
+            apps/midi-preset-manager/target/splash@2x.png
             apps/midi-preset-manager/target/devices-library
             apps/midi-preset-manager/target/readme.txt
       - uses: actions/upload-artifact@v7
@@ -127,6 +136,9 @@ jobs:
           path: |
             apps/midi-preset-manager/target/mpm-osx-intel.jar
             apps/midi-preset-manager/target/mpm.sh
+            apps/midi-preset-manager/target/splash.png
+            apps/midi-preset-manager/target/splash@150pct.png
+            apps/midi-preset-manager/target/splash@2x.png
             apps/midi-preset-manager/target/devices-library
             apps/midi-preset-manager/target/readme.txt
 
