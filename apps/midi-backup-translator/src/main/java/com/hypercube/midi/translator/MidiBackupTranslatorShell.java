@@ -14,9 +14,9 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.io.request.MidiRequ
 import com.hypercube.workshop.midiworkshop.api.sysex.util.MidiEventBuilder;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
-import org.springframework.shell.standard.ShellOption;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.Option;
+import org.springframework.stereotype.Component;
 
 import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiUnavailableException;
@@ -24,7 +24,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
-@ShellComponent("MidiBackupTranslator")
+@Component("MidiBackupTranslator")
 @Slf4j
 @AllArgsConstructor
 public class MidiBackupTranslatorShell {
@@ -39,7 +39,7 @@ public class MidiBackupTranslatorShell {
         }
     }
 
-    @ShellMethod(value = "Read MIDI input and send to another MIDI output limiting the throughput")
+    @Command(name = "translate", description = "Read MIDI input and send to another MIDI output limiting the throughput")
     public void translate() throws IOException {
         final MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
@@ -92,8 +92,8 @@ public class MidiBackupTranslatorShell {
         }
     }
 
-    @ShellMethod(value = "Restore devices with Sysex")
-    public void restore(@ShellOption(value = "-d", defaultValue = "") String deviceName) throws IOException {
+    @Command(name = "restore", description = "Restore devices with Sysex")
+    public void restore(@Option(shortName = 'd', defaultValue = "") String deviceName) throws IOException {
         final MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         final ProjectConfiguration configuration = projectConfigurationFactory.loadConfig();
@@ -119,8 +119,8 @@ public class MidiBackupTranslatorShell {
         }
     }
 
-    @ShellMethod(value = "Backup devices with Sysex")
-    public void backup(@ShellOption(value = "-d", defaultValue = "") String deviceName, @ShellOption(value = "-m", defaultValue = "") String macro) throws IOException, InvalidMidiDataException, MidiUnavailableException, InterruptedException {
+    @Command(name = "backup", description = "Backup devices with Sysex")
+    public void backup(@Option(shortName = 'd', defaultValue = "") String deviceName, @Option(shortName = 'm', defaultValue = "") String macro) throws IOException, InvalidMidiDataException, MidiUnavailableException, InterruptedException {
         MidiPortsManager midiPortsManager = new MidiPortsManager();
         midiPortsManager.collectHardwareDevices();
         final ProjectConfiguration configuration = projectConfigurationFactory.loadConfig();
@@ -153,7 +153,7 @@ public class MidiBackupTranslatorShell {
         }
     }
 
-    @ShellMethod(value = "List MIDI devices")
+    @Command(name = "list", description = "List MIDI devices")
     public void list() {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();

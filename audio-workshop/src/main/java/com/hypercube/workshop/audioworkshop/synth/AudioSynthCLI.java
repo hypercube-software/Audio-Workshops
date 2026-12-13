@@ -4,20 +4,20 @@ import com.hypercube.workshop.audioworkshop.api.device.AudioDeviceManager;
 import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
-import org.springframework.shell.standard.ShellOption;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.Option;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
 @Slf4j
-@ShellComponent
+@Component
 @AllArgsConstructor
 public class AudioSynthCLI {
     private final AudioSynth audioSynth;
 
-    @ShellMethod(value = "Play a sine  in real time")
-    public void synth(@ShellOption(value = "-i") String inputDevice, @ShellOption(value = "-o") String outputDevice) throws IOException {
+    @Command(name = "synth", description = "Play a sine  in real time")
+    public void synth(@Option(shortName = 'i') String inputDevice, @Option(shortName = 'o') String outputDevice) throws IOException {
         var audioMgr = new AudioDeviceManager();
         audioMgr.collectDevices();
 
@@ -30,7 +30,7 @@ public class AudioSynthCLI {
         }
     }
 
-    @ShellMethod(value = "List Audio devices")
+    @Command(name = "list", description = "List Audio devices")
     public void list() {
         AudioDeviceManager m = new AudioDeviceManager();
         m.collectDevices();

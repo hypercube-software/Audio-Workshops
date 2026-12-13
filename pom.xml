@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.6</version>
+        <version>4.2.0</version>
         <relativePath/>
         <!-- lookup parent from repository -->
     </parent>
@@ -19,10 +19,10 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.build.timestamp.locale>en,US</maven.build.timestamp.locale>
         <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
-        <java.version>24</java.version>
-        <spring-shell.version>3.4.0</spring-shell.version>
-        <maven.compiler.source>24</maven.compiler.source>
-        <maven.compiler.target>24</maven.compiler.target>
+        <java.version>25</java.version>
+        <spring-shell.version>4.0.4</spring-shell.version>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
     </properties>
     <modules>
         <module>midi-workshop-api</module>
@@ -67,7 +67,7 @@
                             <configuration>
                                 <rules>
                                     <requireJavaVersion>
-                                        <version>24</version>
+                                        <version>25</version>
                                         <message>Wrong JDK used to build</message>
                                     </requireJavaVersion>
                                 </rules>
@@ -87,11 +87,6 @@
                             </path>
                         </annotationProcessorPaths>
                     </configuration>
-                </plugin>
-                <plugin>
-                    <groupId>org.graalvm.buildtools</groupId>
-                    <artifactId>native-maven-plugin</artifactId>
-                    <version>0.11.0</version>
                 </plugin>
             </plugins>
         </pluginManagement>

@@ -4,19 +4,19 @@ import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import com.hypercube.workshop.midiworkshop.api.clock.MidiClockType;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.shell.standard.ShellComponent;
-import org.springframework.shell.standard.ShellMethod;
-import org.springframework.shell.standard.ShellOption;
+import org.springframework.shell.core.command.annotation.Command;
+import org.springframework.shell.core.command.annotation.Option;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-@ShellComponent
+@Component
 @Slf4j
 @AllArgsConstructor
 public class MidiSequencerCLI {
     private final MidiSequencer sequencer;
 
-    @ShellMethod(value = "Reset all MIDI out devices")
+    @Command(name = "reset", description = "Reset all MIDI out devices")
     public void reset() {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
@@ -29,8 +29,8 @@ public class MidiSequencerCLI {
                 });
     }
 
-    @ShellMethod(value = "Play something")
-    public void elise(@ShellOption(value = "-o") String outputDevice, @ShellOption(value = "-t") int tempo) throws IOException {
+    @Command(name = "elise", description = "Play something")
+    public void elise(@Option(shortName = 'o') String outputDevice, @Option(shortName = 't') int tempo) throws IOException {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         m.listPorts();
@@ -39,8 +39,8 @@ public class MidiSequencerCLI {
         }
     }
 
-    @ShellMethod(value = "Play something")
-    public void bach(@ShellOption(value = "-o") String outputDevice, @ShellOption(value = "-t") int tempo) throws IOException {
+    @Command(name = "bach", description = "Play something")
+    public void bach(@Option(shortName = 'o') String outputDevice, @Option(shortName = 't') int tempo) throws IOException {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         m.listPorts();
@@ -49,8 +49,8 @@ public class MidiSequencerCLI {
         }
     }
 
-    @ShellMethod(value = "Play something")
-    public void play1(@ShellOption(value = "-o") String outputDevice, @ShellOption(value = "-c") String clockDevice, @ShellOption(value = "-t") int tempo) throws IOException {
+    @Command(name = "play1", description = "Play something")
+    public void play1(@Option(shortName = 'o') String outputDevice, @Option(shortName = 'c') String clockDevice, @Option(shortName = 't') int tempo) throws IOException {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         m.listPorts();
@@ -61,8 +61,8 @@ public class MidiSequencerCLI {
         }
     }
 
-    @ShellMethod(value = "Play something")
-    public void play2(@ShellOption(value = "-o") String outputDevice, @ShellOption(value = "-c") String clockDevice, @ShellOption(value = "-t") int tempo) throws IOException {
+    @Command(name = "play2", description = "Play something")
+    public void play2(@Option(shortName = 'o') String outputDevice, @Option(shortName = 'c') String clockDevice, @Option(shortName = 't') int tempo) throws IOException {
         MidiPortsManager m = new MidiPortsManager();
         m.collectHardwareDevices();
         m.listPorts();

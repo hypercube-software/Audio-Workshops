@@ -3,7 +3,7 @@ cd /d "%~dp0"
 setlocal
 
 if not defined JAVA_HOME (
-    echo ERROR: JAVA_HOME is not set. Install JDK 24 and set JAVA_HOME.
+    echo ERROR: JAVA_HOME is not set. Install JDK 25 and set JAVA_HOME.
     exit /b 1
 )
 
@@ -55,4 +55,4 @@ if not defined WindowsSdkDir (
     exit /b 1
 )
 
-..\..\mvnw clean install native:compile -DskipTests
+..\..\mvnw clean install -Pnative native:compile -DskipTests
