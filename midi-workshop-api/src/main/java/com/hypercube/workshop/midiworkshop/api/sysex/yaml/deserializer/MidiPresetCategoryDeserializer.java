@@ -1,21 +1,20 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.yaml.deserializer;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
 
-import java.io.IOException;
 
 public class MidiPresetCategoryDeserializer extends StdDeserializer<MidiPresetCategory> {
 
     public MidiPresetCategoryDeserializer() {
-        super((Class<?>) null);
+        super(MidiPresetCategory.class);
     }
 
     @Override
-    public MidiPresetCategory deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
-        String value = jsonParser.getText();
+    public MidiPresetCategory deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
+        String value = jsonParser.getString();
         return MidiPresetCategory.of(value);
     }
 }

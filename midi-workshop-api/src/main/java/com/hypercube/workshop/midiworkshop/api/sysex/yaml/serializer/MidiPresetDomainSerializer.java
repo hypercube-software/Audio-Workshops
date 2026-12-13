@@ -1,11 +1,10 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.yaml.serializer;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ser.std.StdSerializer;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetDomain;
 
-import java.io.IOException;
 import java.util.stream.Collectors;
 
 public class MidiPresetDomainSerializer extends StdSerializer<MidiPresetDomain> {
@@ -14,7 +13,7 @@ public class MidiPresetDomainSerializer extends StdSerializer<MidiPresetDomain> 
     }
 
     @Override
-    public void serialize(MidiPresetDomain midiPresetDomain, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
+    public void serialize(MidiPresetDomain midiPresetDomain, JsonGenerator jsonGenerator, SerializationContext serializerProvider) {
         jsonGenerator.writeString(midiPresetDomain.getRanges()
                 .stream()
                 .map(r -> "%d-%d".formatted(r.getFrom(), r.getTo()))

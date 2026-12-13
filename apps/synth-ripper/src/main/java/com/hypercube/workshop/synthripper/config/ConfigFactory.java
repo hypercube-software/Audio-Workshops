@@ -1,7 +1,8 @@
 package com.hypercube.workshop.synthripper.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.workshop.midiworkshop.api.config.ConfigHelper;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.synthripper.SynthRipperApplication;
@@ -11,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
-import java.io.IOException;
 
 @Service
 @RequiredArgsConstructor
@@ -22,13 +22,15 @@ public class ConfigFactory {
         try {
             midiDeviceLibrary.load(ConfigHelper.getApplicationFolder(SynthRipperApplication.class));
 
-            var mapper = new ObjectMapper(new YAMLFactory());
+            var mapper = YAMLMapper.builder()
+                    .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                    .build();
 
             SynthRipperConfiguration conf = mapper.readValue(configFile, SynthRipperConfiguration.class);
             conf.setConfigFile(configFile);
             conf.setMidiDeviceLibrary(midiDeviceLibrary);
             return conf;
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new SynthRipperError(e);
         }
     }

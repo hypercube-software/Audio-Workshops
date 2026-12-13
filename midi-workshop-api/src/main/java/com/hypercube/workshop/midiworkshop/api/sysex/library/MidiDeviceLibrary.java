@@ -1,8 +1,8 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.library;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
 import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewall;
 import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewallRule;
@@ -422,7 +422,6 @@ public class MidiDeviceLibrary {
      */
     private Optional<MidiDeviceDefinition> loadMidiDeviceDefinition(Map<String, MidiDeviceDefinition> devices, File midiDeviceFile) {
         log.debug("Load {}", midiDeviceFile.toString());
-        var mapper = new ObjectMapper(new YAMLFactory());
         try {
             SimpleModule module = new SimpleModule();
             module.addDeserializer(CommandMacro.class, new CommandMacroDeserializer(midiDeviceFile));
@@ -433,7 +432,11 @@ public class MidiDeviceLibrary {
             module.addDeserializer(MidiFirewallRule.class, new MidiFirewallRuleDeserializer());
             module.addDeserializer(int.class, new IntegerDeserializer());
 
-            mapper.registerModule(module);
+            var mapper = YAMLMapper.builder()
+                    .addModule(module)
+                    .disable(MapperFeature.INFER_CREATOR_FROM_CONSTRUCTOR_PROPERTIES)
+                    .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                    .build();
             MidiDeviceDefinition midiDeviceDefinition = mapper.readValue(midiDeviceFile, MidiDeviceDefinition.class);
             // cleanup: remove null elements
             midiDeviceDefinition.setMacros(Optional.ofNullable(midiDeviceDefinition.getMacros())

@@ -1,8 +1,8 @@
 package com.hypercube.midi.translator.config.yaml;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
 import com.hypercube.midi.translator.config.project.ProjectConfiguration;
 import com.hypercube.midi.translator.config.project.translation.MidiTranslation;
 import com.hypercube.midi.translator.config.project.translation.MidiTranslationPayload;
@@ -12,7 +12,6 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.io.MidiDeviceReques
 import com.hypercube.workshop.midiworkshop.api.sysex.library.io.request.MidiRequest;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,7 +29,7 @@ public class MidiTranslationDeserializer extends StdDeserializer<MidiTranslation
     private final File configFile;
 
     public MidiTranslationDeserializer(MidiDeviceLibrary midiDeviceLibrary, MidiDeviceRequester midiDeviceRequester, File configFile) {
-        super((Class<?>) null);
+        super(MidiTranslation.class);
         this.midiDeviceLibrary = midiDeviceLibrary;
         this.midiDeviceRequester = midiDeviceRequester;
         this.configFile = configFile;
@@ -70,8 +69,8 @@ public class MidiTranslationDeserializer extends StdDeserializer<MidiTranslation
     }
 
     @Override
-    public MidiTranslation deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
-        String translationDefinition = jsonParser.getText();
+    public MidiTranslation deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
+        String translationDefinition = jsonParser.getString();
         var translationMatcher = translationRegExp.matcher(translationDefinition);
         if (translationMatcher.find()) {
             int cc = Integer.parseInt(translationMatcher.group("cc"));
@@ -83,9 +82,9 @@ public class MidiTranslationDeserializer extends StdDeserializer<MidiTranslation
                     .orElse(127);
 
             String rawPayload = translationMatcher.group("payload");
-            ProjectConfiguration projectConfiguration = (ProjectConfiguration) jsonParser.getParsingContext()
+            ProjectConfiguration projectConfiguration = (ProjectConfiguration) jsonParser.streamReadContext()
                     .getParent()
-                    .getCurrentValue();
+                    .currentValue();
             // expand the macro if there is one
             var device = midiDeviceLibrary.getDevice(projectConfiguration.getTranslate()
                             .getToDevice())

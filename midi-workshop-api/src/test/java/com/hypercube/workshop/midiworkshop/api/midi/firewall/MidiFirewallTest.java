@@ -1,8 +1,9 @@
 package com.hypercube.workshop.midiworkshop.api.midi.firewall;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.workshop.midiworkshop.api.sysex.yaml.deserializer.MidiFirewallRuleDeserializer;
 import org.junit.jupiter.api.Test;
 
@@ -24,11 +25,12 @@ class MidiFirewallTest {
     }
 
     private static ObjectMapper yamlMapper() {
-        ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
         SimpleModule module = new SimpleModule();
         module.addDeserializer(MidiFirewallRule.class, new MidiFirewallRuleDeserializer());
-        mapper.registerModule(module);
-        return mapper;
+        return YAMLMapper.builder()
+                .addModule(module)
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
     }
 
     @Test

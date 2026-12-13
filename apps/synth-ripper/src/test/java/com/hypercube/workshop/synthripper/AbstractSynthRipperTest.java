@@ -1,7 +1,7 @@
 package com.hypercube.workshop.synthripper;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.io.MidiDeviceRequester;
 import com.hypercube.workshop.synthripper.model.config.SynthRipperConfiguration;
@@ -28,7 +28,9 @@ public class AbstractSynthRipperTest {
     }
 
     private SynthRipperConfiguration loadConfig(File configFile) throws IOException {
-        var mapper = new ObjectMapper(new YAMLFactory());
+        var mapper = YAMLMapper.builder()
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
         SynthRipperConfiguration conf = mapper.readValue(configFile, SynthRipperConfiguration.class);
         conf.setConfigFile(configFile);
         return conf;

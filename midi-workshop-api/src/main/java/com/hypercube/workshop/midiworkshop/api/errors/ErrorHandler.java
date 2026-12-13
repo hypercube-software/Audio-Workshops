@@ -1,6 +1,6 @@
 package com.hypercube.workshop.midiworkshop.api.errors;
 
-import com.fasterxml.jackson.core.JacksonException;
+import tools.jackson.core.JacksonException;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 
