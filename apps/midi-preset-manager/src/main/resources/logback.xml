@@ -9,7 +9,9 @@
     </appender>
 
     <appender name="FILE" class="ch.qos.logback.core.FileAppender">
-        <file>MidiPresetManager.log</file>
+        <!-- mpm.log.folder is set by MidiPresetManagerApplication: the user data folder for an installed
+             application, the current folder in the IDE and in the portable archive. -->
+        <file>${mpm.log.folder:-.}/MidiPresetManager.log</file>
         <append>false</append>
         <!-- set immediateFlush to false for much higher logging throughput -->
         <immediateFlush>true</immediateFlush>

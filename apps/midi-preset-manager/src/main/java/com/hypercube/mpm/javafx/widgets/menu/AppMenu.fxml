@@ -9,6 +9,9 @@
         <MenuItem text="Save current project as..." onAction="#onMenuSaveProject"/>
         <MenuItem text="Edit current project..." onAction="#onMenuEditProject"/>
         <SeparatorMenuItem/>
+        <MenuItem text="Open settings folder" onAction="#onMenuOpenSettingsFolder"/>
+        <MenuItem text="Open device library folder" onAction="#onMenuOpenDeviceLibraryFolder"/>
+        <SeparatorMenuItem/>
         <MenuItem text="Exit" onAction="#onMenuExit"/>
     </Menu>
     <Menu text="Devices">

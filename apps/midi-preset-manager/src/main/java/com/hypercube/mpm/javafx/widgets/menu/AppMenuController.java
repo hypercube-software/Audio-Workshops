@@ -2,12 +2,15 @@ package com.hypercube.mpm.javafx.widgets.menu;
 
 import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.app.DeviceToolBox;
+import com.hypercube.mpm.app.FolderOpener;
 import com.hypercube.mpm.app.PatchesManager;
 import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.event.SelectionChangedEvent;
 import com.hypercube.mpm.javafx.widgets.WidgetIdentifiers;
+import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialogController;
@@ -162,15 +165,8 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
                 .getName());
         fileChooser.setInitialDirectory(configurationService.getConfigFile()
                 .getParentFile());
-        fileChooser.setTitle("Save project as...");
-        fileChooser.getExtensionFilters()
-                .add(
-                        new FileChooser.ExtensionFilter("MPM Project", "mpm-config.yml")
-                );
-        fileChooser.getExtensionFilters()
-                .add(
-                        new FileChooser.ExtensionFilter("All files", "*.*")
-                );
+        fileChooser.setTitle("Open project...");
+        addProjectFilters(fileChooser);
         File selectedFile = fileChooser.showOpenDialog(JavaFXApplication.getMainStage());
         if (selectedFile != null) {
             configurationService.setConfigFile(selectedFile);
@@ -186,14 +182,7 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
         fileChooser.setInitialDirectory(configurationService.getConfigFile()
                 .getParentFile());
         fileChooser.setTitle("Save project as...");
-        fileChooser.getExtensionFilters()
-                .add(
-                        new FileChooser.ExtensionFilter("MPM Project", "mpm-config.yml")
-                );
-        fileChooser.getExtensionFilters()
-                .add(
-                        new FileChooser.ExtensionFilter("All files", "*.*")
-                );
+        addProjectFilters(fileChooser);
         File selectedFile = fileChooser.showSaveDialog(JavaFXApplication.getMainStage());
         if (selectedFile != null) {
             configurationService.setConfigFile(selectedFile);
@@ -206,6 +195,46 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
         var dlg = DialogController.buildDialog(ProjectDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
         dlg.showAndWait();
 
+    }
+
+    /**
+     * Open the folder holding the favorites, the project and the log of the application.
+     */
+    @FXML
+    public void onMenuOpenSettingsFolder(ActionEvent event) {
+        openFolder(MpmFolders.getDataFolder(), "settings");
+    }
+
+    /**
+     * Open the device library in use: the {@code MDL_FOLDER} folder when it is defined, the copy stored in the
+     * settings folder otherwise.
+     */
+    @FXML
+    public void onMenuOpenDeviceLibraryFolder(ActionEvent event) {
+        openFolder(MpmFolders.getDeviceLibraryFolder(), "device library");
+    }
+
+    private void openFolder(File folder, String description) {
+        log.info("Open {} folder: {}", description, folder.getAbsolutePath());
+        if (!FolderOpener.open(folder)) {
+            GenericDialogController.error("Unable to open the folder", """
+                    The %s folder could not be opened:
+                    %s""".formatted(description, folder.getAbsolutePath()));
+        }
+    }
+
+    /**
+     * A project is a YAML file. The {@code .mpm} extension is the one registered by the installers, so a
+     * double click on a project opens MPM with that project; {@code mpm-config.yml} is the historical name
+     * and stays supported.
+     */
+    private void addProjectFilters(FileChooser fileChooser) {
+        fileChooser.getExtensionFilters()
+                .addAll(
+                        new FileChooser.ExtensionFilter("MPM project", "*.mpm", "mpm-config.yml"),
+                        new FileChooser.ExtensionFilter("YAML file", "*.yml", "*.yaml"),
+                        new FileChooser.ExtensionFilter("All files", "*.*")
+                );
     }
 
     @FXML

@@ -131,6 +131,30 @@ jobs:
             apps/midi-preset-manager/target/readme.txt
 
       # ------------------------------------------------------------------------------------------------------------
+      # Midi Preset Manager installers (jpackage: WiX on Windows, DMG on macOS)
+      # ------------------------------------------------------------------------------------------------------------
+      - name: Install WiX Toolset v3 (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        run: choco install wixtoolset --version 3.14.1 -y --no-progress
+      - name: Build Midi Preset Manager MSI (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        shell: cmd
+        run: apps\midi-preset-manager\packaging\windows\mpm-msi.cmd
+      - name: Build Midi Preset Manager DMG (macOS)
+        if: ${{ runner.os == 'macOS' }}
+        run: bash apps/midi-preset-manager/packaging/macos/mpm-dmg.sh
+      - uses: actions/upload-artifact@v7
+        if: ${{ runner.os == 'Windows' }}
+        with:
+          name: midi-preset-manager-installer-windows-x64
+          path: apps/midi-preset-manager/target/installer/*.msi
+      - uses: actions/upload-artifact@v7
+        if: ${{ runner.os == 'macOS' }}
+        with:
+          name: midi-preset-manager-installer-macos
+          path: apps/midi-preset-manager/target/installer/*.dmg
+
+      # ------------------------------------------------------------------------------------------------------------
       # midi-backup-translator
       # ------------------------------------------------------------------------------------------------------------
       - name: Prepare midi-backup-translator distrib

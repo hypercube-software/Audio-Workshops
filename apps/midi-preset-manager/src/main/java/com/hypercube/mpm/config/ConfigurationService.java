@@ -5,12 +5,11 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.dataformat.yaml.YAMLMapper;
-import com.hypercube.mpm.MidiPresetManagerApplication;
 import com.hypercube.mpm.model.Patch;
 import com.hypercube.util.javafx.yaml.ObservableSerializer;
 import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
-import com.hypercube.workshop.midiworkshop.api.config.ConfigHelper;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
+import jakarta.annotation.PostConstruct;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -20,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 
 @Service
 @RequiredArgsConstructor
@@ -27,13 +27,28 @@ import java.io.IOException;
 public class ConfigurationService {
     private final MidiDeviceLibrary midiDeviceLibrary;
     private final MidiPortsManager midiPortsManager;
-    @Value("${mpm-config:./mpm-config.yml}")
+    /**
+     * Project file given on the command line. When it is empty, the project is stored in the MPM data folder.
+     */
+    @Value("${mpm-config:}")
+    private String configFileParameter;
     @Setter
     @Getter
     private File configFile;
     private Favorites favorites;
 
     private ProjectConfiguration projectConfiguration;
+
+    @PostConstruct
+    void initFolders() {
+        configFile = configFileParameter == null || configFileParameter.isBlank()
+                ? MpmFolders.getConfigFile()
+                : new File(configFileParameter);
+        log.info("MPM data folder: {}", MpmFolders.getDataFolder()
+                .getAbsolutePath());
+        log.info("MPM device library: {}", MpmFolders.getDeviceLibraryFolder()
+                .getAbsolutePath());
+    }
 
     public ProjectConfiguration getProjectConfiguration() {
         if (projectConfiguration == null) {
@@ -95,19 +110,32 @@ public class ConfigurationService {
     }
 
     public void forceLoadMidiDeviceLibrary() {
-        midiDeviceLibrary.load(ConfigHelper.getApplicationFolder(MidiPresetManagerApplication.class));
+        MpmFolders.ensureDeviceLibrary();
+        midiDeviceLibrary.loadLibrary(MpmFolders.getDeviceLibraryFolder());
         midiDeviceLibrary.getDevices()
                 .values()
                 .forEach(midiDeviceLibrary::collectCustomBanksAndPatches);
     }
 
     private void initEmptyConfig() throws IOException {
+        File folder = configFile.getParentFile();
+        if (folder != null) {
+            Files.createDirectories(folder.toPath());
+        }
         projectConfiguration = new ProjectConfiguration();
         saveConfig();
     }
 
     private void saveFavoritePatches(Favorites favorites) {
-        File file = getFavoriteFile();
+        File file = MpmFolders.getFavoritesFile();
+        File folder = file.getParentFile();
+        if (folder != null) {
+            try {
+                Files.createDirectories(folder.toPath());
+            } catch (IOException e) {
+                throw new ConfigError(e);
+            }
+        }
         SimpleModule observableModule = new SimpleModule("observableModule");
         observableModule.setSerializerModifier(new ObservableSerializer());
         var mapper = YAMLMapper.builder()
@@ -121,12 +149,8 @@ public class ConfigurationService {
         }
     }
 
-    private File getFavoriteFile() {
-        return new File(ConfigHelper.getApplicationFolder(MidiPresetManagerApplication.class), "favorite-patches.yaml");
-    }
-
     private Favorites loadFavoritePatches() {
-        File file = getFavoriteFile();
+        File file = MpmFolders.getFavoritesFile();
         if (file.exists() && file.length() > 0) {
             var mapper = YAMLMapper.builder()
                     .disable(MapperFeature.DETECT_PARAMETER_NAMES)

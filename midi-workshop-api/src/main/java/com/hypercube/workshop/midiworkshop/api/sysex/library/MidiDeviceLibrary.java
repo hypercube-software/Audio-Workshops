@@ -39,6 +39,8 @@ import java.util.stream.Stream;
  * <lu>
  * <li>By default, it is located in the same folder as the JAR or the EXE</li>
  * <li>You can override this using the environment variable MDL_FOLDER</li>
+ * <li>An application can also load it from an explicit folder with {@link #loadLibrary(File)}, as MPM
+ * does with its writable copy in the user data folder</li>
  * </lu>
  */
 @Service
@@ -95,12 +97,22 @@ public class MidiDeviceLibrary {
     }
 
     public void load(File applicationFolder) {
-        devices.clear();
-        devicesPerNetworkId.clear();
-        NetworkClientCredentials.clear();
         File libraryFolder = Optional.ofNullable(System.getenv(ENV_MDL_FOLDER))
                 .map(File::new)
                 .orElse(new File(applicationFolder.getAbsolutePath(), DEVICES_LIBRARY_FOLDER));
+        loadLibrary(libraryFolder);
+    }
+
+    /**
+     * Load the library from an explicit folder, ignoring the application folder resolution.
+     * <p>MPM uses it to point to the writable copy of the library stored in the user data folder.</p>
+     *
+     * @param libraryFolder folder containing the device definitions
+     */
+    public void loadLibrary(File libraryFolder) {
+        devices.clear();
+        devicesPerNetworkId.clear();
+        NetworkClientCredentials.clear();
         if (libraryFolder.exists()) {
             log.info("Loading midi devices library from {}...", libraryFolder.toString());
             try (Stream<File> midiDeviceDefinitionStream = Files.walk(libraryFolder.toPath())
