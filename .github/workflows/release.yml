@@ -24,7 +24,7 @@ jobs:
         working-directory: ./
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: graalvm/setup-graalvm@v1
         with:
@@ -32,7 +32,7 @@ jobs:
           distribution: 'graalvm-community'
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
       # ------------------------------------------------------------------------------------------------------------
@@ -41,14 +41,22 @@ jobs:
       - name: Jar Build with Maven
         run: bash .github/scripts/mvn-retry.sh mvn -B -ntp clean install --file pom.xml -DskipTests
 
-      - name: Setup MSVC (Windows)
+      - name: Native Build Synth-ripper (Windows)
         if: ${{ runner.os == 'Windows' }}
-        uses: ilammy/msvc-dev-cmd@v1
+        shell: cmd
+        run: apps\synth-ripper\build-native.cmd
 
-      - name: Native Build Synth-ripper with Maven
+      - name: Native Build Synth-ripper (macOS)
+        if: ${{ runner.os == 'macOS' }}
         run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile --file apps/synth-ripper/pom.xml -DskipTests
 
-      - name: Native Build midi-backup-translator with Maven
+      - name: Native Build midi-backup-translator (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        shell: cmd
+        run: apps\midi-backup-translator\build-native.cmd
+
+      - name: Native Build midi-backup-translator (macOS)
+        if: ${{ runner.os == 'macOS' }}
         run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile --file apps/midi-backup-translator/pom.xml -DskipTests
 
       - name: Build midi-preset-manager for all macOS archs
@@ -63,7 +71,7 @@ jobs:
       - name: Set current date
         id: get-date
         run: echo "TODAY=$(date +'%Y-%m-%d')" >> $GITHUB_ENV
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
         with:
           name: midi-devices-library-${{ env.TODAY }}
@@ -94,7 +102,7 @@ jobs:
             exit 1 # Fails the job immediately if the file is missing
           fi      
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
         with:
           name: midi-preset-manager-x64
@@ -103,7 +111,7 @@ jobs:
             apps/midi-preset-manager/target/mpm.cmd
             apps/midi-preset-manager/target/devices-library
             apps/midi-preset-manager/target/readme.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'macOS' }}
         with:
           name: midi-preset-manager-osx-arm
@@ -112,7 +120,7 @@ jobs:
             apps/midi-preset-manager/target/mpm.sh
             apps/midi-preset-manager/target/devices-library
             apps/midi-preset-manager/target/readme.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'macOS' }}
         with:
           name: midi-preset-manager-osx-intel
@@ -130,7 +138,7 @@ jobs:
           cp apps/midi-backup-translator/doc/readme.pdf apps/midi-backup-translator/target
           cp -R apps/midi-backup-translator/config/config-example.yml apps/midi-backup-translator/target/config-example.yml
           cp -R devices-library apps/midi-backup-translator/target
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
         with:
           name: midi-backup-translator-x64
@@ -140,7 +148,7 @@ jobs:
             apps/midi-backup-translator/target/config-example.yml
             apps/midi-backup-translator/target/devices-library
             apps/midi-backup-translator/target/readme.pdf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'macOS' }}
         with:
           name: midi-backup-translator-osx
@@ -149,7 +157,7 @@ jobs:
             apps/midi-backup-translator/target/config-example.yml
             apps/midi-backup-translator/target/devices-library
             apps/midi-backup-translator/target/readme.pdf
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
         with:
           name: midi-backup-translator-jvm
@@ -166,7 +174,7 @@ jobs:
           ls -la apps/synth-ripper/target
           cp apps/synth-ripper/doc/readme.txt apps/synth-ripper/target
           cp -R apps/synth-ripper/config apps/synth-ripper/target
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
         with:
           name: synth-ripper-x64
@@ -175,7 +183,7 @@ jobs:
             apps/synth-ripper/target/jsound.dll
             apps/synth-ripper/target/config
             apps/synth-ripper/target/readme.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'macOS' }}
         with:
           name: synth-ripper-osx
@@ -183,7 +191,7 @@ jobs:
             apps/synth-ripper/target/synth-ripper
             apps/synth-ripper/target/config
             apps/synth-ripper/target/readme.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
         with:
           name: synth-ripper-jdk
