@@ -1,23 +1,42 @@
 # Midi Preset Manager installers
 
-MPM ships two installers, both built with `jpackage` from the JDK 25:
+MPM ships installers for Windows and macOS, all built with `jpackage` from the JDK 25:
 
 | Platform | Script | Output |
 |----------|--------|--------|
-| Windows  | `windows/mpm-msi.cmd [version]` | `target/installer/MidiPresetManager-<version>.msi` |
+| Windows  | `windows/mpm-setup.cmd [version]` | `target/installer/MidiPresetManager-<version>.exe` |
 | macOS    | `macos/mpm-dmg.sh [version]` | `target/installer/MidiPresetManager-<version>.dmg` and `target/installer/MidiPresetManager.app` |
 
+The Windows setup is built with Inno Setup (`packaging/windows/setup/mpm.iss`) around an application
+image produced by jpackage:
+
+1. `jpackage --type app-image` creates `MidiPresetManager.exe`, `app\` (the JAR, the seed device
+   library and the readme) and the embedded runtime;
+2. `ISCC` compiles `mpm.iss` with LZMA2 solid compression: standard wizard, Start menu and desktop
+   shortcuts, `.mpm` file association, setup and uninstaller icons, and the installed version shown in
+   *Apps & features*;
+3. the application image is deleted, only `MidiPresetManager-<version>.exe` is kept.
+
+A stable `AppId` upgrades the installed version in place, including the same version: the setup asks
+*"already installed, reinstall?"* instead of doing nothing. jpackage's own Windows installer is not
+used.
+
 The default version is `1.0.0`. An installer must be built on its own platform: `jpackage` embeds a
-runtime image for the host OS and architecture, and the MSI bundler needs WiX on Windows.
+runtime image for the host OS and architecture, and the Windows setup needs Inno Setup.
+
+`release.yml` therefore builds three installers and names them by platform: the Windows setup
+(`midi-preset-manager-installer-windows-x64`), the macOS DMG for Apple silicon
+(`midi-preset-manager-installer-macos-arm64`, built on `macos-latest`) and the macOS DMG for Intel
+(`midi-preset-manager-installer-macos-intel`, built on `macos-15-intel` because a cross-built runtime
+is not possible). All three carry the version of the workflow run, `1.0.<run number>`.
 
 ## Prerequisites
 
 - **JDK 25 with `jpackage`**, referenced by `JAVA_HOME` or `MPM_JAVA_HOME`. The `jpackage` of a
   GraalVM JDK works. The application does not need a JDK on the target machine, the runtime is
   embedded in the installation.
-- **Windows only**: [WiX Toolset v3](https://github.com/wixtoolset/wix3/releases) (3.14 tested).
-  `jpackage` finds `candle.exe` and `light.exe` in the registry, `%WIX%\bin` or the `PATH`. WiX v4
-  and v5 are **not** supported by `jpackage`.
+- **Windows only**: [Inno Setup](https://jrsoftware.org/isdl.php) 6 or 7. `mpm-setup.cmd` finds
+  `ISCC.exe` in `%LOCALAPPDATA%\Programs`, in `Program Files` or on the `PATH`.
 - **macOS only**: Xcode command line tools are not required for an unsigned build.
 
 ## What the installers write
@@ -148,16 +167,22 @@ D:\Songs\Blue Train\blue-train.mpm
   line). It is **not** associated: Windows and macOS associate a file by its extension, so `.yml`
   would hijack every YAML file of the user.
 - The association is declared in `packaging/associations/mpm.properties` and passed to `jpackage`
-  with `--file-associations` (MSI registry entries on Windows, `CFBundleDocumentTypes` on macOS).
+  with `--file-associations` for macOS (`CFBundleDocumentTypes`) and by the `[Registry]` section of
+  the Inno Setup script on Windows.
 - The application does not forward a project to an already running instance: opening a second project
   while MPM runs starts a second process, which opens the MIDI ports again. Close the application
   first.
 
 ## Upgrade and uninstall
 
-- **Upgrade**: the MSI has a fixed upgrade UUID, so a newer version replaces the installed one. The
-  data folder is not part of the MSI and is left untouched; the new device definitions are added on
-  the next start.
+- **Upgrade**: the setup declares a stable `AppId`, so a newer version reinstalls over the installed
+  one, no uninstall needed. `mpm-setup.cmd` without an argument uses the major and minor of the POM and
+  the next build number from `packaging/windows/build-number.txt`: 1.0.1, 1.0.2, and so on. Pass an
+  explicit version for a release (`mpm-setup.cmd 1.1.0`); the counter file is git-ignored.
+- **Same version**: the setup detects the installed version and asks whether to reinstall it; Inno
+  Setup then reinstalls in place. The data folder is kept.
+- The data folder is not part of the installers and is left untouched; the new device definitions are
+  added on the next start.
 - **Uninstall**: the program files and the shortcuts are removed, the data folder is kept. Delete
   `%LOCALAPPDATA%\MidiPresetManager` or `~/Library/Application Support/MidiPresetManager` to remove
   the favorites, the project and the patches of the user.
@@ -165,9 +190,9 @@ D:\Songs\Blue Train\blue-train.mpm
 ## Build examples
 
 ```bat
-rem Windows, JDK 25 and WiX 3.14 installed
+rem Windows, JDK 25 and Inno Setup installed
 set JAVA_HOME=D:\Java\graalvm-jdk-25
-apps\midi-preset-manager\packaging\windows\mpm-msi.cmd 1.0.0
+apps\midi-preset-manager\packaging\windows\mpm-setup.cmd 1.0.0
 ```
 
 ```bash
@@ -184,15 +209,16 @@ downloaded DMG. Right-click the application, choose *Open*, or run
 
 ## Icons
 
-The application icon is a glossy ladybug on a green leaf, with two beamed pairs of eighth notes above
-its head, on the teal gradient of the JavaFX theme.
+The application icon is an orbital network around a five-pin MIDI socket, above a keyboard, on a tile
+that reuses the radial gradient of the application window (black at the bottom right to the theme
+colour `#005678` at the edge), with an amber gradient (`#ffd27a` to `#f0a23c` to `#d9772a`) for the
+network and the keyboard outline.
 
 | File | Role |
 |------|------|
-| `icons/MidiPresetManager.svg` | source, drawn on a 1024 grid |
-| `icons/MidiPresetManager-small.svg` | simplified source for the 16 to 32 pixel representations |
-| `icons/MidiPresetManager-1024.png` | master bitmap |
-| `windows/MidiPresetManager.ico` | 10 entries: 16, 20, 24 and 32 from the simplified source, 40 to 256 from the detailed one, all in 32-bit BMP (WiX does not accept PNG entries) |
+| `icons/orbital-midi-2.svg` | the only source, drawn on a 512 grid |
+| `icons/MidiPresetManager-1024.png` | master bitmap, cropped to the tile |
+| `windows/MidiPresetManager.ico` | 10 entries, 16 to 256 pixels, all in 32-bit BMP, accepted by every tool |
 | `macos/MidiPresetManager.icns` | the ten representations `icp4`, `icp5`, `ic11`, `ic12`, `ic07`, `ic13`, `ic08`, `ic14`, `ic09`, `ic10`, artwork inset in Apple's 824/1024 grid |
 | `src/main/resources/icons/*.png` | 64, 128 and 256 pixels, the window and task bar icon of the JavaFX application |
 
@@ -200,22 +226,19 @@ its head, on the teal gradient of the JavaFX theme.
 Explorer and Finder pick the representation matching the zoom level, which is why both containers hold
 several sizes: a single 256 pixel image scaled down loses the antennae and the notes.
 
-Rasterisation, from the two SVGs:
+Rasterisation of the master bitmap and of the ICO, from `orbital-midi-2.svg`:
 
 ```bash
-# ICO: 16 to 32 pixels from the simplified drawing, 40 to 256 from the detailed one
-magick -background none MidiPresetManager-small.svg -resize 16x16   small-16.png
-magick -background none MidiPresetManager-small.svg -resize 20x20   small-20.png
-magick -background none MidiPresetManager-small.svg -resize 24x24   small-24.png
-magick -background none MidiPresetManager-small.svg -resize 32x32   small-32.png
-magick -background none MidiPresetManager.svg       -resize 40x40   detail-40.png
-magick -background none MidiPresetManager.svg       -resize 48x48   detail-48.png
-magick -background none MidiPresetManager.svg       -resize 64x64   detail-64.png
-magick -background none MidiPresetManager.svg       -resize 96x96   detail-96.png
-magick -background none MidiPresetManager.svg       -resize 128x128 detail-128.png
-magick -background none MidiPresetManager.svg       -resize 256x256 detail-256.png
-magick small-16.png small-20.png small-24.png small-32.png detail-40.png detail-48.png \
-       detail-64.png detail-96.png detail-128.png detail-256.png MidiPresetManager.ico
+# Render at 4x, crop the tile with a small margin so the border is not clipped, then downscale
+magick -background none orbital-midi-2.svg -resize 2048x2048 \
+       -crop 1888x1888+80+80 +repage -resize 1024x1024 MidiPresetManager-1024.png
+
+# One image per size: Windows Explorer picks the one matching the zoom level
+for N in 16 20 24 32 40 48 64 96 128 256; do
+    magick -background none MidiPresetManager-1024.png -resize ${N}x${N} size-$N.png
+done
+magick size-16.png size-20.png size-24.png size-32.png size-40.png size-48.png \
+       size-64.png size-96.png size-128.png size-256.png MidiPresetManager.ico
 ```
 
 The ICNS container is written directly, chunk by chunk (`icns` header, then one PNG chunk per type),

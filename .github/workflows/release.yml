@@ -131,27 +131,30 @@ jobs:
             apps/midi-preset-manager/target/readme.txt
 
       # ------------------------------------------------------------------------------------------------------------
-      # Midi Preset Manager installers (jpackage: WiX on Windows, DMG on macOS)
+      # Midi Preset Manager setup (jpackage app image + Inno Setup) and DMG
       # ------------------------------------------------------------------------------------------------------------
-      - name: Install WiX Toolset v3 (Windows)
+      - name: Install Inno Setup (Windows)
         if: ${{ runner.os == 'Windows' }}
-        run: choco install wixtoolset --version 3.14.1 -y --no-progress
-      - name: Build Midi Preset Manager MSI (Windows)
+        run: choco install innosetup -y --no-progress
+      # The version is derived from the run number, so every release produces a setup and a DMG with
+      # the same, increasing version (the local build counter is not committed).
+      - name: Build Midi Preset Manager setup (Windows)
         if: ${{ runner.os == 'Windows' }}
         shell: cmd
-        run: apps\midi-preset-manager\packaging\windows\mpm-msi.cmd
+        run: apps\midi-preset-manager\packaging\windows\mpm-setup.cmd 1.0.%GITHUB_RUN_NUMBER%
       - name: Build Midi Preset Manager DMG (macOS)
         if: ${{ runner.os == 'macOS' }}
-        run: bash apps/midi-preset-manager/packaging/macos/mpm-dmg.sh
+        run: bash apps/midi-preset-manager/packaging/macos/mpm-dmg.sh "1.0.${GITHUB_RUN_NUMBER}"
       - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
         with:
           name: midi-preset-manager-installer-windows-x64
-          path: apps/midi-preset-manager/target/installer/*.msi
+          path: |
+            apps/midi-preset-manager/target/installer/*.exe
       - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'macOS' }}
         with:
-          name: midi-preset-manager-installer-macos
+          name: midi-preset-manager-installer-macos-arm64
           path: apps/midi-preset-manager/target/installer/*.dmg
 
       # ------------------------------------------------------------------------------------------------------------
@@ -223,3 +226,27 @@ jobs:
             apps/synth-ripper/target/synth-ripper*.jar
             apps/synth-ripper/target/config
             apps/synth-ripper/target/readme.txt
+
+  # Intel macOS is a declining but still used platform (macOS 26 is the last release that runs on
+  # Intel Macs, security updates until roughly 2028). jpackage embeds the runtime of the host, so an
+  # Intel DMG has to be built on an Intel runner: macos-15-intel is the GitHub-hosted Intel image.
+  mpm-installer-intel:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: 'graalvm-community'
+
+      - name: Build midi-preset-manager (Intel)
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-intel -pl apps/midi-preset-manager -am -DskipTests package
+
+      - name: Build Midi Preset Manager DMG (Intel)
+        run: bash apps/midi-preset-manager/packaging/macos/mpm-dmg.sh "1.0.${GITHUB_RUN_NUMBER}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: midi-preset-manager-installer-macos-intel
+          path: apps/midi-preset-manager/target/installer/*.dmg

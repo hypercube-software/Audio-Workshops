@@ -11,7 +11,7 @@ Multi-module Maven project (Java 25, Spring Boot 4.2.0, Spring Shell 4.0.4, Jack
 | `audio-workshop-api` | Core library | - |
 | `audio-workshop` | Spring Shell CLI demo | `AudioWorkshopApplication` |
 | `apps/midi-backup-translator` | Spring Shell CLI app (MBT) | GraalVM native candidate |
-| `apps/midi-preset-manager` | JavaFX app (MPM) | Multi-platform JARs (win/osx-intel/osx-arm), MSI/DMG installers |
+| `apps/midi-preset-manager` | JavaFX app (MPM) | Multi-platform JARs (win/osx-intel/osx-arm), Windows setup/DMG installers |
 | `apps/synth-ripper` | Spring Shell CLI app | GraalVM native candidate |
 | `apps/synth-editor` | Quasar/Vue.js + Spring Boot REST/WS | Full-stack, `apps/synth-editor/src/main/quasar/` |
 | `books` | Typst documentation (standalone build) | `mvn package -f books/pom.xml` |
@@ -24,7 +24,7 @@ mvn -B package --file pom.xml          # CI build
 mvn test -pl midi-workshop-api         # test a single module
 mvn -DskipTests -Posx-intel package  # OSX Intel build
 mvn -Pnative native:compile -pl apps/synth-ripper          # native GraalVM build
-apps\midi-preset-manager\packaging\windows\mpm-msi.cmd     # MPM MSI (needs WiX v3 + a JDK 25 with jpackage)
+apps\midi-preset-manager\packaging\windows\mpm-setup.cmd   # MPM Windows setup (needs Inno Setup + a JDK 25 with jpackage)
 bash apps/midi-preset-manager/packaging/macos/mpm-dmg.sh   # MPM DMG (build on macOS)
 mvn package -f books/pom.xml           # Typst books (needs the typst CLI)
 .\mvnw.cmd -B -f books\pom.xml "-Dbooks.only=akai-mpk261" package   # 1 book only
