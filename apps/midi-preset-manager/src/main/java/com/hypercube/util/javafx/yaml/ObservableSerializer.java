@@ -1,19 +1,19 @@
 package com.hypercube.util.javafx.yaml;
 
-import com.fasterxml.jackson.databind.BeanDescription;
-import com.fasterxml.jackson.databind.SerializationConfig;
-import com.fasterxml.jackson.databind.ser.BeanPropertyWriter;
-import com.fasterxml.jackson.databind.ser.BeanSerializerModifier;
+import tools.jackson.databind.BeanDescription;
+import tools.jackson.databind.SerializationConfig;
+import tools.jackson.databind.ser.BeanPropertyWriter;
+import tools.jackson.databind.ser.ValueSerializerModifier;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class ObservableSerializer extends BeanSerializerModifier {
+public class ObservableSerializer extends ValueSerializerModifier {
     private final String suffixToIgnore = "Property";
 
     @Override
     public List<BeanPropertyWriter> changeProperties(SerializationConfig config,
-                                                     BeanDescription beanDesc,
+                                                     BeanDescription.Supplier beanDesc,
                                                      List<BeanPropertyWriter> beanProperties) {
         return beanProperties.stream()
                 .filter(property -> !property.getName()

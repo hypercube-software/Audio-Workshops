@@ -1,24 +1,23 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.yaml.deserializer;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
 import com.hypercube.workshop.midiworkshop.api.sysex.macro.CommandMacro;
 
 import java.io.File;
-import java.io.IOException;
 
 public class CommandMacroDeserializer extends StdDeserializer<CommandMacro> {
     private final File definitionFile;
 
     public CommandMacroDeserializer(File definitionFile) {
-        super((Class<?>) null);
+        super(CommandMacro.class);
         this.definitionFile = definitionFile;
     }
 
     @Override
-    public CommandMacro deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
-        String value = jsonParser.getText();
+    public CommandMacro deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
+        String value = jsonParser.getString();
         return CommandMacro.parse(definitionFile, value);
     }
 }

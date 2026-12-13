@@ -1,11 +1,10 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.yaml.serializer;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ser.std.StdSerializer;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDevicePreset;
 
-import java.io.IOException;
 
 public class MidiDevicePresetSerializer extends StdSerializer<MidiDevicePreset> {
     public MidiDevicePresetSerializer() {
@@ -13,17 +12,17 @@ public class MidiDevicePresetSerializer extends StdSerializer<MidiDevicePreset> 
     }
 
     @Override
-    public void serialize(MidiDevicePreset midiDevicePreset, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
+    public void serialize(MidiDevicePreset midiDevicePreset, JsonGenerator jsonGenerator, SerializationContext serializerProvider) {
         if (midiDevicePreset.drumMap()
                 .isEmpty()) {
             String definition = "%s | %s | %s".formatted(midiDevicePreset.command(), midiDevicePreset.category(), midiDevicePreset.name());
             jsonGenerator.writeString(definition);
         } else {
             jsonGenerator.writeStartObject();
-            jsonGenerator.writeStringField("name", midiDevicePreset.name());
-            jsonGenerator.writeStringField("command", midiDevicePreset.command());
-            jsonGenerator.writeStringField("category", midiDevicePreset.category());
-            jsonGenerator.writeObjectField("drumMap", midiDevicePreset.drumMap());
+            jsonGenerator.writeStringProperty("name", midiDevicePreset.name());
+            jsonGenerator.writeStringProperty("command", midiDevicePreset.command());
+            jsonGenerator.writeStringProperty("category", midiDevicePreset.category());
+            jsonGenerator.writePOJOProperty("drumMap", midiDevicePreset.drumMap());
             jsonGenerator.writeEndObject();
         }
     }

@@ -1,29 +1,28 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.yaml.deserializer;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetDomain;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 
 import java.io.File;
-import java.io.IOException;
 
 public class MidiPresetDomainDeserializer extends StdDeserializer<MidiPresetDomain> {
     private final File definitionFile;
 
     public MidiPresetDomainDeserializer(File definitionFile) {
-        super((Class<?>) null);
+        super(MidiPresetDomain.class);
         this.definitionFile = definitionFile;
     }
 
     @Override
-    public MidiPresetDomain deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
-        String value = jsonParser.getText();
+    public MidiPresetDomain deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
+        String value = jsonParser.getString();
         // expand the macro if there is one
-        MidiDeviceDefinition midiDeviceDefinition = (MidiDeviceDefinition) jsonParser.getParsingContext()
+        MidiDeviceDefinition midiDeviceDefinition = (MidiDeviceDefinition) jsonParser.streamReadContext()
                 .getParent()
-                .getCurrentValue();
+                .currentValue();
 
         return MidiPresetDomain.parse(definitionFile, midiDeviceDefinition, value);
     }

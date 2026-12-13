@@ -1,7 +1,10 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.io;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.KObject;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.io.header.KFHeaderDeserializer;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.model.KFObject;
@@ -41,9 +44,11 @@ public class KurzweilFileReader implements Closeable {
 
     private static void dumpKurzweilFile(KurzweilFile kurzweilFile) {
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.enable(SerializationFeature.INDENT_OUTPUT);
-            mapper.configure(com.fasterxml.jackson.databind.MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true);
+            ObjectMapper mapper = JsonMapper.builder()
+                    .enable(SerializationFeature.INDENT_OUTPUT)
+                    .enable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY)
+                    .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                    .build();
             String json = mapper.writeValueAsString(kurzweilFile);
             File targetDir = new File("target");
             if (!targetDir.exists()) {
@@ -51,7 +56,7 @@ public class KurzweilFileReader implements Closeable {
             }
             mapper.writeValue(new File(targetDir, "kurzweil_dump_%s.json".formatted(kurzweilFile.file()
                     .getName())), kurzweilFile);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("Failed to serialize KurzweilFile to JSON", e);
         }
     }

@@ -1,7 +1,8 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.files.io;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.module.paramnames.ParameterNamesModule;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiError;
 import com.hypercube.workshop.midiworkshop.api.sysex.checksum.SimpleSumChecksum;
 import com.hypercube.workshop.midiworkshop.api.sysex.manufacturer.kurzweil.KObject;
@@ -153,9 +154,10 @@ public class KurzweilFileConverter {
     private KFProgram forgeMidiProgram(KFProgram fileProgram) {
         String name = "/kurzweil/k2600r-default-program.json";
 
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new ParameterNamesModule());
-        mapper.configure(com.fasterxml.jackson.databind.MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true);
+        ObjectMapper mapper = JsonMapper.builder()
+                .enable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY)
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
         try (InputStream is = KurzweilFileConverter.class.getResourceAsStream(name)) {
             if (is == null) {
                 throw new MidiError("Resource not found: " + name);

@@ -1,11 +1,11 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.yaml.deserializer;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonStreamContext;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.TokenStreamContext;
+import tools.jackson.core.JsonToken;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiError;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiBankFormat;
@@ -13,7 +13,6 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDe
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDevicePreset;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -24,19 +23,19 @@ public class MidiDevicePresetDeserializer extends StdDeserializer<MidiDevicePres
     private final File definitionFile;
 
     public MidiDevicePresetDeserializer(Map<String, MidiDeviceDefinition> devices, File definitionFile) {
-        super((Class<?>) null);
+        super(MidiDevicePreset.class);
         this.devices = devices;
         this.definitionFile = definitionFile;
     }
 
     @Override
-    public MidiDevicePreset deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
+    public MidiDevicePreset deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
         // /deviceModes/<MODE>/banks/<BANK>/presets/.
         MidiDeviceDefinition device = findInstance(MidiDeviceDefinition.class, jsonParser);
         MidiDeviceDefinition mainDeviceDefinition = devices.containsKey(device.getDeviceName()) ? devices.get(device.getDeviceName()) : device;
-        if (jsonParser.getCurrentToken() == JsonToken.VALUE_STRING) {
+        if (jsonParser.currentToken() == JsonToken.VALUE_STRING) {
             // short spec
-            String value = jsonParser.getText();
+            String value = jsonParser.getString();
             MidiBankFormat presetFormat = Optional.ofNullable(mainDeviceDefinition.getPresetFormat())
                     .orElseThrow(() -> new MidiConfigError(MidiBankFormat.class.getSimpleName() + " is not set for device " + mainDeviceDefinition.getDeviceName()));
             return MidiDevicePreset.of(definitionFile, presetFormat, value);
@@ -53,13 +52,13 @@ public class MidiDevicePresetDeserializer extends StdDeserializer<MidiDevicePres
                     jsonParser.nextToken();
                     switch (fieldName) {
                         case "command":
-                            command = jsonParser.getText();
+                            command = jsonParser.getString();
                             break;
                         case "category":
-                            category = jsonParser.getText();
+                            category = jsonParser.getString();
                             break;
                         case "name":
-                            name = jsonParser.getText();
+                            name = jsonParser.getString();
                             break;
                         case "drumMap":
                             drumMap = jsonParser.readValueAs(new TypeReference<List<String>>() {
@@ -80,8 +79,8 @@ public class MidiDevicePresetDeserializer extends StdDeserializer<MidiDevicePres
     }
 
     private <T> T findInstance(Class<T> clazz, JsonParser jsonParser) {
-        for (JsonStreamContext ctx = jsonParser.getParsingContext(); ctx != null; ctx = ctx.getParent()) {
-            Object instance = ctx.getCurrentValue();
+        for (TokenStreamContext ctx = jsonParser.streamReadContext(); ctx != null; ctx = ctx.getParent()) {
+            Object instance = ctx.currentValue();
             if (instance != null && instance.getClass()
                     .equals(clazz)) {
                 return (T) instance;

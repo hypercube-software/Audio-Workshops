@@ -11,9 +11,6 @@
     <artifactId>midi-workshop</artifactId>
     <name>midi-workshop</name>
     <description>Demo project to learn MIDI in Java</description>
-    <properties>
-        <jackson.version.core>2.15.4</jackson.version.core>
-    </properties>
     <dependencies>
         <dependency>
             <groupId>com.hypercube.workshop</groupId>

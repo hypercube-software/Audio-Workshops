@@ -1,6 +1,6 @@
 package com.hypercube.workshop.syntheditor.infra.bus;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.hypercube.workshop.syntheditor.infra.bus.dto.ParameterUpdateDTO;
 import com.hypercube.workshop.syntheditor.infra.bus.dto.SynthEditorMessageDTO;
 import com.hypercube.workshop.syntheditor.infra.bus.dto.SynthEditorMessageType;
@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 @RequiredArgsConstructor
 public class WebSocketBus extends TextWebSocketHandler {
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
     Map<String, WebSocketSession> sessionMap = new ConcurrentHashMap<>();
     @Autowired
     @Lazy

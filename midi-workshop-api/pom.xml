@@ -12,7 +12,6 @@
     <name>midi-workshop-api</name>
 
     <properties>
-        <jackson.version.core>2.15.4</jackson.version.core>
         <antlr4.version>4.9.3</antlr4.version>
         <plantuml.version>1.2025.10</plantuml.version>
     </properties>
@@ -28,24 +27,12 @@
             <version>${antlr4.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
-            <version>${jackson.version.core}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version.core}</version>
         </dependency>
         <dependency>
-            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <groupId>tools.jackson.dataformat</groupId>
             <artifactId>jackson-dataformat-yaml</artifactId>
-            <version>${jackson.version.core}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.module</groupId>
-            <artifactId>jackson-module-parameter-names</artifactId>
-            <version>${jackson.version.core}</version>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>

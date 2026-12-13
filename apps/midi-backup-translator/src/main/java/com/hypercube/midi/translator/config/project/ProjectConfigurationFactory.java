@@ -1,8 +1,9 @@
 package com.hypercube.midi.translator.config.project;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.midi.translator.MidiBackupTranslator;
 import com.hypercube.midi.translator.config.project.translation.MidiTranslation;
 import com.hypercube.midi.translator.config.yaml.MidiTranslationDeserializer;
@@ -19,7 +20,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,11 +41,13 @@ public class ProjectConfigurationFactory {
         loadLibary();
         if (configFile.exists()) {
             log.info("Loading project configuration from  %s...".formatted(configFile.getAbsolutePath()));
-            var mapper = new ObjectMapper(new YAMLFactory());
+            SimpleModule module = new SimpleModule();
+            module.addDeserializer(MidiTranslation.class, new MidiTranslationDeserializer(midiDeviceLibrary, midiDeviceRequester, configFile));
+            var mapper = YAMLMapper.builder()
+                    .addModule(module)
+                    .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                    .build();
             try {
-                SimpleModule module = new SimpleModule();
-                module.addDeserializer(MidiTranslation.class, new MidiTranslationDeserializer(midiDeviceLibrary, midiDeviceRequester, configFile));
-                mapper.registerModule(module);
                 ProjectConfiguration config = mapper.readValue(configFile, ProjectConfiguration.class);
                 config.getDevices()
                         .forEach(projectDevice -> {
@@ -57,7 +59,7 @@ public class ProjectConfigurationFactory {
                         .forEach(t -> config.getTranslationsMap()
                                 .put(t.getCc(), t));
                 return config;
-            } catch (IOException e) {
+            } catch (JacksonException e) {
                 throw new ConfigError(e);
             }
         } else {

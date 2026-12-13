@@ -1,21 +1,20 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.yaml.deserializer;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
 import com.hypercube.workshop.midiworkshop.api.sysex.util.MidiEventBuilder;
 
-import java.io.IOException;
 
 public class IntegerDeserializer extends StdDeserializer<Integer> {
 
     public IntegerDeserializer() {
-        super((Class<?>) null);
+        super(Integer.class);
     }
 
     @Override
-    public Integer deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
-        String value = jsonParser.getText();
+    public Integer deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
+        String value = jsonParser.getString();
         return MidiEventBuilder.parseNumber(value);
     }
 }

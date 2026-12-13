@@ -18,5 +18,8 @@ public class MidiWorkshopRuntimeHints implements RuntimeHintsRegistrar {
                 .registerPattern("kurzweil/*.json")
                 .registerPattern("midi/*.mid")
                 .registerPattern("Yamaha-voices/*.txt");
+        ReflectionHintsSupport.registerPackage(hints, classLoader, "com.hypercube.workshop.midiworkshop.api.sysex.library");
+        ReflectionHintsSupport.registerPackage(hints, classLoader, "com.hypercube.workshop.midiworkshop.api.presets");
+        ReflectionHintsSupport.registerPackage(hints, classLoader, "com.hypercube.workshop.midiworkshop.api.midi.firewall");
     }
 }

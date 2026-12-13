@@ -54,8 +54,8 @@ public class SynthRipperCLI {
     }
 
     @Command(name = "rip", description = "Record audio input")
-    public void rip(@Option(shortName = 'c') File configFile) {
-        config = configFactory.loadConfig(configFile);
+    public void rip(@Option(shortName = 'c') String configFile) {
+        config = configFactory.loadConfig(new File(configFile));
         config.getSelectedPresets();
         MidiPortsManager midiPortsManager = new MidiPortsManager();
         midiPortsManager.collectHardwareDevices();

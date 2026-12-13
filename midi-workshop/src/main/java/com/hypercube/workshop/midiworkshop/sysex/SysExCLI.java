@@ -1,9 +1,9 @@
 package com.hypercube.workshop.midiworkshop.sysex;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import com.hypercube.workshop.midiworkshop.api.config.ConfigHelper;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiError;
@@ -303,14 +303,16 @@ public class SysExCLI {
     public void dumpPresets(@Option(shortName = 'd', description = "Device Name") String deviceName) throws InterruptedException, IOException {
         library.load(ConfigHelper.getApplicationFolder(this.getClass()));
         midiPortsManager.collectHardwareDevices();
-        var mapper = new ObjectMapper(new YAMLFactory());
-        mapper.enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
-        mapper.addMixIn(MidiDeviceBank.class, MidiDeviceBankMixin.class);
-        mapper.addMixIn(MidiDeviceDefinition.class, MidiDeviceDefinitionMixin.class);
-        mapper.addMixIn(MidiDeviceMode.class, MidiDeviceModeMixin.class);
         SimpleModule module = new SimpleModule();
         module.addSerializer(MidiDevicePreset.class, new MidiDevicePresetSerializer());
-        mapper.registerModule(module);
+        var mapper = YAMLMapper.builder()
+                .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+                .addMixIn(MidiDeviceBank.class, MidiDeviceBankMixin.class)
+                .addMixIn(MidiDeviceDefinition.class, MidiDeviceDefinitionMixin.class)
+                .addMixIn(MidiDeviceMode.class, MidiDeviceModeMixin.class)
+                .addModule(module)
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
         try (PrintWriter out = new PrintWriter(new FileOutputStream("%s-presets.yml".formatted(deviceName)))) {
             MidiDeviceDefinition devicePresets = new MidiDeviceDefinition();
             midiPresetCrawler.crawlAllPatches(CrawlingDomain.everything(deviceName), (device, midiPreset, currentCount, totalCount) -> {

@@ -1,9 +1,10 @@
 package com.hypercube.mpm.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.mpm.MidiPresetManagerApplication;
 import com.hypercube.mpm.model.Patch;
 import com.hypercube.util.javafx.yaml.ObservableSerializer;
@@ -50,7 +51,9 @@ public class ConfigurationService {
                 initEmptyConfig();
             }
             log.info("Loading project configuration from  {}...", configFile.getAbsolutePath());
-            var mapper = new ObjectMapper(new YAMLFactory());
+            var mapper = YAMLMapper.builder()
+                    .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                    .build();
             ProjectConfiguration config = mapper.readValue(configFile, ProjectConfiguration.class);
             config.setMidiDeviceLibrary(midiDeviceLibrary);
             config.setMidiPortsManager(midiPortsManager);
@@ -61,14 +64,16 @@ public class ConfigurationService {
     }
 
     public void saveConfig() {
-        var mapper = new ObjectMapper(new YAMLFactory());
+        SimpleModule observableModule = new SimpleModule("observableModule");
+        observableModule.setSerializerModifier(new ObservableSerializer());
+        var mapper = YAMLMapper.builder()
+                .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+                .addModule(observableModule)
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
         try {
-            SimpleModule observableModule = new SimpleModule("observableModule");
-            observableModule.setSerializerModifier(new ObservableSerializer());
-            mapper.enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
-            mapper.registerModule(observableModule);
             mapper.writeValue(configFile, projectConfiguration);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ConfigError(e);
         }
     }
@@ -103,13 +108,15 @@ public class ConfigurationService {
 
     private void saveFavoritePatches(Favorites favorites) {
         File file = getFavoriteFile();
-        var mapper = new ObjectMapper(new YAMLFactory());
+        SimpleModule observableModule = new SimpleModule("observableModule");
+        observableModule.setSerializerModifier(new ObservableSerializer());
+        var mapper = YAMLMapper.builder()
+                .addModule(observableModule)
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
         try {
-            SimpleModule observableModule = new SimpleModule("observableModule");
-            observableModule.setSerializerModifier(new ObservableSerializer());
-            mapper.registerModule(observableModule);
             mapper.writeValue(file, favorites);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new ConfigError(e);
         }
     }
@@ -121,10 +128,12 @@ public class ConfigurationService {
     private Favorites loadFavoritePatches() {
         File file = getFavoriteFile();
         if (file.exists() && file.length() > 0) {
-            var mapper = new ObjectMapper(new YAMLFactory());
+            var mapper = YAMLMapper.builder()
+                    .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                    .build();
             try {
                 return mapper.readValue(file, Favorites.class);
-            } catch (IOException e) {
+            } catch (JacksonException e) {
                 throw new ConfigError(e);
             }
         } else {

@@ -1,9 +1,9 @@
 package com.hypercube.workshop.midiworkshop.presets.korg;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategoryType;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetDomain;
@@ -115,16 +115,18 @@ public class PredefinedKorgPatchesTest extends AbstractPredefinedPatchesTest {
                 .forEach(b -> b.setPresetDomain(MidiPresetDomain.parse(device.getDefinitionFile(), device, "%d-%d".formatted(0, b.getPresets()
                         .size()))));
 
-        var mapper = new ObjectMapper(new YAMLFactory());
-        mapper.enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
-        mapper.addMixIn(MidiDeviceBank.class, MidiDeviceBankMixinWithCommand.class);
-        mapper.addMixIn(MidiDeviceDefinition.class, MidiDeviceDefinitionMixinWithCategories.class);
-        mapper.addMixIn(MidiDeviceMode.class, MidiDeviceModeMixin.class);
         SimpleModule module = new SimpleModule();
         module.addSerializer(MidiDevicePreset.class, new MidiDevicePresetSerializer());
         module.addSerializer(MidiPresetDomain.class, new MidiPresetDomainSerializer());
         module.addSerializer(MidiPresetCategory.class, new MidiPresetCategorySerializer());
-        mapper.registerModule(module);
+        var mapper = YAMLMapper.builder()
+                .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+                .addMixIn(MidiDeviceBank.class, MidiDeviceBankMixinWithCommand.class)
+                .addMixIn(MidiDeviceDefinition.class, MidiDeviceDefinitionMixinWithCategories.class)
+                .addMixIn(MidiDeviceMode.class, MidiDeviceModeMixin.class)
+                .addModule(module)
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
         mapper.writeValue(new File("M1 VST.yml"), device);
     }
 }
