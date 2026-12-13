@@ -12,7 +12,7 @@
     <name>synth-editor</name>
     <description>Synth Editor with Frontend in Quasar/VueJS</description>
     <properties>
-        <org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
+        <org.mapstruct.version>1.6.3</org.mapstruct.version>
     </properties>
     <dependencies>
         <dependency>
