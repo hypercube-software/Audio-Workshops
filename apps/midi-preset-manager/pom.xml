@@ -110,6 +110,8 @@
                     <include>**/*.ttf</include>
                     <include>**/*.OTF</include>
                     <include>**/*.TTF</include>
+                    <!-- Images are binary: filtering them can corrupt the bytes -->
+                    <include>**/*.png</include>
                 </includes>
             </resource>
             <!-- Add the default resource path back in - by overriding above it disables the default -->
@@ -121,6 +123,7 @@
                     <exclude>**/*.ttf</exclude>
                     <exclude>**/*.OTF</exclude>
                     <exclude>**/*.TTF</exclude>
+                    <exclude>**/*.png</exclude>
                 </excludes>
             </resource>
         </resources>

@@ -184,6 +184,39 @@ downloaded DMG. Right-click the application, choose *Open*, or run
 
 ## Icons
 
-`jpackage` uses the icon of the runtime when no icon is given. To ship a custom one, drop
-`windows/MidiPresetManager.ico` and/or `macos/MidiPresetManager.icns` next to the scripts: they are
-detected automatically.
+The application icon is a glossy ladybug on a green leaf, with two beamed pairs of eighth notes above
+its head, on the teal gradient of the JavaFX theme.
+
+| File | Role |
+|------|------|
+| `icons/MidiPresetManager.svg` | source, drawn on a 1024 grid |
+| `icons/MidiPresetManager-small.svg` | simplified source for the 16 to 32 pixel representations |
+| `icons/MidiPresetManager-1024.png` | master bitmap |
+| `windows/MidiPresetManager.ico` | 10 entries: 16, 20, 24 and 32 from the simplified source, 40 to 256 from the detailed one, all in 32-bit BMP (WiX does not accept PNG entries) |
+| `macos/MidiPresetManager.icns` | the ten representations `icp4`, `icp5`, `ic11`, `ic12`, `ic07`, `ic13`, `ic08`, `ic14`, `ic09`, `ic10`, artwork inset in Apple's 824/1024 grid |
+| `src/main/resources/icons/*.png` | 64, 128 and 256 pixels, the window and task bar icon of the JavaFX application |
+
+`jpackage` receives the platform file with `--icon` (the scripts add it when the file exists). Windows
+Explorer and Finder pick the representation matching the zoom level, which is why both containers hold
+several sizes: a single 256 pixel image scaled down loses the antennae and the notes.
+
+Rasterisation, from the two SVGs:
+
+```bash
+# ICO: 16 to 32 pixels from the simplified drawing, 40 to 256 from the detailed one
+magick -background none MidiPresetManager-small.svg -resize 16x16   small-16.png
+magick -background none MidiPresetManager-small.svg -resize 20x20   small-20.png
+magick -background none MidiPresetManager-small.svg -resize 24x24   small-24.png
+magick -background none MidiPresetManager-small.svg -resize 32x32   small-32.png
+magick -background none MidiPresetManager.svg       -resize 40x40   detail-40.png
+magick -background none MidiPresetManager.svg       -resize 48x48   detail-48.png
+magick -background none MidiPresetManager.svg       -resize 64x64   detail-64.png
+magick -background none MidiPresetManager.svg       -resize 96x96   detail-96.png
+magick -background none MidiPresetManager.svg       -resize 128x128 detail-128.png
+magick -background none MidiPresetManager.svg       -resize 256x256 detail-256.png
+magick small-16.png small-20.png small-24.png small-32.png detail-40.png detail-48.png \
+       detail-64.png detail-96.png detail-128.png detail-256.png MidiPresetManager.ico
+```
+
+The ICNS container is written directly, chunk by chunk (`icns` header, then one PNG chunk per type),
+because `png2icns` is not available on Windows.
