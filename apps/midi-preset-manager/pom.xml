@@ -20,6 +20,10 @@
              Do NOT use the property name javafx.platform: the org.openjfx parent POM has a
              self-referencing profile on it which breaks Maven 3.9 resolution. -->
         <javafx.classifier>win</javafx.classifier>
+        <!-- Build number shown in the About box: the number of the CI run that produced the build,
+             or "local" on a workstation. The release workflow overrides it with
+             -Dcustom.build.number=<run number>. -->
+        <custom.build.number>local</custom.build.number>
     </properties>
 
     <dependencies>

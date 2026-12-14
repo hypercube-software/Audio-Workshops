@@ -8,11 +8,54 @@
 
 name: Release build
 
+# Manual workflow with two modes.
+#   - release unchecked (default): a snapshot build. Everything is compiled and packaged, the
+#     artifacts stay on the run page and expire after 90 days.
+#   - release checked: the same build, then a real release: the sources are tagged v<pom version>
+#     and the installers and the zipped distributions are attached to a GitHub release.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a real release: tag the sources and attach the artifacts"
+        type: boolean
+        default: false
+
+# The run list then tells a snapshot from a release at a glance.
+run-name: ${{ inputs.release && 'Release' || 'Snapshot' }} build ${{ github.run_number }}
+
+# Two releases must never run at the same time: both would tag the sources.
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  # The version comes from the POM and is read once: it names the tag, the installers and the About
+  # box, so every consumer must use the same value. The SNAPSHOT suffix is not a valid jpackage
+  # version and never belongs to a tag.
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: "25"
+          distribution: "temurin"
+          cache: maven
+      - name: Read the version of the POM
+        id: read
+        run: |
+          version=$(bash .github/scripts/mvn-retry.sh mvn -B -ntp -N help:evaluate -Dexpression=project.version -q -DforceStdout | tail -n 1)
+          version="${version%-SNAPSHOT}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "Version: ${version}"
+
   workshop:
+    needs: version
     # The job name becomes the entry of the release page, so keep one uniform line per platform.
     # The displayed label is decoupled from the runner label: macos-latest is an arm64 image, and
     # the label stays "macos-arm-latest" even if GitHub moves macos-latest to a newer image.
@@ -76,7 +119,7 @@ jobs:
       # Build
       # ------------------------------------------------------------------------------------------------------------
       - name: Jar Build with Maven
-        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp clean install --file pom.xml -DskipTests
+        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp clean install --file pom.xml -DskipTests -Dcustom.build.number=${{ github.run_number }}
 
       - name: Native Build Synth-ripper (Windows)
         if: ${{ runner.os == 'Windows' }}
@@ -106,7 +149,7 @@ jobs:
             arm64|aarch64) PROFILE="osx-arm" ;;
             *)             PROFILE="osx-intel" ;;
           esac
-          bash .github/scripts/mvn-retry.sh mvn -B -ntp -P"${PROFILE}" --file apps/midi-preset-manager/pom.xml -DskipTests package
+          bash .github/scripts/mvn-retry.sh mvn -B -ntp -P"${PROFILE}" -DskipTests -Dcustom.build.number=${{ github.run_number }} --file apps/midi-preset-manager/pom.xml package
 
       # ------------------------------------------------------------------------------------------------------------
       # Midi Device Library
@@ -188,15 +231,16 @@ jobs:
       - name: Install Inno Setup (Windows)
         if: ${{ runner.os == 'Windows' }}
         run: choco install innosetup -y --no-progress
-      # The version is derived from the run number, so every release produces a setup and a DMG with
-      # the same, increasing version (the local build counter is not committed).
+      # The version of the POM, read once by the version job, names every installer of the run. The
+      # build number of the About box is the run number, so two snapshots of the same version stay
+      # tellable apart.
       - name: Build Midi Preset Manager setup (Windows)
         if: ${{ runner.os == 'Windows' }}
         shell: cmd
-        run: apps\midi-preset-manager\packaging\windows\mpm-setup.cmd 1.0.%GITHUB_RUN_NUMBER%
+        run: apps\midi-preset-manager\packaging\windows\mpm-setup.cmd ${{ needs.version.outputs.version }}
       - name: Build Midi Preset Manager DMG (macOS)
         if: ${{ runner.os == 'macOS' }}
-        run: bash apps/midi-preset-manager/packaging/macos/mpm-dmg.sh "1.0.${GITHUB_RUN_NUMBER}"
+        run: bash apps/midi-preset-manager/packaging/macos/mpm-dmg.sh "${{ needs.version.outputs.version }}"
       - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
         with:
@@ -300,3 +344,55 @@ jobs:
             apps/synth-ripper/target/synth-ripper*.jar
             apps/synth-ripper/target/config
             apps/synth-ripper/target/readme.txt
+
+  # Runs only when the dispatch asked for a release: it tags the sources on the commit of the run and
+  # publishes what the three legs produced. A snapshot build stops at the workshop job, its artifacts
+  # stay on the run page and expire after 90 days.
+  release:
+    name: release
+    needs: [ version, workshop ]
+    if: ${{ inputs.release }}
+    runs-on: ubuntu-latest
+    permissions:
+      # Create the tag and the release.
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      # The raw installers are the files a user downloads; everything else is a JVM distribution with
+      # several files, so it ships as a zip named after its artifact.
+      - name: Collect the artifacts
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir --parents dist
+          for directory in artifacts/*/; do
+            artifact=$(basename "${directory}")
+            case "${artifact}" in
+              midi-preset-manager-installer-windows-x64)
+                cp "${directory}"*.exe "dist/midi-preset-manager-${VERSION}-windows-x64.exe" ;;
+              midi-preset-manager-installer-macos-arm64)
+                cp "${directory}"*.dmg "dist/midi-preset-manager-${VERSION}-macos-arm64.dmg" ;;
+              midi-preset-manager-installer-macos-intel)
+                cp "${directory}"*.dmg "dist/midi-preset-manager-${VERSION}-macos-intel.dmg" ;;
+              *)
+                (cd artifacts && zip --quiet --recurse-paths "../dist/${artifact}.zip" "${artifact}") ;;
+            esac
+          done
+          ls --human-readable --size dist
+
+      - name: Tag the sources and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}" >/dev/null 2>&1; then
+            echo "::error::the tag v${VERSION} already exists: bump the version of the POM before releasing"
+            exit 1
+          fi
+          gh release create "v${VERSION}" dist/* \
+            --target "${GITHUB_SHA}" \
+            --title "Audio-Workshops ${VERSION}" \
+            --generate-notes
