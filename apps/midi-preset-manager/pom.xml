@@ -15,7 +15,7 @@
     <properties>
         <javafx.version>26.0.2</javafx.version>
         <!-- CI and tests run on JDK 25; the bytecode target is Java 25, inherited from the parent POM.
-             Spring Boot 4.2 manages Jackson 2, Mockito and Byte Buddy versions for JDK 25. -->
+             The Spring Boot 4.2 parent manages the Jackson 2 and test dependency versions for JDK 25. -->
         <!-- JavaFX native classifier: win (default), mac (osx-intel), mac-aarch64 (osx-arm).
              Do NOT use the property name javafx.platform: the org.openjfx parent POM has a
              self-referencing profile on it which breaks Maven 3.9 resolution. -->
@@ -31,22 +31,30 @@
             <groupId>com.hypercube.workshop</groupId>
             <artifactId>midi-workshop-api</artifactId>
             <version>1.0.0-SNAPSHOT</version>
+            <exclusions>
+                <!-- MPM only needs Spring Framework (DI, @Value, events), not Spring Boot -->
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter</artifactId>
+                </exclusion>
+                <!-- The device library does not parse *.mmap memory maps -->
+                <exclusion>
+                    <groupId>org.antlr</groupId>
+                    <artifactId>antlr4-runtime</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
-            <groupId>org.springframework.shell</groupId>
-            <artifactId>spring-shell-starter</artifactId>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter</artifactId>
+            <groupId>jakarta.annotation</groupId>
+            <artifactId>jakarta.annotation-api</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.kordamp.ikonli</groupId>
-            <artifactId>ikonli-javafx</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.kordamp.ikonli</groupId>
-            <artifactId>ikonli-material2-pack</artifactId>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
@@ -76,10 +84,6 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
-        </dependency>
-        <dependency>
-            <groupId>net.bytebuddy</groupId>
-            <artifactId>byte-buddy</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -222,24 +226,6 @@
             </plugin>
         </plugins>
     </build>
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>org.kordamp.ikonli</groupId>
-                <artifactId>ikonli-bom</artifactId>
-                <version>12.4.0</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.springframework.shell</groupId>
-                <artifactId>spring-shell-dependencies</artifactId>
-                <version>${spring-shell.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
     <profiles>
         <profile>
             <id>windows</id>
