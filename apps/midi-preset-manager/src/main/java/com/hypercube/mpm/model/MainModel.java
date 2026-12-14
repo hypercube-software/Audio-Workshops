@@ -46,6 +46,10 @@ public class MainModel {
      * Gives some info about the latest MIDI event received
      */
     private String eventInfo;
+    /**
+     * True when the MIDI network server is listening.
+     */
+    private boolean serverListening;
 
     public static MainModel getObservableInstance() {
         if (observableInstance == null) {

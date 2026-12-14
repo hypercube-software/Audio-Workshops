@@ -18,14 +18,20 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 @Slf4j
 @Service
@@ -35,7 +41,9 @@ public class NetworkServer {
     private final NetworkServerConfig config;
     private final NetworkServerSecurity security;
     private final MidiDispatcher midiDispatcher = new MidiDispatcher(this);
-    private final ExecutorService executor = Executors.newFixedThreadPool(4);
+    private final Object lifecycleLock = new Object();
+    private final AtomicBoolean listening = new AtomicBoolean(false);
+    private final List<Consumer<Boolean>> listeningListeners = new CopyOnWriteArrayList<>();
     @Getter
     private final Map<Long, NetworkServerSession> sessions = new ConcurrentHashMap<>();
     /**
@@ -45,7 +53,14 @@ public class NetworkServer {
      * waiting for a session opening is acceptable.</p>
      */
     private final Object passwordLock = new Object();
-    private volatile boolean shutdown = false;
+    private volatile boolean shutdown = true;
+    private volatile ExecutorService executor;
+    private volatile ServerSocket tcpServerSocket;
+    private volatile DatagramSocket udpServerSocket;
+    private Thread tcpServerThread;
+    private Thread udpServerThread;
+    private Thread dispatcherThread;
+    private Thread shutdownHook;
     private int listenPort;
 
     public NetworkServer(NetworkServerConfig config, @Value("${midi.server.password:}") String password) {
@@ -53,29 +68,264 @@ public class NetworkServer {
         this.security = new NetworkServerSecurity(password);
     }
 
+    /**
+     * Bind the TCP and UDP ports and start the server threads.
+     * <p>This method does not block: use {@link #awaitTermination()} to wait until the server stops,
+     * as the command line listener does. The server can be started again after {@link #stop()}.</p>
+     *
+     * @param port TCP/UDP port to listen on
+     * @throws MidiError when the port cannot be bound
+     */
     public void start(int port) {
-        listenPort = port;
-        Thread dispatcher = new Thread(this::dispatcherThread);
-        dispatcher.setPriority(Thread.MAX_PRIORITY);
-        dispatcher.start();
-        Thread tcpServer = new Thread(this::tcpListener);
-        tcpServer.start();
-        Thread udpServer = new Thread(this::udpListener);
-        udpServer.start();
-        Thread shutdownHook = new Thread(() -> {
-            log.info("JVM Shutdown...");
-            shutdown = true;
-            executor.shutdown();
-        });
-        Runtime.getRuntime()
-                .addShutdownHook(shutdownHook);
+        synchronized (lifecycleLock) {
+            if (tcpServerThread != null || udpServerThread != null || dispatcherThread != null) {
+                throw new IllegalStateException("The MIDI network server is already running");
+            }
+            listenPort = port;
+            ServerSocket tcpSocket = null;
+            DatagramSocket udpSocket = null;
+            try {
+                tcpSocket = new ServerSocket();
+                tcpSocket.setReuseAddress(true);
+                tcpSocket.bind(new InetSocketAddress(port));
+                udpSocket = new DatagramSocket(null);
+                udpSocket.setReuseAddress(true);
+                udpSocket.bind(new InetSocketAddress(port));
+            } catch (IOException e) {
+                if (tcpSocket != null) {
+                    try {
+                        tcpSocket.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+                if (udpSocket != null) {
+                    udpSocket.close();
+                }
+                throw new MidiError("Unable to start the MIDI network server on port " + port, e);
+            }
+            final ServerSocket boundTcpSocket = tcpSocket;
+            final DatagramSocket boundUdpSocket = udpSocket;
+            tcpServerSocket = boundTcpSocket;
+            udpServerSocket = boundUdpSocket;
+            shutdown = false;
+            executor = Executors.newFixedThreadPool(4);
+            dispatcherThread = new Thread(this::dispatcherThread, "NetworkServer-Dispatcher");
+            dispatcherThread.setPriority(Thread.MAX_PRIORITY);
+            tcpServerThread = new Thread(() -> tcpListener(boundTcpSocket), "NetworkServer-TCP");
+            udpServerThread = new Thread(() -> udpListener(boundUdpSocket), "NetworkServer-UDP");
+            shutdownHook = new Thread(this::stop, "NetworkServer-Shutdown");
+            try {
+                Runtime.getRuntime()
+                        .addShutdownHook(shutdownHook);
+            } catch (IllegalStateException e) {
+                log.warn("Unable to register the network server shutdown hook", e);
+                shutdownHook = null;
+            }
+            dispatcherThread.start();
+            tcpServerThread.start();
+            udpServerThread.start();
+            setListening(true);
+        }
+    }
+
+    /**
+     * Wait for the server threads to terminate. Used by the command line listener to stay alive.
+     */
+    public void awaitTermination() {
+        Thread tcpThread;
+        Thread udpThread;
+        Thread dispatchThread;
+        synchronized (lifecycleLock) {
+            tcpThread = tcpServerThread;
+            udpThread = udpServerThread;
+            dispatchThread = dispatcherThread;
+        }
         try {
-            udpServer.join();
-            tcpServer.join();
-            dispatcher.join();
+            if (udpThread != null) {
+                udpThread.join();
+            }
+            if (tcpThread != null) {
+                tcpThread.join();
+            }
+            if (dispatchThread != null) {
+                dispatchThread.join();
+            }
             log.info("MIDIUDPProxy done");
         } catch (InterruptedException e) {
+            Thread.currentThread()
+                    .interrupt();
             log.info("Interrupted");
+            stop();
+        }
+    }
+
+    /**
+     * Stop listening, disconnect the sessions and release the MIDI ports opened by the server.
+     * <p>This method is idempotent and can be called from any thread.</p>
+     */
+    public void stop() {
+        Thread tcpThread;
+        Thread udpThread;
+        Thread dispatchThread;
+        Thread hook;
+        synchronized (lifecycleLock) {
+            shutdown = true;
+            closeServerSockets();
+            shutdownExecutor();
+            disconnectAllSessions();
+            tcpThread = tcpServerThread;
+            udpThread = udpServerThread;
+            dispatchThread = dispatcherThread;
+            hook = shutdownHook;
+        }
+        setListening(false);
+        if (hook != null && hook != Thread.currentThread()) {
+            removeShutdownHook(hook);
+        }
+        joinThread(tcpThread);
+        joinThread(udpThread);
+        joinThread(dispatchThread);
+        midiDispatcher.closeOpenedPorts();
+        cleanupThreads(tcpThread, udpThread, dispatchThread);
+    }
+
+    /**
+     * @return true when the TCP and UDP sockets are bound and the server is accepting clients
+     */
+    public boolean isListening() {
+        return listening.get();
+    }
+
+    /**
+     * Observe the server listening state.
+     * <p>The listener is called immediately with the current state, then on every change.</p>
+     */
+    public void addListeningListener(Consumer<Boolean> listener) {
+        if (listener == null) {
+            return;
+        }
+        listeningListeners.add(listener);
+        notifyListeningListener(listener, isListening());
+    }
+
+    public void removeListeningListener(Consumer<Boolean> listener) {
+        listeningListeners.remove(listener);
+    }
+
+    private void setListening(boolean value) {
+        boolean previous = listening.getAndSet(value);
+        if (previous != value) {
+            log.info("MIDI network server is {}", value ? "listening on port " + listenPort : "stopped");
+            listeningListeners.forEach(listener -> notifyListeningListener(listener, value));
+        }
+    }
+
+    private void notifyListeningListener(Consumer<Boolean> listener, boolean value) {
+        try {
+            listener.accept(value);
+        } catch (RuntimeException e) {
+            log.warn("Network server listening listener failed", e);
+        }
+    }
+
+    private void cleanupThreads(Thread tcpThread, Thread udpThread, Thread dispatchThread) {
+        Thread hookToRemove;
+        synchronized (lifecycleLock) {
+            if (tcpThread != null && tcpServerThread == tcpThread && (!tcpThread.isAlive() || tcpThread == Thread.currentThread())) {
+                tcpServerThread = null;
+            }
+            if (udpThread != null && udpServerThread == udpThread && (!udpThread.isAlive() || udpThread == Thread.currentThread())) {
+                udpServerThread = null;
+            }
+            if (dispatchThread != null && dispatcherThread == dispatchThread && (!dispatchThread.isAlive() || dispatchThread == Thread.currentThread())) {
+                dispatcherThread = null;
+            }
+            if (tcpServerThread != null || udpServerThread != null || dispatcherThread != null) {
+                return;
+            }
+            shutdown = true;
+            closeServerSockets();
+            shutdownExecutor();
+            hookToRemove = shutdownHook;
+            shutdownHook = null;
+        }
+        setListening(false);
+        if (hookToRemove != null && hookToRemove != Thread.currentThread()) {
+            removeShutdownHook(hookToRemove);
+        }
+    }
+
+    private void removeShutdownHook(Thread hook) {
+        try {
+            Runtime.getRuntime()
+                    .removeShutdownHook(hook);
+        } catch (IllegalStateException e) {
+            log.debug("JVM is already shutting down, shutdown hook not removed", e);
+        }
+    }
+
+    private void joinThread(Thread thread) {
+        if (thread == null || thread == Thread.currentThread()) {
+            return;
+        }
+        try {
+            thread.join(2000);
+            if (thread.isAlive()) {
+                log.warn("Network server thread '{}' did not stop in time", thread.getName());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread()
+                    .interrupt();
+        }
+    }
+
+    private void closeServerSockets() {
+        ServerSocket tcp = tcpServerSocket;
+        tcpServerSocket = null;
+        if (tcp != null && !tcp.isClosed()) {
+            try {
+                tcp.close();
+            } catch (IOException e) {
+                log.debug("Unable to close the TCP server socket", e);
+            }
+        }
+        DatagramSocket udp = udpServerSocket;
+        udpServerSocket = null;
+        if (udp != null && !udp.isClosed()) {
+            udp.close();
+        }
+    }
+
+    private void shutdownExecutor() {
+        ExecutorService current = executor;
+        executor = null;
+        if (current != null) {
+            current.shutdownNow();
+        }
+    }
+
+    private void disconnectAllSessions() {
+        List.copyOf(sessions.values())
+                .forEach(session -> {
+                    if (sessions.remove(session.getNetworkId(), session)) {
+                        try {
+                            closeSessionResources(session);
+                        } catch (RuntimeException e) {
+                            log.error("Unable to release the resources of session {}", session.getNetworkId(), e);
+                        }
+                        closeSocket(session.getClientSocket());
+                    }
+                });
+    }
+
+    private void handleListenerExit() {
+        boolean unexpected;
+        synchronized (lifecycleLock) {
+            unexpected = !shutdown;
+        }
+        if (unexpected) {
+            log.warn("A network server listener terminated unexpectedly, stopping the server");
+            stop();
         }
     }
 
@@ -115,30 +365,40 @@ public class NetworkServer {
         }
     }
 
-    private void tcpListener() {
+    private void tcpListener(ServerSocket serverSocket) {
         log.info("TCP listener started, Wait TCP clients on port {}", listenPort);
         try (ExecutorService pool = Executors.newFixedThreadPool(THREAD_POOL_SIZE)) {
             try {
-                try (ServerSocket serverSocket = new ServerSocket()) {
-                    serverSocket.setReuseAddress(true);
-                    serverSocket.bind(new java.net.InetSocketAddress(listenPort));
-                    while (!shutdown) {
-                        Socket clientSocket = serverSocket.accept();
-                        pool.execute(() -> tcpThread(clientSocket));
+                while (!shutdown && !serverSocket.isClosed()) {
+                    Socket clientSocket;
+                    try {
+                        clientSocket = serverSocket.accept();
+                    } catch (SocketException e) {
+                        if (!shutdown) {
+                            log.error("TCP listener error", e);
+                        }
+                        break;
                     }
+                    pool.execute(() -> tcpThread(clientSocket));
                 }
             } catch (Exception e) {
-                log.error("Unexpected error in TCP listener", e);
+                if (!shutdown) {
+                    log.error("Unexpected error in TCP listener", e);
+                }
             } finally {
-                pool.shutdown();
+                pool.shutdownNow();
+            }
+        } finally {
+            if (!serverSocket.isClosed()) {
+                try {
+                    serverSocket.close();
+                } catch (IOException e) {
+                    log.debug("Unable to close the TCP server socket", e);
+                }
             }
         }
-        shutdown();
+        handleListenerExit();
         log.info("TCP listener terminated");
-    }
-
-    private void shutdown() {
-        shutdown = true;
     }
 
     private void tcpThread(Socket clientSocket) {
@@ -319,7 +579,7 @@ public class NetworkServer {
     }
 
     private static void closeSocket(Socket socket) {
-        if (socket == null) {
+        if (socket == null || socket.isClosed()) {
             return;
         }
         try {
@@ -386,21 +646,34 @@ public class NetworkServer {
     }
 
 
-    private void udpListener() {
+    private void udpListener(DatagramSocket serverSocket) {
         log.info("UDP Listener started, Wait UDP clients on port {}", listenPort);
-        try (DatagramSocket serverSocket = new DatagramSocket(null)) {
-            serverSocket.setReuseAddress(true);
-            serverSocket.bind(new java.net.InetSocketAddress(listenPort));
+        try (serverSocket) {
             byte[] receiveData = new byte[65507];
             DatagramPacket receivePacket = new DatagramPacket(receiveData, receiveData.length);
-            while (!shutdown) {
+            while (!shutdown && !serverSocket.isClosed()) {
                 serverSocket.receive(receivePacket);
-                executor.execute(() -> onNewUDPPacket(receivePacket));
+                ExecutorService currentExecutor = executor;
+                if (currentExecutor != null && !currentExecutor.isShutdown()) {
+                    try {
+                        currentExecutor.execute(() -> onNewUDPPacket(receivePacket));
+                    } catch (RejectedExecutionException e) {
+                        if (!shutdown) {
+                            log.warn("UDP packet rejected", e);
+                        }
+                    }
+                }
+            }
+        } catch (SocketException e) {
+            if (!shutdown) {
+                log.error("Unexpected error in UDP listener", e);
             }
         } catch (Exception e) {
-            log.error("Unexpected error in UDP listener", e);
+            if (!shutdown) {
+                log.error("Unexpected error in UDP listener", e);
+            }
         }
-        shutdown();
+        handleListenerExit();
         log.info("UDP Listener terminated");
     }
 
@@ -428,8 +701,13 @@ public class NetworkServer {
                     }
                 }
             }
+        } catch (RuntimeException e) {
+            if (!shutdown) {
+                log.error("Unexpected error in dispatcher", e);
+            }
         } finally {
             log.info("DispatcherThread terminated");
         }
+        handleListenerExit();
     }
 }
