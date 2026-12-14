@@ -1,0 +1,124 @@
+package com.hypercube.mpm.midi;
+
+import com.hypercube.mpm.config.ModulationMatrix;
+import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
+import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerValueType;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
+import org.junit.jupiter.api.Test;
+
+import javax.sound.midi.InvalidMidiDataException;
+import javax.sound.midi.ShortMessage;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ModulationMatrixResolverTest {
+
+    @Test
+    void autoMapsControllersWithTheSameName() {
+        MidiDeviceDefinition source = device("MPK-261",
+                controller("Modulation", "01", 0, 127),
+                controller("Expression", "0B", 0, 127));
+        MidiDeviceDefinition target = device("Micron",
+                controller("Modulation", "01", 0, 127),
+                controller("FM 1", "0009", 0, 1000));
+
+        List<MidiControllerMapping> mappings = ModulationMatrixResolver.autoMappings(source, target);
+
+        assertEquals(1, mappings.size());
+        assertEquals("Modulation", mappings.getFirst()
+                .getSrc()
+                .getName());
+        assertEquals("Modulation", mappings.getFirst()
+                .getDst()
+                .getName());
+    }
+
+    @Test
+    void explicitMatrixOverridesAutomaticMapping() {
+        MidiDeviceDefinition source = device("MPK-261",
+                controller("Modulation", "01", 0, 127),
+                controller("Expression", "0B", 0, 127));
+        MidiDeviceDefinition target = device("Micron",
+                controller("Modulation", "01", 0, 127),
+                controller("FM 1", "0009", 0, 1000));
+        ModulationMatrix matrix = new ModulationMatrix("MPK-261", "Micron",
+                List.of(Map.of("Modulation", "FM 1")));
+
+        List<MidiControllerMapping> mappings = ModulationMatrixResolver.resolve(source, target, List.of(matrix));
+
+        assertEquals(1, mappings.size());
+        assertEquals("Modulation", mappings.getFirst()
+                .getSrc()
+                .getName());
+        assertEquals("FM 1", mappings.getFirst()
+                .getDst()
+                .getName());
+    }
+
+    @Test
+    void emptyExplicitMatrixDisablesAutomaticMapping() {
+        MidiDeviceDefinition source = device("MPK-261", controller("Modulation", "01", 0, 127));
+        MidiDeviceDefinition target = device("Micron", controller("Modulation", "01", 0, 127));
+        ModulationMatrix matrix = new ModulationMatrix("MPK-261", "Micron", List.of());
+
+        assertTrue(ModulationMatrixResolver.resolve(source, target, List.of(matrix))
+                .isEmpty());
+    }
+
+    @Test
+    void resolvedMappingsAreUsedByTheTransformer() throws InvalidMidiDataException {
+        MidiDeviceDefinition source = device("MPK-261", controller("Modulation", "01", 0, 127));
+        MidiDeviceDefinition target = device("Micron",
+                controller("Modulation", "01", 0, 127),
+                controller("FM 1", "4A", 0, 127));
+        ModulationMatrix matrix = new ModulationMatrix("MPK-261", "Micron",
+                List.of(Map.of("Modulation", "FM 1")));
+        List<MidiControllerMapping> mappings = ModulationMatrixResolver.resolve(source, target, List.of(matrix));
+        MidiTransformer transformer = new MidiTransformer(source, target, null, mappings);
+
+        List<CustomMidiEvent> output = transformer.transform(0,
+                new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, 0, 0x01, 100)));
+
+        assertEquals(1, output.size());
+        byte[] payload = output.getFirst()
+                .getMessage()
+                .getMessage();
+        assertEquals(0x4A, payload[1] & 0xFF);
+        assertEquals(100, payload[2] & 0xFF);
+    }
+
+    @Test
+    void duplicateControllerNamesInADeviceAreAnError() {
+        MidiDeviceDefinition source = device("DAW",
+                controller("VCA Attack", "16", 0, 127),
+                controller("VCA Attack", "1A", 0, 127));
+        MidiDeviceDefinition target = device("Micron", controller("VCA Attack", "0042", 0, 255));
+        ModulationMatrix matrix = new ModulationMatrix("DAW", "Micron",
+                List.of(Map.of("VCA Attack", "VCA Attack")));
+
+        assertThrows(MidiConfigError.class, () -> ModulationMatrixResolver.validateUniqueControllerNames(source));
+        assertThrows(MidiConfigError.class, () -> ModulationMatrixResolver.resolve(source, target, List.of(matrix)));
+        assertTrue(ModulationMatrixResolver.autoMappings(source, target)
+                .isEmpty());
+    }
+
+    private static MidiDeviceDefinition device(String name, MidiDeviceController... controllers) {
+        MidiDeviceDefinition device = new MidiDeviceDefinition();
+        device.setDeviceName(name);
+        device.setControllers(List.of(controllers));
+        return device;
+    }
+
+    private static MidiDeviceController controller(String name, String identity, int min, int max) {
+        ControllerValueType type = identity.length() == 4
+                ? ControllerValueType.NRPN_MSB_LSB
+                : ControllerValueType.CC;
+        return new MidiDeviceController(type, name, identity, min, max);
+    }
+}

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.*?>
+<fx:root xmlns:fx="http://javafx.com/fxml/1" styleClass="mpmDialogShadow"
+         fx:controller="com.hypercube.mpm.javafx.widgets.dialog.modulation.ModulationMatrixDialogController"
+         stylesheets="@../../MainWindow.css,@../DialogCommon.css,@ModulationMatrixDialog.css"
+         type="GridPane" xmlns="http://javafx.com/javafx/17.0.12"
+         prefWidth="1120.0" prefHeight="680.0" minWidth="900.0">
+    <columnConstraints>
+        <ColumnConstraints hgrow="ALWAYS"/>
+    </columnConstraints>
+    <rowConstraints>
+        <RowConstraints vgrow="ALWAYS"/>
+    </rowConstraints>
+    <GridPane styleClass="mpmDialog" vgap="12.0">
+        <columnConstraints>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+        <rowConstraints>
+            <RowConstraints minHeight="45.0"/>
+            <RowConstraints minHeight="24.0"/>
+            <RowConstraints vgrow="ALWAYS"/>
+            <RowConstraints minHeight="45.0"/>
+        </rowConstraints>
+        <Label styleClass="dialogTitle" text="Modulation Matrix" GridPane.rowIndex="0"/>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" GridPane.rowIndex="1">
+            <Label maxWidth="Infinity" styleClass="matrixSummary" text="${controller.model.summary}"
+                   wrapText="true" HBox.hgrow="ALWAYS"/>
+            <CheckBox fx:id="onlySelectedSourceCheckBox" text="Only selected source bindings"/>
+        </HBox>
+        <HBox spacing="16.0" GridPane.rowIndex="2" GridPane.vgrow="ALWAYS">
+            <VBox minWidth="320.0" prefWidth="340.0" spacing="6.0" HBox.hgrow="NEVER">
+                <Label styleClass="matrixColumnHeader" text="Source"/>
+                <ListView fx:id="sourceList" styleClass="matrixList" VBox.vgrow="ALWAYS"/>
+            </VBox>
+            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                <HBox spacing="8.0">
+                    <Label minWidth="180.0" prefWidth="180.0" styleClass="matrixColumnHeader"
+                           text="Target"/>
+                    <Label alignment="CENTER_RIGHT" maxWidth="Infinity" styleClass="matrixColumnHeader"
+                           text="Bindings" HBox.hgrow="ALWAYS"/>
+                </HBox>
+                <ListView fx:id="targetList" styleClass="matrixTargetList" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </HBox>
+        <HBox alignment="CENTER_RIGHT" spacing="20.0" GridPane.rowIndex="3">
+            <IconButton fx:id="saveButton" iconClass="button-icon,icon-save" onAction="#onSave"
+                        text="Save to disk" tooltipText="Save to disk"/>
+            <IconButton cancelButton="true" iconClass="button-icon,icon-cancel" onAction="#onCancel"
+                        text="Cancel" tooltipText="Cancel"/>
+        </HBox>
+        <padding>
+            <Insets bottom="20.0" left="24.0" right="24.0" top="20.0"/>
+        </padding>
+    </GridPane>
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+</fx:root>

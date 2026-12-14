@@ -64,12 +64,15 @@ public class MidiTransformer {
     private final List<CustomMidiEvent> empty = List.of();
 
     public MidiTransformer(MidiDeviceDefinition inputDevice, MidiDeviceDefinition outputDevice, MidiTransformerListener listener) {
+        this(inputDevice, outputDevice, listener, ModulationMatrixResolver.autoMappings(inputDevice, outputDevice));
+    }
+
+    public MidiTransformer(MidiDeviceDefinition inputDevice, MidiDeviceDefinition outputDevice, MidiTransformerListener listener,
+                           List<MidiControllerMapping> controllerMappings) {
         this.inputDevice = inputDevice;
         this.outputDevice = outputDevice;
         this.listener = listener;
-        if (inputDevice != null && outputDevice != null) {
-            autoSetupMappings();
-        }
+        controllerMappings.forEach(this::addControllerMapping);
     }
 
     /**
@@ -143,27 +146,6 @@ public class MidiTransformer {
             log.error("Unexpected error", e);
         }
         return empty;
-    }
-
-    /**
-     * Inspect the controllers definitions of each device and see which one have the same name
-     * <p>When it is the case, install a mapping between them</p>
-     */
-    private void autoSetupMappings() {
-        log.info("Autosetup controllers mappings %s (%d cc) => %s (%d cc)".formatted(inputDevice.getDeviceName(), inputDevice.getControllers()
-                .size(), outputDevice.getDeviceName(), outputDevice.getControllers()
-                .size()));
-        inputDevice.getControllers()
-                .forEach(inputController -> {
-                    outputDevice.getControllers()
-                            .stream()
-                            .filter(outputController -> outputController.getName()
-                                    .equals(inputController.getName()))
-                            .findFirst()
-                            .ifPresent(outputController -> {
-                                addControllerMapping(new MidiControllerMapping(inputController, outputController));
-                            });
-                });
     }
 
     /**

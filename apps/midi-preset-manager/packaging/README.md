@@ -62,7 +62,7 @@ C:\Program Files\MidiPresetManager\        program files, read-only
 %LOCALAPPDATA%\MidiPresetManager\          user data, writable
     devices-library\                       device definitions and the patches of the user
     favorite-patches.yaml                  favorite patches
-    mpm-config.yml                         project configuration
+    mpm-config.mpm                         project configuration
     MidiPresetManager.log                  log of the last run
 ```
 
@@ -85,7 +85,7 @@ and *File > Open device library folder* open these two folders in the file manag
 ~/Library/Application Support/MidiPresetManager/    user data, writable
     devices-library\
     favorite-patches.yaml
-    mpm-config.yml
+    mpm-config.mpm
     MidiPresetManager.log
 ```
 
@@ -109,7 +109,7 @@ So the application writes the custom banks (`<device>/<mode>/<bank>/*.syx`), the
 |---------|-----------------|----------------------|--------|
 | Data folder | `-Dmpm-data-folder=...` | `MPM_DATA_FOLDER` | Moves favorites, project, log and the default device library in one folder |
 | Device library | — | `MDL_FOLDER` | Points to another device library, read **and** written |
-| Project file | `-Dmpm-config=...` | — | Uses another project file instead of `<data folder>/mpm-config.yml` |
+| Project file | `-Dmpm-config=...` | — | Uses another project file instead of `<data folder>/mpm-config.mpm` |
 
 Examples:
 
@@ -150,7 +150,7 @@ Nothing changes. The run configuration `MidiPresetManagerApplication` still:
 - works in `apps/midi-preset-manager` (`$ProjectFileDir$/apps/midi-preset-manager`),
 - uses `MDL_FOLDER=../../devices-library`, the library of the repository,
 - reads and writes `favorite-patches.yaml` and `MidiPresetManager.log` in the module folder,
-- reads the project from `config/mpm-config.yml` (`-Dmpm-config=config/mpm-config.yml`).
+- reads the project from `config/mpm-config.mpm` (`-Dmpm-config=config/mpm-config.mpm`).
 
 No installer property is set, so `MpmFolders.getDataFolder()` returns the module folder.
 
@@ -166,9 +166,8 @@ D:\Songs\Blue Train\blue-train.mpm
 
 - The launcher passes the file as its first argument; `MidiPresetManagerApplication` uses it as
   `-Dmpm-config`, so the device library and the settings folder are unchanged.
-- `mpm-config.yml` remains a valid project when it is given explicitly (menu, drag and drop, command
-  line). It is **not** associated: Windows and macOS associate a file by its extension, so `.yml`
-  would hijack every YAML file of the user.
+- Project files use the `.mpm` extension only; `.yml` is **not** associated because Windows and macOS
+  associate a file by its extension, and `.yml` would hijack every YAML file of the user.
 - The association is declared in `packaging/associations/mpm.properties` and passed to `jpackage`
   with `--file-associations` for macOS (`CFBundleDocumentTypes`) and by the `[Registry]` section of
   the Inno Setup script on Windows.

@@ -22,6 +22,7 @@ public class ProjectConfiguration {
     private List<String> selectedSecondaryOutputs = new ArrayList<>();
 
     private List<Patch> selectedPatches = new ArrayList<>();
+    private List<ModulationMatrix> modulationMatrices = new ArrayList<>();
     @JsonIgnore
     private MidiDeviceLibrary midiDeviceLibrary;
     @JsonIgnore

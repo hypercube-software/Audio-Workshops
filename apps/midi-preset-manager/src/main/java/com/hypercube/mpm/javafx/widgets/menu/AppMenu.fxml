@@ -35,6 +35,8 @@
                   onAction="#onMenuScanMidiPorts"/>
         <MenuItem text="Devices ports..."
                   onAction="#onMenuDevicesPorts"/>
+        <SeparatorMenuItem/>
+        <MenuItem text="Modulation matrix..." onAction="#onMenuModulationMatrix"/>
     </Menu>
     <Menu text="Server">
         <MenuItem text="Start server" onAction="#onMenuStartServer"

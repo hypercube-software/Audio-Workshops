@@ -39,7 +39,7 @@ public class MpmDataFolder {
     public static final String PROPERTY_PACKAGED = "mpm-packaged";
     public static final String DEVICES_LIBRARY_FOLDER = "devices-library";
     public static final String FAVORITES_FILE = "favorite-patches.yaml";
-    public static final String CONFIG_FILE = "mpm-config.yml";
+    public static final String CONFIG_FILE = "mpm-config.mpm";
     public static final String LOG_FILE = "MidiPresetManager.log";
     public static final String APPLICATION_FOLDER_NAME = "MidiPresetManager";
 

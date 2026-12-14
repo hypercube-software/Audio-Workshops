@@ -15,6 +15,7 @@ import com.hypercube.mpm.javafx.widgets.dialog.about.AboutDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.log.LogDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.log.LogDialogController;
+import com.hypercube.mpm.javafx.widgets.dialog.modulation.ModulationMatrixDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialogController;
@@ -252,15 +253,13 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     }
 
     /**
-     * A project is a YAML file. The {@code .mpm} extension is the one registered by the installers, so a
-     * double click on a project opens MPM with that project; {@code mpm-config.yml} is the historical name
-     * and stays supported.
+     * A project is a YAML file stored with the {@code .mpm} extension registered by the installers, so a
+     * double click on a project opens MPM with that project.
      */
     private void addProjectFilters(FileChooser fileChooser) {
         fileChooser.getExtensionFilters()
                 .addAll(
-                        new FileChooser.ExtensionFilter("MPM project", "*.mpm", "mpm-config.yml"),
-                        new FileChooser.ExtensionFilter("YAML file", "*.yml", "*.yaml"),
+                        new FileChooser.ExtensionFilter("MPM project", "*.mpm"),
                         new FileChooser.ExtensionFilter("All files", "*.*")
                 );
     }
@@ -334,6 +333,12 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     @FXML
     public void onMenuDevicesPorts(ActionEvent event) {
         var dlg = DialogController.buildDialog(DevicesPortsDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
+        dlg.showAndWait();
+    }
+
+    @FXML
+    public void onMenuModulationMatrix(ActionEvent event) {
+        var dlg = DialogController.buildDialog(ModulationMatrixDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, true);
         dlg.showAndWait();
     }
 
