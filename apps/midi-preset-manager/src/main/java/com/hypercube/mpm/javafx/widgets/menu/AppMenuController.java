@@ -12,6 +12,8 @@ import com.hypercube.mpm.javafx.event.SelectionChangedEvent;
 import com.hypercube.mpm.javafx.widgets.WidgetIdentifiers;
 import com.hypercube.mpm.javafx.widgets.dialog.about.AboutDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
+import com.hypercube.mpm.javafx.widgets.dialog.log.LogDialog;
+import com.hypercube.mpm.javafx.widgets.dialog.log.LogDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialogController;
@@ -61,6 +63,8 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     ConfigurationService configurationService;
     @Autowired
     DeviceStateManager deviceStateManager;
+
+    private LogDialogController logDialogController;
 
     @PostConstruct
     public void init() {
@@ -120,6 +124,21 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     public void onMenuOpenDeviceToolBox(ActionEvent event) {
         var dlg = DialogController.buildDialog(SysexToolboxDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
         dlg.showAndWait();
+    }
+
+    @FXML
+    public void onMenuApplicationLog(ActionEvent event) {
+        if (logDialogController != null
+                && logDialogController.getDialogStage() != null
+                && logDialogController.getDialogStage()
+                .isShowing()) {
+            logDialogController.getDialogStage()
+                    .toFront();
+            return;
+        }
+        logDialogController = DialogController.buildWindow(LogDialog.class, JavaFXApplication.getMainStage());
+        logDialogController.setTitle("Application log");
+        logDialogController.show();
     }
 
     @FXML

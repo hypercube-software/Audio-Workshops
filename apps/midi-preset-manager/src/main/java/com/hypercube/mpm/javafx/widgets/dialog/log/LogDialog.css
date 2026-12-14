@@ -1,0 +1,136 @@
+/**
+ * Vintage terminal look for the application log viewer.
+ * Phosphor green on black, with warnings in amber and errors in red.
+ */
+
+.logWindow {
+    -fx-background-color: linear-gradient(to right, #000000, -theme-color);
+}
+
+.logWindow .logHeader {
+    -fx-font-family: "Unispace";
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #33ff66;
+}
+
+.logWindow .logLineCount {
+    -fx-font-family: "Unispace";
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #9dffb0;
+}
+
+.logWindow .logList {
+    -fx-background-color: #000000;
+    -fx-border-color: #1f8a42;
+    -fx-border-width: 1;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.logWindow .logList:focused {
+    -fx-background-color: #000000;
+    -fx-background-insets: 0;
+}
+
+.logWindow .logList .list-cell {
+    -fx-background-color: #000000;
+    -fx-text-fill: #33ff66;
+    -fx-font-family: "Unispace";
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+    -fx-padding: 0 8 0 8;
+}
+
+.logWindow .logList .list-cell:selected {
+    -fx-background-color: #39ff14;
+    -fx-text-fill: #020603;
+}
+
+.logWindow .logList .logWarn {
+    -fx-text-fill: #ffcc33;
+    -fx-font-weight: bold;
+}
+
+.logWindow .logList .logWarn:selected {
+    -fx-background-color: #ffcc33;
+    -fx-text-fill: #020603;
+}
+
+.logWindow .logList .logError {
+    -fx-text-fill: #ff5f56;
+    -fx-font-weight: bold;
+}
+
+.logWindow .logList .logError:selected {
+    -fx-background-color: #ff5f56;
+    -fx-text-fill: #020603;
+}
+
+.context-menu {
+    -fx-background-color: #020603;
+    -fx-border-color: #1f8a42;
+    -fx-border-width: 1;
+}
+
+.context-menu .menu-item .label {
+    -fx-font-family: "Unispace";
+    -fx-font-size: 11px;
+    -fx-text-fill: #39ff14;
+}
+
+.context-menu .menu-item:focused {
+    -fx-background-color: #123b20;
+}
+
+.context-menu .menu-item:disabled .label {
+    -fx-text-fill: #9dffb0;
+    -fx-opacity: 1;
+}
+
+.context-menu .separator:horizontal .line {
+    -fx-border-color: #1f8a42 transparent transparent transparent;
+}
+
+.logWindow .button {
+    -fx-font-family: "Unispace";
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+    -fx-background-color: #071a0c;
+    -fx-background-radius: 3;
+    -fx-border-color: #1f8a42;
+    -fx-border-radius: 3;
+    -fx-text-fill: #39ff14;
+    -fx-padding: 4 12 4 12;
+}
+
+.logWindow .button:hover {
+    -fx-background-color: #123b20;
+    -fx-text-fill: #9dffb0;
+}
+
+.logWindow .button:pressed {
+    -fx-background-color: #1f8a42;
+    -fx-text-fill: #020603;
+}
+
+.logWindow .button:disabled {
+    -fx-opacity: 0.35;
+}
+
+.logWindow .check-box {
+    -fx-font-family: "Unispace";
+    -fx-font-size: 11px;
+    -fx-text-fill: #33ff66;
+}
+
+.logWindow .check-box .box {
+    -fx-background-color: #000000;
+    -fx-border-color: #1f8a42;
+    -fx-border-radius: 2;
+}
+
+.logWindow .check-box:selected .mark {
+    -fx-background-color: #39ff14;
+}

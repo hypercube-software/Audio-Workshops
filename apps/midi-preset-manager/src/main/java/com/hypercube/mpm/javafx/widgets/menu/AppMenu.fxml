@@ -37,6 +37,8 @@
                   onAction="#onMenuDevicesPorts"/>
     </Menu>
     <Menu text="Help">
+        <MenuItem text="Application log..." onAction="#onMenuApplicationLog"/>
+        <SeparatorMenuItem/>
         <CheckMenuItem fx:id="menuAlwaysOnTop" text="Always on top"
                        onAction="#onMenuAlwaysOnTop"/>
         <MenuItem text="About MIDI Preset Manager..." onAction="#onMenuAbout"/>
