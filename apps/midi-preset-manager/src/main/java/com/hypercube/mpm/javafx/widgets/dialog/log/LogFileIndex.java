@@ -39,6 +39,24 @@ public final class LogFileIndex {
     }
 
     /**
+     * Create an empty index starting at {@code startOffset}: only lines appended after that offset are
+     * indexed. This lets the log viewer clear its display without truncating the log file still
+     * written by the logger.
+     */
+    public static LogFileIndex emptyAt(Path path, int blockLines, long startOffset) {
+        if (blockLines <= 0) {
+            throw new IllegalArgumentException("blockLines must be positive");
+        }
+        if (startOffset < 0) {
+            throw new IllegalArgumentException("startOffset must not be negative");
+        }
+        LogFileIndex index = new LogFileIndex(path, blockLines);
+        index.checkpoints.set(0, startOffset);
+        index.endOffset = startOffset;
+        return index;
+    }
+
+    /**
      * Scan the file once to count its complete lines and record sparse block checkpoints.
      * This operation is meant to run off the JavaFX thread.
      */
