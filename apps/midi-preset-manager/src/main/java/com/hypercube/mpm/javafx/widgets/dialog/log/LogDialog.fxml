@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<fx:root xmlns:fx="http://javafx.com/fxml/1" styleClass="logWindow"
+         fx:controller="com.hypercube.mpm.javafx.widgets.dialog.log.LogDialogController"
+         stylesheets="@../../MainWindow.css,@LogDialog.css" prefWidth="780.0" prefHeight="480.0"
+         type="GridPane" xmlns="http://javafx.com/javafx/17.0.12">
+    <columnConstraints>
+        <ColumnConstraints hgrow="ALWAYS"/>
+    </columnConstraints>
+    <rowConstraints>
+        <RowConstraints minHeight="24.0"/>
+        <RowConstraints vgrow="ALWAYS"/>
+        <RowConstraints minHeight="32.0"/>
+    </rowConstraints>
+    <Label fx:id="statusLabel" maxWidth="Infinity" styleClass="logHeader" text="MidiPresetManager.log"
+           GridPane.rowIndex="0"/>
+    <ListView fx:id="logList" styleClass="logList" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS">
+        <contextMenu>
+            <ContextMenu>
+                <items>
+                    <MenuItem disable="true" styleClass="logMenuHeader" text="Application log"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem onAction="#onCopy" text="Copy"/>
+                    <MenuItem onAction="#onClear" text="Clear"/>
+                </items>
+            </ContextMenu>
+        </contextMenu>
+        <GridPane.margin>
+            <Insets top="4.0" bottom="4.0"/>
+        </GridPane.margin>
+    </ListView>
+    <HBox alignment="CENTER_LEFT" spacing="10.0" GridPane.rowIndex="2">
+        <CheckBox fx:id="followCheckBox" selected="true" text="Follow"/>
+        <Button onAction="#onRefresh" text="Refresh"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lineCountLabel" styleClass="logLineCount" text="[0 lines]"/>
+        <Button onAction="#onClose" text="Close"/>
+    </HBox>
+    <padding>
+        <Insets bottom="14.0" left="14.0" right="14.0" top="12.0"/>
+    </padding>
+</fx:root>

@@ -2,6 +2,7 @@ package com.hypercube.util.javafx.controller;
 
 import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.util.javafx.view.View;
+import javafx.beans.value.ChangeListener;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -42,6 +43,40 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
 
     }
 
+    /**
+     * Build a non-modal window with the operating system decorations, so the user can move and
+     * resize it like a regular window. Unlike {@link #buildDialog}, the content root is not
+     * draggable: the title bar handles that.
+     */
+    public static <C extends DialogController<?, ?>, ViewClass extends View<C>> C buildWindow(Class<ViewClass> viewClass, Window owner) {
+        try {
+            ViewClass dialog = viewClass.getDeclaredConstructor()
+                    .newInstance();
+            Stage window = new Stage();
+            window.initModality(Modality.NONE);
+            window.initStyle(StageStyle.DECORATED);
+            window.setScene(new Scene((Parent) dialog));
+            // Do not initOwner: an owned window stays above its owner on Windows. Instead, close
+            // this independent window when the main window is closed.
+            if (owner != null) {
+                ChangeListener<Boolean> ownerShowingListener = (observable, wasShowing, isShowing) -> {
+                    if (!isShowing) {
+                        window.close();
+                    }
+                };
+                owner.showingProperty()
+                        .addListener(ownerShowingListener);
+                window.setOnHidden(event -> owner.showingProperty()
+                        .removeListener(ownerShowingListener));
+            }
+            dialog.getCtrl().dialogStage = window;
+            return dialog.getCtrl();
+        } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
+                 NoSuchMethodException e) {
+            throw new ApplicationError("Unable to create view class " + viewClass.getName(), e);
+        }
+    }
+
     public void setTitle(String title) {
         dialogStage.setTitle(title);
     }
@@ -71,13 +106,23 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
 
     private void makeDialogDraggable(Node node) {
         node.setOnMousePressed(event -> {
+            if (!isBorderlessStage()) {
+                return;
+            }
             xOffset = event.getSceneX();
             yOffset = event.getSceneY();
         });
 
         node.setOnMouseDragged(event -> {
+            if (!isBorderlessStage()) {
+                return;
+            }
             dialogStage.setX(event.getScreenX() - xOffset);
             dialogStage.setY(event.getScreenY() - yOffset);
         });
+    }
+
+    private boolean isBorderlessStage() {
+        return dialogStage != null && dialogStage.getStyle() == StageStyle.TRANSPARENT;
     }
 }

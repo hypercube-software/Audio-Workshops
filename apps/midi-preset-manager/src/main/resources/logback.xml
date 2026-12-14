@@ -1,19 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
-    <appender name="Console"
+    <appender name="CONSOLE_SYNC"
               class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%ex{0}%msg%n</pattern>
         </encoder>
     </appender>
 
-    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+    <!-- Real-time MIDI tasks log from latency-sensitive threads: queue the events and let a
+         dedicated worker write them instead of blocking the caller on console/file I/O. -->
+    <appender name="CONSOLE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>8192</queueSize>
+        <!-- Preserve INFO/DEBUG events instead of dropping them when the queue is partly full. -->
+        <discardingThreshold>0</discardingThreshold>
+        <!-- Wait instead of dropping log events if the queue is completely full. -->
+        <neverBlock>false</neverBlock>
+        <includeCallerData>false</includeCallerData>
+        <maxFlushTime>5000</maxFlushTime>
+        <appender-ref ref="CONSOLE_SYNC"/>
+    </appender>
+
+    <appender name="FILE_SYNC" class="ch.qos.logback.core.FileAppender">
         <!-- mpm.log.folder is set by MidiPresetManagerApplication: the user data folder for an installed
              application, the current folder in the IDE and in the portable archive. -->
         <file>${mpm.log.folder:-.}/MidiPresetManager.log</file>
         <append>false</append>
-        <!-- set immediateFlush to false for much higher logging throughput -->
+        <!-- The flush happens on the AsyncAppender worker thread, not on the logging caller.
+             Keep immediateFlush true so the log viewer sees new lines promptly and a crash keeps the tail. -->
         <immediateFlush>true</immediateFlush>
         <!-- encoders are assigned the type
              ch.qos.logback.classic.encoder.PatternLayoutEncoder by default -->
@@ -22,17 +36,32 @@
         </encoder>
     </appender>
 
+    <appender name="FILE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>8192</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>false</neverBlock>
+        <includeCallerData>false</includeCallerData>
+        <maxFlushTime>5000</maxFlushTime>
+        <appender-ref ref="FILE_SYNC"/>
+    </appender>
+
 
     <root level="info">
-        <appender-ref ref="Console"/>
+        <appender-ref ref="CONSOLE"/>
         <appender-ref ref="FILE"/>
     </root>
 
     <logger name="com.hypercube" level="info" additivity="false">
-        <appender-ref ref="Console"/>
+        <appender-ref ref="CONSOLE"/>
         <appender-ref ref="FILE"/>
     </logger>
     <logger name="ch.qos.logback" level="info" additivity="false">
+        <appender-ref ref="FILE"/>
+    </logger>
+    <!-- Spring Boot logs the startup banner through this logger when banner-mode=log.
+         Keep it in the console as before while also writing it to the log file. -->
+    <logger name="org.springframework.boot.SpringApplication" level="info" additivity="false">
+        <appender-ref ref="CONSOLE"/>
         <appender-ref ref="FILE"/>
     </logger>
     <logger name="org" level="info" additivity="false">
