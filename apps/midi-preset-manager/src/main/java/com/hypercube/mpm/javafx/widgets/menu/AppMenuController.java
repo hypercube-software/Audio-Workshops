@@ -3,6 +3,7 @@ package com.hypercube.mpm.javafx.widgets.menu;
 import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.app.DeviceToolBox;
 import com.hypercube.mpm.app.FolderOpener;
+import com.hypercube.mpm.app.NetworkServerService;
 import com.hypercube.mpm.app.PatchesManager;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.MpmFolders;
@@ -63,6 +64,8 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     ConfigurationService configurationService;
     @Autowired
     DeviceStateManager deviceStateManager;
+    @Autowired
+    NetworkServerService networkServerService;
 
     private LogDialogController logDialogController;
 
@@ -260,6 +263,38 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
                         new FileChooser.ExtensionFilter("YAML file", "*.yml", "*.yaml"),
                         new FileChooser.ExtensionFilter("All files", "*.*")
                 );
+    }
+
+    @FXML
+    public void onMenuStartServer(ActionEvent event) {
+        try {
+            networkServerService.start();
+        } catch (RuntimeException e) {
+            log.error("Unable to start the MIDI network server", e);
+            GenericDialogController.error("Unable to start the MIDI network server",
+                    "The server could not listen on port %d:\n%s".formatted(
+                            networkServerService.getPort(),
+                            rootCauseMessage(e)));
+        }
+    }
+
+    @FXML
+    public void onMenuStopServer(ActionEvent event) {
+        try {
+            networkServerService.stop();
+        } catch (RuntimeException e) {
+            log.error("Unable to stop the MIDI network server", e);
+            GenericDialogController.error("Unable to stop the MIDI network server", rootCauseMessage(e));
+        }
+    }
+
+    private String rootCauseMessage(Throwable error) {
+        Throwable cause = error;
+        while (cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        return Optional.ofNullable(cause.getMessage())
+                .orElseGet(cause::toString);
     }
 
     @FXML

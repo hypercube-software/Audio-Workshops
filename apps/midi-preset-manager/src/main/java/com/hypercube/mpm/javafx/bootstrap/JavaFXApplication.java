@@ -1,6 +1,7 @@
 package com.hypercube.mpm.javafx.bootstrap;
 
 import com.hypercube.mpm.MidiPresetManagerApplication;
+import com.hypercube.mpm.app.NetworkServerService;
 import com.hypercube.mpm.javafx.event.StageReadyEvent;
 import com.hypercube.mpm.midi.MidiRouter;
 import com.hypercube.mpm.model.MainModel;
@@ -74,6 +75,8 @@ public class JavaFXApplication extends Application {
     @Override
     public void stop() throws Exception {
         try {
+            applicationContext.getBean(NetworkServerService.class)
+                    .stop();
             MidiRouter midiRouter = applicationContext.getBeanFactory()
                     .getBean(MidiRouter.class);
             midiRouter.terminate();

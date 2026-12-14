@@ -23,6 +23,7 @@ public class ListenerCli {
                 .loadLibrary(MpmFolders.getDeviceLibraryFolder());
         listDevices();
         networkServer.start(10192);
+        networkServer.awaitTermination();
     }
 
     private void listDevices() {
