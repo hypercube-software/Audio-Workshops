@@ -54,6 +54,13 @@ public class MidiPresetManagerApplication {
         } catch (Throwable e) {
             e.printStackTrace();
         }
+        // Workaround for a JDK/CoreMIDI bug on macOS: once a MIDI input was opened, the JVM keeps
+        // a non-daemon "Java Sound MidiInDevice Thread" blocked in native nGetMessages. That
+        // thread survives Transmitter.close() and MidiDevice.close(), so without an explicit exit
+        // the JVM waits forever even though all MIDI ports are closed.
+        // Application.launch() only returns after JavaFXApplication.stop() has closed the MIDI
+        // router and ports and the Spring context, so every cleanup step has already run here.
+        System.exit(0);
     }
 
 }

@@ -353,6 +353,7 @@ public class MidiRouter {
                 mainDestinationMidiOut.close();
             }
             inputsPassThrough.closePorts();
+            devicePassThrough.closePorts();
             for (RoutingSource source : sources.values()) {
                 log.info("Close Routine Source input: '{}'", source.getPortName());
                 source.close();
