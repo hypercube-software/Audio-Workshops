@@ -100,7 +100,7 @@ Gotchas:
 ## CI
 
 - `maven.yml` - Maven build (Linux, JDK 25, Node 20)
-- `release.yml` — Manual release (Windows + macOS, GraalVM, uploads artifacts per platform)
+- `release.yml` — Manual release (Windows + macOS arm64 + macOS Intel, GraalVM, uploads artifacts per platform)
 - `doc.yml` — Typst books + Docsify site → GitHub Pages
 
 ## Testing
