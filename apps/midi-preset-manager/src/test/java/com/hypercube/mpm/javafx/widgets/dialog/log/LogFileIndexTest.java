@@ -79,6 +79,22 @@ class LogFileIndexTest {
     }
 
     @Test
+    void emptyIndexStartsAtTheCurrentOffsetAndIndexesNewLines() throws IOException {
+        Path log = tempDir.resolve("app.log");
+        Files.writeString(log, "one\ntwo\n", StandardCharsets.UTF_8);
+        LogFileIndex old = LogFileIndex.build(log, 64);
+
+        LogFileIndex cleared = LogFileIndex.emptyAt(log, 64, old.endOffset());
+        assertEquals(0, cleared.lineCount());
+        assertEquals(old.endOffset(), cleared.endOffset());
+
+        Files.writeString(log, "three\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+        assertEquals(1, cleared.appendNewLines());
+        assertEquals("three", cleared.getLine(0)
+                .text());
+    }
+
+    @Test
     void classifiesLineLevelsInsideBlocks() throws IOException {
         Path log = tempDir.resolve("app.log");
         Files.writeString(log, """

@@ -162,6 +162,29 @@ public class LogDialogController extends DialogController<LogDialog, Void> imple
     public void onClear(ActionEvent event) {
         logList.getSelectionModel()
                 .clearSelection();
+        if (logFile == null) {
+            return;
+        }
+        if (!Files.exists(logFile)) {
+            clearIndex();
+            updateStatus();
+            return;
+        }
+        long clearOffset;
+        try {
+            clearOffset = LogFileReader.readTail(logFile, 1)
+                    .endOffset();
+        } catch (IOException e) {
+            showReadError(e);
+            return;
+        }
+        // Cancel a pending index build and start from the current end of the file: the display
+        // becomes empty, and only lines logged from now on will appear.
+        buildGeneration++;
+        indexing = false;
+        logIndex = LogFileIndex.emptyAt(logFile, LogFileIndex.DEFAULT_BLOCK_LINES, clearOffset);
+        setLazyItems(logIndex);
+        updateStatus();
     }
 
     @FXML
