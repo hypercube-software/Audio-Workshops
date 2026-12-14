@@ -7,6 +7,13 @@
     -fx-background-color: transparent;
 }
 
+/* Keep the viewer area visible even when no payload is displayed */
+#hexListView {
+    -fx-background-color: #FFFFFF0A;
+    -fx-border-color: #FFFFFF99;
+    -fx-border-width: 1px;
+}
+
 .hex-cell {
     -fx-border-color: white;
     -fx-border-width: 0.5px;

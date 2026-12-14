@@ -1,6 +1,8 @@
 package com.hypercube.mpm.javafx.widgets.dialog.log;
 
+import com.hypercube.mpm.app.FolderOpener;
 import com.hypercube.mpm.config.MpmFolders;
+import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.util.javafx.controller.ControllerHelper;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.JavaFXSpringController;
@@ -27,6 +29,7 @@ import javafx.scene.text.Font;
 import javafx.util.Duration;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -159,6 +162,21 @@ public class LogDialogController extends DialogController<LogDialog, Void> imple
     public void onClear(ActionEvent event) {
         logList.getSelectionModel()
                 .clearSelection();
+    }
+
+    @FXML
+    public void onOpenFolder(ActionEvent event) {
+        if (logFile == null) {
+            return;
+        }
+        File folder = logFile.getParent()
+                .toFile();
+        log.info("Open log folder: {}", folder.getAbsolutePath());
+        if (!FolderOpener.open(folder)) {
+            GenericDialogController.error("Unable to open the folder", """
+                    The log folder could not be opened:
+                    %s""".formatted(folder.getAbsolutePath()));
+        }
     }
 
     @FXML

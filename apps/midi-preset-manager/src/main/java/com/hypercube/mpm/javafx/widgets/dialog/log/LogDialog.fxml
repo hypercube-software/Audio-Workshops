@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
@@ -25,6 +26,8 @@
                     <SeparatorMenuItem/>
                     <MenuItem onAction="#onCopy" text="Copy"/>
                     <MenuItem onAction="#onClear" text="Clear"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem onAction="#onOpenFolder" text="Open log folder"/>
                 </items>
             </ContextMenu>
         </contextMenu>
@@ -34,10 +37,13 @@
     </ListView>
     <HBox alignment="CENTER_LEFT" spacing="10.0" GridPane.rowIndex="2">
         <CheckBox fx:id="followCheckBox" selected="true" text="Follow"/>
-        <Button onAction="#onRefresh" text="Refresh"/>
+        <IconButton iconClass="button-icon,icon-reload" onAction="#onRefresh" text="Refresh"
+                    tooltipText="Refresh"/>
+        <IconButton iconClass="button-icon,icon-folder" onAction="#onOpenFolder" text="Open folder"
+                    tooltipText="Open log folder"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Label fx:id="lineCountLabel" styleClass="logLineCount" text="[0 lines]"/>
-        <Button onAction="#onClose" text="Close"/>
+        <IconButton iconClass="button-icon,icon-cancel" onAction="#onClose" text="Close" tooltipText="Close"/>
     </HBox>
     <padding>
         <Insets bottom="14.0" left="14.0" right="14.0" top="12.0"/>
