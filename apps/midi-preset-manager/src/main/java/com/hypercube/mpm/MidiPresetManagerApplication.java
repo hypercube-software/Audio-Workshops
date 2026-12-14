@@ -1,7 +1,7 @@
 package com.hypercube.mpm;
 
 import com.hypercube.mpm.cli.MidiPresetManagerCliApplication;
-import com.hypercube.mpm.config.MpmFolders;
+import com.hypercube.mpm.config.MpmDataFolder;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.bootstrap.StartupLog;
 import javafx.application.Application;
@@ -27,16 +27,18 @@ public class MidiPresetManagerApplication {
     }
 
     public static void main(String[] args) {
-        StartupLog.mark("main");
         Locale.setDefault(new Locale("en"));
-        // The log file follows the user data folder, which is read-only only when it is not defined
+        // The log file follows the user data folder, so the property must be set before the first
+        // logger is created: when Logback configures itself it reads mpm.log.folder once. MpmDataFolder
+        // has no logger on purpose; StartupLog.mark("main") below is what initializes Logback.
         try {
-            System.setProperty("mpm.log.folder", MpmFolders.getLogFile()
+            System.setProperty("mpm.log.folder", MpmDataFolder.getLogFile()
                     .getParentFile()
                     .getAbsolutePath());
         } catch (RuntimeException e) {
             System.setProperty("mpm.log.folder", ".");
         }
+        StartupLog.mark("main");
         try {
             if (args.length != 0) {
                 String configFile = args[0];

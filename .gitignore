@@ -67,3 +67,6 @@ books/src/main/typst/common/assets/generated/
 
 # MPM installer build number, incremented by packaging/windows/mpm-msi.cmd
 /apps/midi-preset-manager/packaging/windows/build-number.txt
+
+# Local Windows setup build helper
+/build-mpm-setup.cmd
