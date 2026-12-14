@@ -28,8 +28,10 @@ runtime image for the host OS and architecture, and the Windows setup needs Inno
 (`midi-preset-manager-installer-windows-x64`), the macOS DMG for Apple silicon
 (`midi-preset-manager-installer-macos-arm64`, built on `macos-latest`) and the macOS DMG for Intel
 (`midi-preset-manager-installer-macos-intel`, built on `macos-15-intel` because a cross-built runtime
-is not possible). All three are legs of the same `workshop` job, one per platform, and carry the
-version of the workflow run, `1.0.<run number>`.
+is not possible). All three are legs of the same `workshop` job, one per platform, and take the
+version of the POM, the `SNAPSHOT` suffix removed. The number of the workflow run is injected as the
+build number (`-Dcustom.build.number`), so the About box of two builds of the same version stays
+tellable apart.
 
 ## Prerequisites
 

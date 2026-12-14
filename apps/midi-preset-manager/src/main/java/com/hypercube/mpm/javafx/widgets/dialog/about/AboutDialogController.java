@@ -36,6 +36,12 @@ public class AboutDialogController extends DialogController<AboutDialog, Void> {
     @Value("${spring.application.version:}")
     String applicationVersion;
     /**
+     * Number of the CI run that produced the build, {@code local} on a workstation, replaced by the
+     * resource filtering.
+     */
+    @Value("${spring.application.build:}")
+    String applicationBuild;
+    /**
      * Version of the installed application, set by the launcher of the installers.
      */
     @Value("${jpackage.app-version:}")
@@ -66,7 +72,7 @@ public class AboutDialogController extends DialogController<AboutDialog, Void> {
         } catch (IOException e) {
             log.warn("Unable to read the logo of the About box", e);
         }
-        version.setText("Version " + displayVersion());
+        version.setText("Version " + displayVersion() + " (build " + buildNumber() + ")");
         githubLink.setText(PROJECT_LABEL);
         runtime.setText(runtimeDescription());
     }
@@ -98,6 +104,16 @@ public class AboutDialogController extends DialogController<AboutDialog, Void> {
             return applicationVersion;
         }
         return "development";
+    }
+
+    /**
+     * @return the number of the CI run that produced the build, {@code local} when the application
+     * was built on a workstation
+     */
+    private String buildNumber() {
+        return (applicationBuild == null || applicationBuild.isBlank())
+                ? "local"
+                : applicationBuild;
     }
 
     private String runtimeDescription() {

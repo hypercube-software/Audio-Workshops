@@ -100,7 +100,7 @@ Gotchas:
 ## CI
 
 - `maven.yml` - Maven build (Linux, JDK 25, Node 20)
-- `release.yml` — Manual release (Windows + macOS arm64 + macOS Intel, GraalVM, uploads artifacts per platform)
+- `release.yml` — Manual release workflow: three platform legs (Windows, macOS arm64, macOS Intel) that always build the artifacts, plus a `release` job that runs only when the `release` input is checked, tags the sources `v<pom version>` and publishes a GitHub release
 - `doc.yml` — Typst books + Docsify site → GitHub Pages
 
 ## Testing
