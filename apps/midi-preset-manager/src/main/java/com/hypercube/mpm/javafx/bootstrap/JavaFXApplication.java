@@ -14,14 +14,14 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.net.URL;
 import java.net.URLDecoder;
 
 /**
- * This class bring Spring and JavaFX together using {@link SpringApplicationBuilder}
+ * This class bring Spring and JavaFX together using an {@link AnnotationConfigApplicationContext}
  * <p>This class can't be managed by Spring but {@link StageReadyListener} is
  * <p>The application context is passed to the {@link ControllerHelper} that will crete controller beans for all widgets</p>
  */
@@ -39,13 +39,7 @@ public class JavaFXApplication extends Application {
     @Override
     public void init() throws Exception {
         StartupLog.mark("JavaFX toolkit ready");
-        applicationContext = new SpringApplicationBuilder().sources(MidiPresetManagerApplication.class)
-                // Spring Boot marks AWT headless by default. The JVM splash screen is an AWT window
-                // owned by the launcher: with the flag set, SplashScreen.getSplashScreen() throws a
-                // HeadlessException and the splash could never be closed.
-                .headless(false)
-                .build()
-                .run();
+        applicationContext = new AnnotationConfigApplicationContext(MidiPresetManagerApplication.class);
         StartupLog.mark("Spring context ready");
         ControllerHelper.setNonSceneBuilderLaunch(true);
         ControllerHelper.setSpringContext(applicationContext);

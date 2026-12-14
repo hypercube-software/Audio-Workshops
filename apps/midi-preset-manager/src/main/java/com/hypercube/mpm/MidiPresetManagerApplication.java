@@ -5,29 +5,26 @@ import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.bootstrap.StartupLog;
 import javafx.application.Application;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.PropertySource;
+import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
 
 import java.io.File;
 import java.util.Locale;
 
-@SpringBootApplication
-@ComponentScan({"com.hypercube.mpm", "com.hypercube.workshop.midiworkshop.api", "com.hypercube.util.javafx"})
+@Configuration
+@PropertySource("classpath:application.properties")
+@ComponentScan(basePackages = {"com.hypercube.mpm", "com.hypercube.workshop.midiworkshop.api", "com.hypercube.util.javafx"},
+        excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = MidiPresetManagerCliApplication.class))
 public class MidiPresetManagerApplication {
 
-    /**
-     * The JavaFX application is not a shell. Spring Shell 4 registers a startup runner that
-     * executes the command given on the command line and logs an error when there is none,
-     * so it is replaced by a no-op runner.
-     */
     @Bean
-    ApplicationRunner springShellApplicationRunner() {
-        return args -> {
-        };
+    static PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer() {
+        return new PropertySourcesPlaceholderConfigurer();
     }
-
 
     public static void main(String[] args) {
         StartupLog.mark("main");

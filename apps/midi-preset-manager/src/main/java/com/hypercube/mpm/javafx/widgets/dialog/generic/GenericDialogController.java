@@ -10,11 +10,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.paint.Paint;
+import javafx.scene.layout.Region;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.Optional;
 
@@ -37,7 +36,7 @@ public class GenericDialogController extends DialogController<GenericDialog, Mai
     @FXML
     Button cancelButton;
     @FXML
-    FontIcon icon;
+    Region icon;
 
     public static boolean ask(String header, String message) {
         var dlg = DialogController.buildDialog(GenericDialog.class, JavaFXApplication.getMainStage(), DialogIcon.ASK, true);
@@ -133,26 +132,14 @@ public class GenericDialogController extends DialogController<GenericDialog, Mai
     }
 
     private void updateIcon() {
-        switch (dialogIcon) {
-            case DialogIcon.WARNING:
-                icon.setIconLiteral("mdrmz-warning");
-                icon.setIconColor(Paint.valueOf("#ff4d00"));
-                break;
-            case INFO:
-                icon.setIconLiteral("mdal-info");
-                icon.setIconColor(Paint.valueOf("#437fff"));
-                break;
-            case ERROR:
-                icon.setIconLiteral("mdal-block");
-                icon.setIconColor(Paint.valueOf("#ff0000"));
-                break;
-            case ASK:
-                icon.setIconLiteral("mdal-help");
-                icon.setIconColor(Paint.valueOf("#437fff"));
-                break;
-            case NONE:
-                icon.setIconLiteral("");
-                break;
-        }
+        String styleClass = switch (dialogIcon) {
+            case DialogIcon.WARNING -> "dialog-icon-warning";
+            case INFO -> "dialog-icon-info";
+            case ERROR -> "dialog-icon-error";
+            case ASK -> "dialog-icon-ask";
+            case NONE -> "dialog-icon-none";
+        };
+        icon.getStyleClass()
+                .setAll("dialog-icon", styleClass);
     }
 }

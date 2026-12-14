@@ -58,12 +58,9 @@
     <logger name="ch.qos.logback" level="info" additivity="false">
         <appender-ref ref="FILE"/>
     </logger>
-    <!-- Spring Boot logs the startup banner through this logger when banner-mode=log.
-         Keep it in the console as before while also writing it to the log file. -->
-    <logger name="org.springframework.boot.SpringApplication" level="info" additivity="false">
-        <appender-ref ref="CONSOLE"/>
-        <appender-ref ref="FILE"/>
-    </logger>
+    <logger name="com.hypercube.mpm.javafx.widgets.attribute" level="warn"/>
+    <logger name="com.hypercube.util.javafx.controller" level="warn"/>
+    <logger name="com.hypercube.mpm.midi.MidiTransformer" level="warn"/>
     <logger name="org" level="info" additivity="false">
         <appender-ref ref="FILE"/>
     </logger>
