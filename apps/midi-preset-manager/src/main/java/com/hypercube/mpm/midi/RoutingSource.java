@@ -1,5 +1,6 @@
 package com.hypercube.mpm.midi;
 
+import com.hypercube.mpm.config.ModulationMatrix;
 import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
 import com.hypercube.workshop.midiworkshop.api.listener.MidiListener;
 import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
@@ -10,10 +11,10 @@ import lombok.Getter;
 
 import java.io.Closeable;
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @EqualsAndHashCode(of = "name")
 public final class RoutingSource implements Closeable {
@@ -34,7 +35,7 @@ public final class RoutingSource implements Closeable {
      * RoutingSource towards secondary outputs (DAW) if {@link #device} is not null
      * <p>{@link MidiTransformer} are bound to a specific {@link MidiOutPort} name
      */
-    private final Map<String, MidiTransformer> secondaryTransformers = new HashMap<>();
+    private final Map<String, MidiTransformer> secondaryTransformers = new ConcurrentHashMap<>();
 
     public RoutingSource(MidiDeviceDefinition device, MidiInPort port) {
         this.device = device;
@@ -61,9 +62,21 @@ public final class RoutingSource implements Closeable {
         port.removeListener(listener);
     }
 
-    public void addSecondaryOutputTransformer(MidiOutPort secondaryOutput, MidiDeviceDefinition dawDevice, MidiTransformerListener controllerMessageListener) {
+    public void addSecondaryOutputTransformer(MidiOutPort secondaryOutput, MidiDeviceDefinition dawDevice,
+                                              MidiTransformerListener controllerMessageListener,
+                                              List<ModulationMatrix> modulationMatrices) {
         secondaryTransformers
-                .put(secondaryOutput.getName(), new MidiTransformer(device, dawDevice, controllerMessageListener));
+                .put(secondaryOutput.getName(), new MidiTransformer(device, dawDevice, controllerMessageListener,
+                        ModulationMatrixResolver.resolve(device, dawDevice, modulationMatrices)));
+    }
+
+    public void refreshSecondaryTransformers(MidiTransformerListener controllerMessageListener,
+                                             List<ModulationMatrix> modulationMatrices) {
+        secondaryTransformers.replaceAll((name, transformer) -> new MidiTransformer(
+                transformer.getInputDevice(),
+                transformer.getOutputDevice(),
+                controllerMessageListener,
+                ModulationMatrixResolver.resolve(transformer.getInputDevice(), transformer.getOutputDevice(), modulationMatrices)));
     }
 
     public List<CustomMidiEvent> transformToSecondaryOutput(MidiOutPort secondaryOutput, int outputChannel, CustomMidiEvent event) {

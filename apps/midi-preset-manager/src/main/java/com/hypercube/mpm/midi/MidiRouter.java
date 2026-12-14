@@ -1,6 +1,7 @@
 package com.hypercube.mpm.midi;
 
 import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.ModulationMatrix;
 import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.mpm.midi.group.MidiOutPortGroup;
 import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
@@ -199,7 +200,7 @@ public class MidiRouter {
                                 log.warn("Transformer already set for {}: {}, overriding...", key, dup.getOutputDevice()
                                         .getDeviceName());
                             }
-                            inputTransformers.put(key, new MidiTransformer(dawDevice, outputDevice, controllerMessageListener));
+                            inputTransformers.put(key, createTransformer(dawDevice, outputDevice));
                         } catch (MidiError e) {
                             throw new ApplicationError(e);
                         }
@@ -345,6 +346,38 @@ public class MidiRouter {
         outputChannel = channel;
     }
 
+    /**
+     * Rebuild the active transformers with the modulation matrix stored in the project configuration.
+     * <p>The maps are replaced atomically, so the MIDI listener threads immediately use the new
+     * mappings without reopening ports or reinstalling listeners.</p>
+     */
+    public void refreshModulationMatrices() {
+        log.info("Refresh modulation matrices...");
+        List<ModulationMatrix> matrices = currentModulationMatrices();
+        inputTransformers.replaceAll((key, transformer) -> new MidiTransformer(
+                transformer.getInputDevice(),
+                transformer.getOutputDevice(),
+                controllerMessageListener,
+                ModulationMatrixResolver.resolve(transformer.getInputDevice(), transformer.getOutputDevice(), matrices)));
+        sources.values()
+                .forEach(source -> source.refreshSecondaryTransformers(controllerMessageListener, matrices));
+        log.info("Modulation matrices refreshed.");
+    }
+
+    private MidiTransformer createTransformer(MidiDeviceDefinition inputDevice, MidiDeviceDefinition outputDevice) {
+        return new MidiTransformer(
+                inputDevice,
+                outputDevice,
+                controllerMessageListener,
+                ModulationMatrixResolver.resolve(inputDevice, outputDevice, currentModulationMatrices()));
+    }
+
+    private List<ModulationMatrix> currentModulationMatrices() {
+        return Optional.ofNullable(configurationService.getProjectConfiguration()
+                        .getModulationMatrices())
+                .orElse(List.of());
+    }
+
     public void terminate() {
         log.info("Shutdown Midi Router...");
         try {
@@ -402,7 +435,9 @@ public class MidiRouter {
         cfg.getMidiDeviceLibrary()
                 .getDevice(MidiDeviceDefinition.DAW_DEVICE_NAME)
                 .ifPresent(dawDevice -> sources.values()
-                        .forEach(src -> src.addSecondaryOutputTransformer(midiOutPort, dawDevice, controllerMessageListener)));
+                        .forEach(src -> src.addSecondaryOutputTransformer(midiOutPort, dawDevice, controllerMessageListener,
+                                Optional.ofNullable(cfg.getModulationMatrices())
+                                        .orElse(List.of()))));
     }
 
     /**
@@ -545,7 +580,7 @@ public class MidiRouter {
                         src.addListener(mainSourceEventListener);
                         if (src.withDevice()) {
                             inputTransformers.put(src.
-                                    getPortName(), new MidiTransformer(src.getDevice(), output, controllerMessageListener));
+                                    getPortName(), createTransformer(src.getDevice(), output));
                         }
                     } catch (MidiError e) {
                         throw new ApplicationError(e);

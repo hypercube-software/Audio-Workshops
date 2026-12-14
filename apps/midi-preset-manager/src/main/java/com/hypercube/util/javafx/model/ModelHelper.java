@@ -17,6 +17,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -473,9 +474,9 @@ public class ModelHelper {
             var property = getObservablePropertyInstance(observableModel, fieldName);
             Method propertySetter = getObservablePropertySetter(property, fieldName);
             if (value instanceof List && !(value instanceof ObservableList<?>)) {
-                List<?> newList = ((List<?>) value).stream()
+                List<?> newList = new ArrayList<>(((List<?>) value).stream()
                         .map(ModelHelper::forgeMMVM)
-                        .toList();
+                        .toList());
                 var observableValue = FXCollections.observableList(newList);
                 getField(observableModel.getClass(), fieldName).set(observableModel, observableValue);
                 // at this point the JavaFX SimplePropertyList will call the getter for some reason...

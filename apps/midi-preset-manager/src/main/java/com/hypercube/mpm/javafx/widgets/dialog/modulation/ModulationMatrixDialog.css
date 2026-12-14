@@ -1,0 +1,108 @@
+.mpmDialog .matrixSummary {
+    -fx-text-fill: -text-color;
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+}
+
+.mpmDialog .matrixColumnHeader {
+    -fx-text-fill: white;
+    -fx-font-family: "Arial";
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 2 4;
+}
+
+.matrixList, .matrixTargetList {
+    -fx-background-color: #11111199;
+    -fx-border-color: #FFFFFF88;
+    -fx-border-width: 1px;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.matrixList .list-cell, .matrixTargetList .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+    -fx-font-family: "Arial";
+    -fx-font-size: 13px;
+    -fx-padding: 4 8 4 8;
+}
+
+.matrixList .list-cell:selected, .matrixTargetList .list-cell:selected {
+    -fx-background-color: -selected-text-color;
+}
+
+.matrixTargetList .list-cell:drop-target {
+    -fx-background-color: derive(-theme-color, 25%);
+    -fx-border-color: -accent-color;
+    -fx-border-width: 1px;
+}
+
+.targetRow {
+    -fx-padding: 6 8 6 8;
+    -fx-border-color: transparent transparent #FFFFFF22 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.mpmDialog .sourceRowLabel {
+    -fx-text-fill: white;
+    -fx-font-family: "Arial";
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+}
+
+.sourceBindingIndicator {
+    -fx-background-color: -accent-color;
+    -fx-background-radius: 999px;
+    -fx-min-width: 8px;
+    -fx-min-height: 8px;
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+    -fx-max-width: 8px;
+    -fx-max-height: 8px;
+}
+
+.mpmDialog .targetLabel {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+.bindingChip {
+    -fx-background-color: #0F6A8A;
+    -fx-border-color: #FFFFFF55;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 2 4 2 10;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.bindingChip:highlighted {
+    -fx-border-color: -accent-color;
+    -fx-background-color: derive(-theme-color, 35%);
+}
+
+.mpmDialog .bindingChipLabel {
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+}
+
+.mpmDialog .bindingChipRemove {
+    -fx-background-color: transparent;
+    -fx-padding: 1 2 1 2;
+    -fx-graphic-text-gap: 0;
+}
+
+.mpmDialog .bindingChipRemove .button-icon {
+    -fx-min-width: 10px;
+    -fx-min-height: 10px;
+    -fx-pref-width: 10px;
+    -fx-pref-height: 10px;
+    -fx-max-width: 10px;
+    -fx-max-height: 10px;
+}
+
+.mpmDialog .bindingChipRemove:hover {
+    -fx-background-color: #FFFFFF22;
+}
