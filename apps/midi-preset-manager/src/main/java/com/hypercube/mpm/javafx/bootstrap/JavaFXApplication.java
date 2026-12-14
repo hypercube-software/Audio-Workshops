@@ -73,24 +73,27 @@ public class JavaFXApplication extends Application {
 
     @Override
     public void stop() throws Exception {
-        MidiRouter midiRouter = applicationContext.getBeanFactory()
-                .getBean(MidiRouter.class);
-        midiRouter.terminate();
-        MainModel.getObservableInstance()
-                .getDeviceStates()
-                .values()
-                .forEach(s -> {
-                    try {
-                        if (s.getMidiOutPort() != null) {
-                            s.getMidiOutPort()
-                                    .close();
+        try {
+            MidiRouter midiRouter = applicationContext.getBeanFactory()
+                    .getBean(MidiRouter.class);
+            midiRouter.terminate();
+            MainModel.getObservableInstance()
+                    .getDeviceStates()
+                    .values()
+                    .forEach(s -> {
+                        try {
+                            if (s.getMidiOutPort() != null) {
+                                s.getMidiOutPort()
+                                        .close();
+                            }
+                        } catch (Exception e) {
+                            log.error("Unexpected error", e);
                         }
-                    } catch (Exception e) {
-                        log.error("Unexpected error", e);
-                    }
-                });
-        applicationContext.close();
-        Platform.exit();
+                    });
+        } finally {
+            applicationContext.close();
+            Platform.exit();
+        }
     }
 
     private void loadFont(String fontPath) {
