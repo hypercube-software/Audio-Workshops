@@ -25,6 +25,27 @@
 .mpmDialog * {
     -fx-effect: none;
 }
+.mpmDialog .dialogTitle {
+    -fx-font-size: 26px;
+    -fx-text-fill: -accent-color;
+}
+.mpmDialog .button {
+    -fx-background-color: -theme-color;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-padding: 8 16 8 12;
+    -fx-graphic-text-gap: 8;
+}
+.mpmDialog .button:hover {
+    -fx-background-color: derive(-theme-color, +20%);
+}
+.mpmDialog .button:pressed {
+    -fx-background-color: derive(-theme-color, -10%);
+}
+.mpmDialog .button-icon {
+    -fx-background-color: white;
+}
 
 /**
  ** standard JavaFX dialogs

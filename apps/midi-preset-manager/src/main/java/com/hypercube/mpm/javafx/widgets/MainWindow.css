@@ -1,5 +1,6 @@
 .root {
     -theme-color: #005678;
+    -accent-color: #FF8000;
     -text-color: #FFFFFFAA;
     -selected-text-color: #11111144;
 }
@@ -89,6 +90,11 @@
     -fx-border-insets: 0;
     -fx-padding: 0;
     -fx-background-insets: 0;
+}
+
+/* Remove the bright square where the two scrollbars meet */
+.list-view .corner, .table-view .corner {
+    -fx-background-color: transparent;
 }
 
 .scroll-bar:vertical > .track, .scroll-bar:horizontal > .track {

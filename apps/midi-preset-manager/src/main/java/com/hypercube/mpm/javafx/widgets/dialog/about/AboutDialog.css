@@ -27,14 +27,4 @@
     -fx-text-fill: #9FB3C8;
 }
 
-.mpmDialog .button {
-    -fx-background-color: #F0A23C;
-    -fx-text-fill: #101820;
-    -fx-font-weight: bold;
-    -fx-background-radius: 6;
-    -fx-padding: 6 22 6 22;
-}
 
-.mpmDialog .button:hover {
-    -fx-background-color: #FFD27A;
-}

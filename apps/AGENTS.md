@@ -426,6 +426,7 @@ public class SelectionChangedEvent<T> extends Event {
 ```css
 .root {
     -theme-color: #005678;
+    -accent-color: #FF8000;
     -text-color: #FFFFFFAA;
 }
 .mainWindow {
@@ -433,10 +434,17 @@ public class SelectionChangedEvent<T> extends Event {
 }
 ```
 
+- Theme colours (`-theme-color`, `-accent-color`, ...) are declared once in the `.root` block and
+  referenced through `var()` style lookups (`-fx-text-fill: -accent-color`). Never hardcode in a
+  dialog/widget CSS a colour that is already exposed as a theme variable.
 - Style with `styleClass`, never `id`. State changes use pseudo-classes
   (`pseudoClassStateChanged(PseudoClass.getPseudoClass("selected"), value)`), not inline styles.
-- Icons are either an Ikonli `FontIcon` in the FXML (`iconLiteral="mdal-info"`) or an SVG path in
-  the widget CSS (`-fx-shape`), as `IconButton.css` does.
+- Any button with an icon reuses the `IconButton` widget:
+  `<IconButton iconClass="button-icon,icon-save" text="Save to disk" tooltipText="Save to disk"/>`.
+  Never build an iconic button from scratch with a `<Button><graphic><Region styleClass="icon-..."/>
+  </graphic></Button>`, and never define ad-hoc `.icon-*` SVG shapes in a dialog/widget CSS. Add
+  the missing SVG path to `IconButton.css` and reuse it. `IconButton` is a `Button`, so `text`,
+  `onAction`, `defaultButton` and `cancelButton` work as usual.
 
 ## 9. Forbidden
 
@@ -449,6 +457,8 @@ public class SelectionChangedEvent<T> extends Event {
 - `new Thread` for application work, or UI mutations outside the FX thread helpers.
 - String literals for widget identifiers instead of `WidgetIdentifiers` constants.
 - Layout, sizing or static children assembly in Java.
+- Creating an iconic button from scratch (custom graphic `Region` and `.icon-*` CSS in a dialog
+  or widget) instead of reusing `IconButton`.
 - A boolean widget property declared as `String`.
 - Constructor injection in a controller.
 
