@@ -13,10 +13,26 @@ on:
 
 jobs:
   workshop:
+    # The job name becomes the entry of the release page, so keep one uniform line per platform.
+    # The displayed label is decoupled from the runner label: macos-latest is an arm64 image, and
+    # the label stays "macos-arm-latest" even if GitHub moves macos-latest to a newer image.
+    name: workshop (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     strategy:
+      # One platform failing must not cancel the artifacts of the two others.
+      fail-fast: false
       matrix:
-        os: [ windows-latest, macos-latest ]
+        include:
+          - os: windows-latest
+            label: windows-latest
+          - os: macos-latest
+            label: macos-arm-latest
+          # Intel macOS is a declining but still used platform (macOS 26 is the last release that
+          # runs on Intel Macs, security updates until roughly 2028). jpackage embeds the runtime of
+          # the host, so the Intel DMG can only be built here, and not on the arm64 runner.
+          # macos-26-intel also exists, but macOS 15 keeps the generated runtime usable on older Macs.
+          - os: macos-15-intel
+            label: macos-intel-latest
 
     defaults:
       run:
@@ -26,10 +42,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: graalvm/setup-graalvm@v1
+      - name: Set up GraalVM 25
+        if: ${{ !(runner.os == 'macOS' && runner.arch == 'X64') }}
+        uses: graalvm/setup-graalvm@v1
         with:
           java-version: '25'
           distribution: 'graalvm-community'
+
+      # Setup-graalvm always installs the latest 25.x, and GraalVM Community dropped the macOS x64
+      # builds after 25.0.1 (25.0.2 removed them), so an Intel runner has to install that last x64
+      # release by hand. It is deprecated upstream, but it still runs native-image and jpackage on
+      # macOS 15, and the Intel images disappear from GitHub in 2027 anyway. The archive is pinned
+      # and its checksum verified so the last supported toolchain cannot change under our feet.
+      - name: Set up GraalVM 25.0.1 for macOS Intel
+        if: ${{ runner.os == 'macOS' && runner.arch == 'X64' }}
+        env:
+          GRAALVM_URL: https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-25.0.1/graalvm-community-jdk-25.0.1_macos-x64_bin.tar.gz
+          GRAALVM_SHA256: a3d895b4cd1c783badbd277ec70409806bd4102fca0d2a60dbaeb0bab41aec30
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/graalvm.tar.gz" "$GRAALVM_URL"
+          echo "$GRAALVM_SHA256  $RUNNER_TEMP/graalvm.tar.gz" | shasum --algorithm 256 --check -
+          mkdir --parents "$RUNNER_TEMP/graalvm"
+          tar --extract --gzip --file "$RUNNER_TEMP/graalvm.tar.gz" --directory "$RUNNER_TEMP/graalvm" --strip-components 1
+          echo "JAVA_HOME=$RUNNER_TEMP/graalvm/Contents/Home" >> "$GITHUB_ENV"
+          echo "GRAALVM_HOME=$RUNNER_TEMP/graalvm/Contents/Home" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/graalvm/Contents/Home/bin" >> "$GITHUB_PATH"
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -59,11 +96,17 @@ jobs:
         if: ${{ runner.os == 'macOS' }}
         run: bash .github/scripts/mvn-retry.sh mvn -B -ntp native:compile -Pnative --file apps/midi-backup-translator/pom.xml -DskipTests
 
-      - name: Build midi-preset-manager for all macOS archs
+      # Each macOS runner builds the profile of its own architecture: mac for Intel, mac-aarch64 for
+      # Apple silicon. The profile follows the host, so a leg can never produce the other
+      # architecture by mistake. No cross build happens anywhere in this job.
+      - name: Build midi-preset-manager (macOS)
         if: ${{ runner.os == 'macOS' }}
         run: |
-          bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-intel --file apps/midi-preset-manager/pom.xml -DskipTests package
-          bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-arm --file apps/midi-preset-manager/pom.xml -DskipTests package
+          case "$(uname -m)" in
+            arm64|aarch64) PROFILE="osx-arm" ;;
+            *)             PROFILE="osx-intel" ;;
+          esac
+          bash .github/scripts/mvn-retry.sh mvn -B -ntp -P"${PROFILE}" --file apps/midi-preset-manager/pom.xml -DskipTests package
 
       # ------------------------------------------------------------------------------------------------------------
       # Midi Device Library
@@ -90,20 +133,17 @@ jobs:
           cp apps/midi-preset-manager/packaging/splash/splash@150pct.png apps/midi-preset-manager/target
           cp apps/midi-preset-manager/packaging/splash/splash@2x.png apps/midi-preset-manager/target
           cp -R devices-library apps/midi-preset-manager/target
-      - name: Check Intel JAR existence
+      - name: Check the macOS JAR existence
         if: ${{ runner.os == 'macOS' }}
         run: |
-          if [ ! -f apps/midi-preset-manager/target/mpm-osx-intel.jar ]; then
-            echo "::error::mpm-osx-intel.jar is missing after build!"
+          case "$(uname -m)" in
+            arm64|aarch64) JAR="mpm-osx-arm.jar" ;;
+            *)             JAR="mpm-osx-intel.jar" ;;
+          esac
+          if [ ! -f "apps/midi-preset-manager/target/${JAR}" ]; then
+            echo "::error::${JAR} is missing after build!"
             exit 1 # Fails the job immediately if the file is missing
           fi
-      - name: Check Intel JAR existence
-        if: ${{ runner.os == 'macOS' }}
-        run: |
-          if [ ! -f apps/midi-preset-manager/target/mpm-osx-arm.jar ]; then
-            echo "::error::mpm-osx-arm.jar is missing after build!"
-            exit 1 # Fails the job immediately if the file is missing
-          fi      
 
       - uses: actions/upload-artifact@v7
         if: ${{ runner.os == 'Windows' }}
@@ -118,7 +158,7 @@ jobs:
             apps/midi-preset-manager/target/devices-library
             apps/midi-preset-manager/target/readme.txt
       - uses: actions/upload-artifact@v7
-        if: ${{ runner.os == 'macOS' }}
+        if: ${{ runner.os == 'macOS' && runner.arch == 'ARM64' }}
         with:
           name: midi-preset-manager-osx-arm
           path: |
@@ -130,7 +170,7 @@ jobs:
             apps/midi-preset-manager/target/devices-library
             apps/midi-preset-manager/target/readme.txt
       - uses: actions/upload-artifact@v7
-        if: ${{ runner.os == 'macOS' }}
+        if: ${{ runner.os == 'macOS' && runner.arch == 'X64' }}
         with:
           name: midi-preset-manager-osx-intel
           path: |
@@ -164,9 +204,14 @@ jobs:
           path: |
             apps/midi-preset-manager/target/installer/*.exe
       - uses: actions/upload-artifact@v7
-        if: ${{ runner.os == 'macOS' }}
+        if: ${{ runner.os == 'macOS' && runner.arch == 'ARM64' }}
         with:
           name: midi-preset-manager-installer-macos-arm64
+          path: apps/midi-preset-manager/target/installer/*.dmg
+      - uses: actions/upload-artifact@v7
+        if: ${{ runner.os == 'macOS' && runner.arch == 'X64' }}
+        with:
+          name: midi-preset-manager-installer-macos-intel
           path: apps/midi-preset-manager/target/installer/*.dmg
 
       # ------------------------------------------------------------------------------------------------------------
@@ -188,9 +233,18 @@ jobs:
             apps/midi-backup-translator/target/devices-library
             apps/midi-backup-translator/target/readme.pdf
       - uses: actions/upload-artifact@v7
-        if: ${{ runner.os == 'macOS' }}
+        if: ${{ runner.os == 'macOS' && runner.arch == 'ARM64' }}
         with:
           name: midi-backup-translator-osx
+          path: |
+            apps/midi-backup-translator/target/midi-backup-translator
+            apps/midi-backup-translator/target/config-example.yml
+            apps/midi-backup-translator/target/devices-library
+            apps/midi-backup-translator/target/readme.pdf
+      - uses: actions/upload-artifact@v7
+        if: ${{ runner.os == 'macOS' && runner.arch == 'X64' }}
+        with:
+          name: midi-backup-translator-osx-intel
           path: |
             apps/midi-backup-translator/target/midi-backup-translator
             apps/midi-backup-translator/target/config-example.yml
@@ -223,9 +277,17 @@ jobs:
             apps/synth-ripper/target/config
             apps/synth-ripper/target/readme.txt
       - uses: actions/upload-artifact@v7
-        if: ${{ runner.os == 'macOS' }}
+        if: ${{ runner.os == 'macOS' && runner.arch == 'ARM64' }}
         with:
           name: synth-ripper-osx
+          path: |
+            apps/synth-ripper/target/synth-ripper
+            apps/synth-ripper/target/config
+            apps/synth-ripper/target/readme.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ runner.os == 'macOS' && runner.arch == 'X64' }}
+        with:
+          name: synth-ripper-osx-intel
           path: |
             apps/synth-ripper/target/synth-ripper
             apps/synth-ripper/target/config
@@ -238,27 +300,3 @@ jobs:
             apps/synth-ripper/target/synth-ripper*.jar
             apps/synth-ripper/target/config
             apps/synth-ripper/target/readme.txt
-
-  # Intel macOS is a declining but still used platform (macOS 26 is the last release that runs on
-  # Intel Macs, security updates until roughly 2028). jpackage embeds the runtime of the host, so an
-  # Intel DMG has to be built on an Intel runner: macos-15-intel is the GitHub-hosted Intel image.
-  mpm-installer-intel:
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: graalvm/setup-graalvm@v1
-        with:
-          java-version: '25'
-          distribution: 'graalvm-community'
-
-      - name: Build midi-preset-manager (Intel)
-        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp -Posx-intel -pl apps/midi-preset-manager -am -DskipTests package
-
-      - name: Build Midi Preset Manager DMG (Intel)
-        run: bash apps/midi-preset-manager/packaging/macos/mpm-dmg.sh "1.0.${GITHUB_RUN_NUMBER}"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: midi-preset-manager-installer-macos-intel
-          path: apps/midi-preset-manager/target/installer/*.dmg
