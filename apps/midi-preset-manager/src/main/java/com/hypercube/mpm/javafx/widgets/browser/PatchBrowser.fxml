@@ -16,7 +16,7 @@
     <rowConstraints>
         <RowConstraints/>
     </rowConstraints>
-    <GridPane GridPane.columnIndex="0">
+    <GridPane GridPane.columnIndex="0" GridPane.vgrow="ALWAYS">
         <AttributeSelector fx:id="master" allowMultiSelection="true" dataSource="model.midiInPorts"
                            minHeight="-Infinity" minWidth="-Infinity" selectedItems="model.selectedInputPorts"
                            title="Inputs" GridPane.hgrow="NEVER" GridPane.rowIndex="0"
@@ -48,7 +48,7 @@
             <RowConstraints/>
         </rowConstraints>
     </GridPane>
-    <GridPane GridPane.columnIndex="1">
+    <GridPane GridPane.columnIndex="1" GridPane.vgrow="ALWAYS">
         <AttributeSelector fx:id="bank" acceptedFileTypes="syx,mid" allowMultiSelection="true" allowDrop="true"
                            dataSource="model.modeBanks"
                            editButtons="true"

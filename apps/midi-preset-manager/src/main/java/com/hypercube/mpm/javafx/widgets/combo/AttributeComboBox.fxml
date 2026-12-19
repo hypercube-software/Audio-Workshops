@@ -21,8 +21,8 @@
     <!-- DEFINE PROPERTY labelMethod -->
     <!-- DEFINE PROPERTY selectedItem -->
     <!-- DEFINE PROPERTY Boolean:muted -->
-    <HBox alignment="CENTER_LEFT" styleClass="attributeSelectorHeader" GridPane.halignment="CENTER"
-          GridPane.hgrow="ALWAYS" GridPane.rowIndex="0" GridPane.valignment="CENTER" GridPane.vgrow="NEVER">
+    <HBox alignment="CENTER_LEFT" prefHeight="35.0" styleClass="attributeSelectorHeader" GridPane.halignment="CENTER"
+          GridPane.hgrow="ALWAYS" GridPane.rowIndex="0" GridPane.valignment="TOP" GridPane.vgrow="NEVER">
         <Label fx:id="label" text="title">
             <HBox.margin>
                 <Insets/>
