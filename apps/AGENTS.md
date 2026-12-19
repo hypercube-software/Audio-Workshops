@@ -528,7 +528,19 @@ FXML syntax, `fx:id` injection, expressions and controller wiring are validated 
   `CountDownLatch`, and rethrow any stored `Throwable` from the test thread.
 - Assert node/controller state (`getStatesList()`, `isDisabled()`, text, visibility), never
   rendered pixels.
-- Keep JavaFX tests in one thread/JVM; do not run several JavaFX tests in parallel.
+- Keep JavaFX tests in one thread/JVM; do not run several JavaFX tests in parallel. Reuse
+  `JavaFxTestSupport` for startup and `runOnFxThread`: it disables implicit exit with
+  `Platform.setImplicitExit(false)`, otherwise closing the last test `Stage` shuts the shared
+  toolkit down and every later `Platform.runLater` times out.
+- Generated widget property listeners are installed only when
+  `ControllerHelper.isNonSceneBuilderLaunch()` is true and are attached when the widget's
+  `Stage` is shown. To test widget properties (`AttributeSelector`, `PatchScore`,
+  `HexaDataViewer`, ...), set that flag before constructing the widget, show it in a `Stage`,
+  close the stage, then restore the flag in a `finally` block.
+- Dialogs whose controllers need `@Autowired` services can be loaded headlessly by returning a
+  pre-built controller from a mocked `ConfigurableApplicationContext` set through
+  `ControllerHelper.setSpringContext(...)` (also stub the layout and `IconButton` controllers
+  used by the parent FXML). Restore the previous context in a `finally` block.
 
 ### Add a JavaFX application
 
