@@ -3,8 +3,6 @@ package com.hypercube.mpm.model;
 import com.hypercube.util.javafx.model.ModelHelper;
 import com.hypercube.util.javafx.model.NotObservable;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
-import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
-import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceMode;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -19,8 +17,6 @@ public class MainModel {
     private static MainModel observableInstance = null;
     @NotObservable
     private final Map<DeviceStateId, DeviceState> deviceStates = new HashMap<>();
-    @NotObservable
-    private final Map<MidiDeviceDefinition, MidiDeviceMode> currentDeviceMode = new HashMap<>();
     private List<String> devices = new ArrayList<>();
 
     private List<String> midiInPorts = new ArrayList<>();

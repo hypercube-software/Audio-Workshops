@@ -72,8 +72,9 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
      * Restore the device states and the project selection, once the main window is shown.
      */
     private void restoreDevicesAndSelection() {
+        boolean totalRecall = false;
         try {
-            deviceStateManager.initDevicesOnStartup();
+            totalRecall = deviceStateManager.initDevicesOnStartup();
         } catch (MidiError e) {
             showError(e);
         }
@@ -81,6 +82,9 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
             restoreConfigSelection();
         } catch (MidiError e) {
             showError(e);
+        }
+        if (totalRecall) {
+            deviceStateManager.recallConfiguredPatches();
         }
     }
 
@@ -197,9 +201,9 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
                 .collect(Collectors.joining(",")));
         switch (widgetId) {
             case WidgetIdentifiers.WIDGET_ID_DEVICE ->
-                    runLongTask(new LongWork<Void>("selectedDeviceChanged", () -> onDeviceChanged((SelectionChangedEvent<String>) selectionChangedEvent)));
+                    onDeviceChanged((SelectionChangedEvent<String>) selectionChangedEvent);
             case WidgetIdentifiers.WIDGET_ID_MODE ->
-                    runLongTask(new LongWork<Void>("selectedModeChanged", () -> onModeChanged((SelectionChangedEvent<String>) selectionChangedEvent)));
+                    onModeChanged((SelectionChangedEvent<String>) selectionChangedEvent);
             case WidgetIdentifiers.WIDGET_ID_MODE_CHANNEL ->
                     onChannelChanged((SelectionChangedEvent<Integer>) selectionChangedEvent);
             case WidgetIdentifiers.WIDGET_ID_CATEGORY ->
@@ -337,10 +341,8 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
         if (!selectedItems.isEmpty()) {
             Patch patch = selectedItems
                     .getFirst();
-            if (!patch.equals(state.getCurrentPatch())) {
-                patchesManager.setCurrentPatch(patch);
-                deviceStateManager.saveDeviceState();
-            }
+            patchesManager.setCurrentPatch(patch);
+            deviceStateManager.saveDeviceState();
         } else {
             patchesManager.setCurrentPatch(null);
             deviceStateManager.saveDeviceState();
@@ -380,7 +382,8 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
     private Void onDeviceChanged(SelectionChangedEvent<String> selectionChangedEvent) {
         MidiDeviceDefinition device = getMidiDevice(selectionChangedEvent);
         log.info("Select device: {}", Optional.ofNullable(device)
-                .map(MidiDeviceDefinition::getDeviceName)
+                .map(d -> "device '%s' (input MIDI port '%s', output MIDI port '%s')".formatted(
+                        d.getDeviceName(), d.getInputMidiDevice(), d.getOutputMidiDevice()))
                 .orElse("none"));
         updateProjectConfiguration(device);
         deviceStateManager.onDeviceChanged(device);
@@ -419,7 +422,7 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
     }
 
     private void refreshPatches() {
-        runLaterOnJavaFXThread(() -> {
+        runOnJavaFXThread(() -> {
             patchesManager.refreshPatches();
             deviceStateManager.saveDeviceState();
         });

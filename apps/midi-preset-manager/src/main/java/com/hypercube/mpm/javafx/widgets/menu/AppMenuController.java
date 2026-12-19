@@ -215,6 +215,7 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
         if (selectedFile != null) {
             configurationService.setConfigFile(selectedFile);
             configurationService.loadConfig();
+            deviceStateManager.restoreProjectFromConfig();
             refreshTotalRecallOnStartMenu();
         }
     }
@@ -360,7 +361,7 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
 
 
     private void refreshPatches() {
-        runLaterOnJavaFXThread(() -> {
+        runOnJavaFXThread(() -> {
             patchesManager.refreshPatches();
             deviceStateManager.saveDeviceState();
         });

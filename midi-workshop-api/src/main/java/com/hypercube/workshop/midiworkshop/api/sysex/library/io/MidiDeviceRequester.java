@@ -62,7 +62,7 @@ public class MidiDeviceRequester {
             for (MidiRequest r : forgeMidiRequestSequence(device, commandCall).getMidiRequests()) {
                 List<CustomMidiEvent> events = MidiEventBuilder.parse(r.getValue());
                 for (CustomMidiEvent evt : events) {
-                    log.info("Send macro {} {} to {}", commandCall.name(), evt.getHexValuesSpaced(), device.getDeviceName());
+                    log.info("Send macro {} {} to device '{}' on MIDI port '{}'", commandCall.name(), evt.getHexValuesSpaced(), device.getDeviceName(), midiOutPort.getName());
                     midiOutPort.send(evt);
                     requestBuffer.write(evt.getMessage()
                             .getMessage());
@@ -104,9 +104,9 @@ public class MidiDeviceRequester {
                         if (singleResponseSize > 0) {
                             int nbRequests = events.size();
                             int totalSize = singleResponseSize * nbRequests;
-                            log.info("Send '{}' to {} and expected a response of {} * {} = {} bytes", r.getName(), device.getDeviceName(), nbRequests, singleResponseSize, totalSize);
+                            log.info("Send '{}' to device '{}' on MIDI port '{}' and expected a response of {} * {} = {} bytes", r.getName(), device.getDeviceName(), midiOutPort.getName(), nbRequests, singleResponseSize, totalSize);
                         } else {
-                            log.info("Send '{}' to {} and expected a response of unknown size", r.getName(), device.getDeviceName());
+                            log.info("Send '{}' to device '{}' on MIDI port '{}' and expected a response of unknown size", r.getName(), device.getDeviceName(), midiOutPort.getName());
                         }
                         final Consumer<byte[]> consumer = Optional.ofNullable(sysExUpdateListener)
                                 .map(u -> (Consumer<byte[]>) (buffer -> u.onBufferUpdate(midiInPort,
@@ -116,10 +116,10 @@ public class MidiDeviceRequester {
                         listener = new SysExAggregatorListener(consumer);
                         midiInPort.addListener(listener);
                     } else {
-                        log.info("Send '{}' to {} without expecting a response", r.getName(), device.getDeviceName());
+                        log.info("Send '{}' to device '{}' on MIDI port '{}' without expecting a response", r.getName(), device.getDeviceName(), midiOutPort.getName());
                     }
                     for (CustomMidiEvent evt : events) {
-                        log.info("Send {} to {}", evt.getHexValuesSpaced(), device.getDeviceName());
+                        log.info("Send {} to device '{}' on MIDI port '{}'", evt.getHexValuesSpaced(), device.getDeviceName(), midiOutPort.getName());
                         midiOutPort.send(evt);
                         requestBuffer.write(evt.getMessage()
                                 .getMessage());

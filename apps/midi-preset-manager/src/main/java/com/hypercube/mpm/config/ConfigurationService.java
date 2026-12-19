@@ -21,6 +21,8 @@ import org.springframework.stereotype.Service;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -37,8 +39,20 @@ public class ConfigurationService {
     @Getter
     private File configFile;
     private Favorites favorites;
+    /**
+     * Index of the favorites by the same identity fields used by {@link Patch#equals(Object)}.
+     * Rebuilt when favorites are loaded or updated.
+     */
+    private Favorites indexedFavorites;
+    private Map<FavoriteKey, Integer> favoriteScores = Map.of();
 
     private ProjectConfiguration projectConfiguration;
+
+    private record FavoriteKey(String device, String mode, String bank, String name, String category, String command, String filename) {
+        static FavoriteKey of(Patch patch) {
+            return new FavoriteKey(patch.getDevice(), patch.getMode(), patch.getBank(), patch.getName(), patch.getCategory(), patch.getCommand(), patch.getFilename());
+        }
+    }
 
     @PostConstruct
     void initFolders() {
@@ -64,6 +78,7 @@ public class ConfigurationService {
         loadMidiDeviceLibrary();
         StartupLog.mark("device library loaded");
         favorites = loadFavoritePatches();
+        rebuildFavoriteIndex();
         try {
             if (!configFile.exists() || configFile.length() == 0) {
                 initEmptyConfig();
@@ -99,18 +114,38 @@ public class ConfigurationService {
 
     public void updateFavorites(Patch patch) {
         favorites.updateFavorites(patch);
+        rebuildFavoriteIndex();
         saveFavoritePatches(favorites);
     }
 
     public Patch getScoredPatchFromFavorite(Patch patch) {
-        int idx = favorites.getFavorites()
-                .indexOf(patch);
-        if (idx != -1) {
-            patch.setScore(favorites.getFavorites()
-                    .get(idx)
-                    .getScore());
+        if (favorites == null) {
+            return patch;
+        }
+        if (indexedFavorites != favorites) {
+            rebuildFavoriteIndex();
+        }
+        Integer score = favoriteScores.get(FavoriteKey.of(patch));
+        if (score != null) {
+            patch.setScore(score);
         }
         return patch;
+    }
+
+    private void rebuildFavoriteIndex() {
+        if (favorites == null || favorites.getFavorites() == null) {
+            indexedFavorites = favorites;
+            favoriteScores = Map.of();
+            return;
+        }
+        Map<FavoriteKey, Integer> index = new HashMap<>(favorites.getFavorites()
+                .size() * 2);
+        for (Patch favorite : favorites.getFavorites()) {
+            // putIfAbsent matches the previous indexOf() behaviour on duplicates
+            index.putIfAbsent(FavoriteKey.of(favorite), favorite.getScore());
+        }
+        indexedFavorites = favorites;
+        favoriteScores = index;
     }
 
     public void forceLoadMidiDeviceLibrary() {

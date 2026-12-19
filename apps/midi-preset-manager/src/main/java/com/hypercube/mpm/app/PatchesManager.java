@@ -5,11 +5,8 @@ import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.mpm.model.DeviceStateId;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.mpm.model.Patch;
-import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
 import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
-import com.hypercube.workshop.midiworkshop.api.presets.MidiBankFormat;
-import com.hypercube.workshop.midiworkshop.api.presets.MidiPreset;
-import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetBuilder;
+import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceBank;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceMode;
@@ -17,14 +14,19 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDevicePr
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import javafx.collections.FXCollections;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -35,38 +37,12 @@ import java.util.stream.Collectors;
 public class PatchesManager {
     private final MainModel model;
     private final ConfigurationService configurationService;
+    private final MidiDeviceSyncService midiDeviceSyncService;
 
-    public PatchesManager(ConfigurationService configurationService) {
+    public PatchesManager(ConfigurationService configurationService, MidiDeviceSyncService midiDeviceSyncService) {
         this.configurationService = configurationService;
+        this.midiDeviceSyncService = midiDeviceSyncService;
         this.model = MainModel.getObservableInstance();
-    }
-
-    public List<Integer> forgeCommand(MidiBankFormat presetFormat, String hexString) {
-        if (hexString == null || hexString.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        if (hexString.length() % 2 != 0) {
-            log.warn("Can't forge bytes due to impair length: '{}'", hexString);
-            return Collections.emptyList();
-        }
-
-        List<Integer> byteValues = new ArrayList<>();
-        for (int i = 0; i < hexString.length(); i += 2) {
-            String byteStr = hexString.substring(i, i + 2);
-            int byteValue = Integer.parseInt(byteStr, 16);
-            byteValues.add(byteValue);
-        }
-        int expectedSize = switch (presetFormat) {
-            case NO_BANK_PRG, SYSEX_PRG -> 1;
-            case BANK_MSB_PRG, BANK_LSB_PRG, BANK_PRG_PRG -> 2;
-            case BANK_MSB_LSB_PRG -> 3;
-            case SYSEX -> 0;
-        };
-        if (byteValues.size() != expectedSize) {
-            throw new MidiConfigError("Unexpected command size given preset format '%s' for patch '%s', expected %d digits, got %d".formatted(presetFormat, hexString, expectedSize, byteValues.size()));
-        }
-        return byteValues;
     }
 
     /**
@@ -81,63 +57,89 @@ public class PatchesManager {
      */
     public void refreshPatches() {
         var cfg = configurationService.getProjectConfiguration();
-        if (model.getCurrentDeviceState() != null) {
-            if (model.getCurrentDeviceState()
-                    .getId()
-                    .getName() == null)
-                return;
-            var device = cfg.getMidiDeviceLibrary()
-                    .getDevice(model.getCurrentDeviceState()
-                            .getId()
-                            .getName())
-                    .orElseThrow();
-            int channel = model.getCurrentDeviceState()
-                    .getId()
-                    .getChannel();
-            log.info("Search patches for device '{}' and channel {}", device.getDeviceName(), channel);
-            List<Patch> patches = List.of();
-
-            String currentModeName = model.getCurrentDeviceState()
-                    .getId()
-                    .getMode();
-            if (currentModeName != null) {
-                log.info("Search patches for mode {} on channel {}", currentModeName, channel);
-                // Note: it is possible that selectedBankNames is not yet updated at this point
-                // so midiDeviceMode will be null because it points to the previous selected device
-                List<String> selectedBankNames = model.getCurrentDeviceState()
-                        .getSelectedBankNames();
-                MidiDeviceMode midiDeviceMode = device.getDeviceModes()
-                        .get(currentModeName);
-                if (midiDeviceMode != null) {
-                    // Patches are stored by banks as String to keep space, we call them "presets"
-                    // Once filtered, we convert string presets to a class Patch with score 0
-                    // Then the score is updated configurationFactory.getFavorite()
-                    // Finally they are sorted by name
-                    List<MidiDeviceBank> banksForChannel = midiDeviceMode
-                            .getBanksForChannel(channel);
-                    log.info("Scan patches and filter patches from {} banks...", banksForChannel.size());
-                    patches = banksForChannel
-                            .parallelStream()
-                            .filter(bank -> selectedBankNames.isEmpty() || selectedBankNames
-                                    .contains(bank.getName()))
-                            .flatMap(bank -> bank.getPresets()
-                                    .stream()
-                                    .filter(preset -> patchCategoryMatches(preset) && patchNameMatches(preset))
-                                    .map(preset ->
-                                            configurationService.getScoredPatchFromFavorite(forgePatch(device.getDeviceName(), currentModeName, channel, bank.getName(), preset)))
-                                    .filter(this::patchScoreMatches))
-                            .sorted(Comparator.comparing(Patch::getName))
-                            .toList();
-                }
-            }
-            // Update the info bar
-            model.setInfo("%s | MIDI OUT '%s' | %d patches".formatted(device.getDeviceName(), device.getOutputMidiDevice(), patches.size()));
-            // store the search output in the current observable state
-            model.getCurrentDeviceState()
-                    .setCurrentSearchOutput(patches);
-        } else {
+        var currentState = model.getCurrentDeviceState();
+        if (currentState == null) {
             log.warn("Nothing to search, currentDeviceState is null");
+            return;
         }
+        if (currentState.getId()
+                .getName() == null) {
+            return;
+        }
+        var device = cfg.getMidiDeviceLibrary()
+                .getDevice(currentState.getId()
+                        .getName())
+                .orElseThrow();
+        int channel = currentState.getId()
+                .getChannel();
+        log.info("Search patches for device '{}' and channel {}", device.getDeviceName(), channel);
+        List<Patch> patches = List.of();
+
+        String currentModeName = currentState.getId()
+                .getMode();
+        if (currentModeName != null) {
+            log.info("Search patches for mode {} on channel {}", currentModeName, channel);
+            // Note: it is possible that selectedBankNames is not yet updated at this point
+            // so midiDeviceMode will be null because it points to the previous selected device
+            List<String> selectedBankNames = currentState.getSelectedBankNames();
+            Set<String> selectedBanks = selectedBankNames == null || selectedBankNames.isEmpty()
+                    ? Set.of()
+                    : new HashSet<>(selectedBankNames);
+            Set<String> selectedCategories = currentState.getCurrentSelectedCategories()
+                    .stream()
+                    .map(MidiPresetCategory::name)
+                    .collect(Collectors.toSet());
+            String nameFilter = model.getCurrentPatchNameFilter();
+            String lowerNameFilter = nameFilter == null ? null : nameFilter.toLowerCase();
+            int minScore = model.getCurrentPatchScoreFilter();
+            MidiDeviceMode midiDeviceMode = device.getDeviceModes()
+                    .get(currentModeName);
+            if (midiDeviceMode != null) {
+                List<MidiDeviceBank> banksForChannel = midiDeviceMode
+                        .getBanksForChannel(channel);
+                log.info("Scan patches and filter patches from {} banks...", banksForChannel.size());
+                int estimatedSize = 0;
+                for (MidiDeviceBank bank : banksForChannel) {
+                    if (selectedBanks.isEmpty() || selectedBanks.contains(bank.getName())) {
+                        estimatedSize += bank.getPresets()
+                                .size();
+                    }
+                }
+                List<Patch> scanned = new ArrayList<>(estimatedSize);
+                String deviceName = device.getDeviceName();
+                Map<File, String> definitionPaths = new HashMap<>();
+                for (MidiDeviceBank bank : banksForChannel) {
+                    if (!selectedBanks.isEmpty() && !selectedBanks.contains(bank.getName())) {
+                        continue;
+                    }
+                    for (MidiDevicePreset preset : bank.getPresets()) {
+                        if (!selectedCategories.isEmpty() && !selectedCategories.contains(preset.category())) {
+                            continue;
+                        }
+                        if (lowerNameFilter != null && !preset.name()
+                                .toLowerCase()
+                                .contains(lowerNameFilter)) {
+                            continue;
+                        }
+                        File definitionFile = preset.definitionFile();
+                        String definitionPath = definitionPaths.computeIfAbsent(definitionFile, File::getAbsolutePath);
+                        Patch patch = new Patch(definitionPath, deviceName, currentModeName, bank.getName(), preset.name(), preset.category(), preset.command(), preset.filename(), channel, 0);
+                        configurationService.getScoredPatchFromFavorite(patch);
+                        if (patch.getScore() >= minScore) {
+                            scanned.add(patch);
+                        }
+                    }
+                }
+                scanned.sort(Comparator.comparing(Patch::getName));
+                patches = scanned;
+            }
+        }
+        // Update the info bar
+        model.setInfo("%s | MIDI OUT '%s' | %d patches".formatted(device.getDeviceName(), device.getOutputMidiDevice(), patches.size()));
+        // store the search output in the current observable state
+        // The list is already observable so ModelHelper does not forge one observable
+        // copy of each Patch (Patch properties are not bound, the table cells are updated directly).
+        currentState.setCurrentSearchOutput(FXCollections.observableArrayList(patches));
     }
 
     public void onPatchScoreChanged(Patch patch) {
@@ -173,13 +175,39 @@ public class PatchesManager {
      * @param selectedPatch patch selected by the user
      */
     public void setCurrentPatch(Patch selectedPatch) {
-        model.getCurrentDeviceState()
-                .setCurrentPatch(selectedPatch);
+        var currentState = model.getCurrentDeviceState();
+        currentState.setCurrentPatch(selectedPatch);
+        if (selectedPatch != null) {
+            clearOtherModePatch(selectedPatch);
+        }
         saveSelectedPatchToConfig(selectedPatch);
-        sendPatchToDevice(selectedPatch);
+        schedulePatchOnDevice(selectedPatch);
     }
 
-    public void sendPatchToDevice(Patch selectedPatch) {
+    /**
+     * A device can only be in one mode at a time: selecting a patch in a mode clears the patches
+     * stored for the other modes of the same device.
+     */
+    private void clearOtherModePatch(Patch selectedPatch) {
+        model.getDeviceStates()
+                .values()
+                .forEach(state -> {
+                    if (state.getId()
+                            .getName()
+                            .equals(selectedPatch.getDevice())
+                            && !java.util.Objects.equals(state.getId()
+                            .getMode(), selectedPatch.getMode())
+                            && state.getCurrentPatch() != null) {
+                        log.info("Clear patch '{}' from mode '{}' on device '{}' (device is now in mode '{}')",
+                                state.getCurrentPatch()
+                                        .getName(), state.getId()
+                                        .getMode(), selectedPatch.getDevice(), selectedPatch.getMode());
+                        state.setCurrentPatch(null);
+                    }
+                });
+    }
+
+    private void schedulePatchOnDevice(Patch selectedPatch) {
         if (selectedPatch == null) {
             return;
         }
@@ -187,9 +215,6 @@ public class PatchesManager {
         var device = cfg.getMidiDeviceLibrary()
                 .getDevice(selectedPatch.getDevice())
                 .orElseThrow();
-        log.info("Send patch '{}' to '{}' on channel {} via MIDI port '{}'", selectedPatch.getName(),
-                selectedPatch.getDevice(), selectedPatch.getChannel(),
-                device.getOutputMidiDevice());
         var state = model.getDeviceStates()
                 .get(selectedPatch.getDeviceStateId());
         if (state == null) {
@@ -200,27 +225,7 @@ public class PatchesManager {
             log.info("Port not open: {}", device.getOutputMidiDevice());
             return;
         }
-        if (selectedPatch.getFilename() != null) {
-            File filename = new File(device.getDefinitionFile()
-                    .getParent(), "%s/%s/%s/%s".formatted(selectedPatch.getDevice(), selectedPatch.getMode(), selectedPatch.getBank(), selectedPatch.getFilename()));
-            if (filename.exists()) {
-                log.info(filename.getAbsolutePath());
-                MidiPreset midiPreset = MidiPresetBuilder.fromSysExFile(selectedPatch.getMode(), selectedPatch.getBank(), filename);
-                selectEditBuffer(selectedPatch, device, port);
-                port.sendPresetChange(midiPreset);
-            } else {
-                log.error("Patch file no longer exists: {}", filename.getAbsolutePath());
-            }
-        } else {
-            final MidiPreset midiPreset;
-            var bank = device.getBank(selectedPatch.getBank())
-                    .orElseThrow();
-            var mode = device.getMode(selectedPatch.getMode())
-                    .orElseThrow();
-            var program = Integer.parseInt(selectedPatch.getCommand(), 16) & 0x7F;
-            midiPreset = MidiPresetBuilder.parse(device, mode, bank, program);
-            port.sendPresetChange(midiPreset);
-        }
+        midiDeviceSyncService.selectPatch(device, selectedPatch, port);
     }
 
     public void changePatchCategory(Patch patch, String newCategory) {
@@ -294,66 +299,6 @@ public class PatchesManager {
                     patch.setFilename(filePath);
                 } else {
                     log.error("Unable to rename !");
-                }
-            }
-        }
-    }
-
-    private Patch forgePatch(String deviceName, String currentModeName, int channel, String bankName, MidiDevicePreset preset) {
-        return new Patch(preset.definitionFile()
-                .getAbsolutePath(), deviceName, currentModeName, bankName, preset.name(), preset.category(), preset.command(), preset.filename(), channel, 0);
-    }
-
-    private boolean patchScoreMatches(Patch patch) {
-        return patch.getScore() >= model.getCurrentPatchScoreFilter();
-    }
-
-    private boolean patchNameMatches(MidiDevicePreset preset) {
-        return model.getCurrentPatchNameFilter() == null || preset.name()
-                .toLowerCase()
-                .contains(model.getCurrentPatchNameFilter()
-                        .toLowerCase());
-    }
-
-    private boolean patchCategoryMatches(MidiDevicePreset preset) {
-        return model.getCurrentDeviceState()
-                .getCurrentSelectedCategories()
-                .isEmpty() ||
-                model.getCurrentDeviceState()
-                        .getCurrentSelectedCategories()
-                        .stream()
-                        .anyMatch(c -> c.name()
-                                .equals(preset.category()));
-    }
-
-    /**
-     * Some devices need to first select a factory patch before sending a SysEx Edit Buffer update
-     */
-    private void selectEditBuffer(Patch selectedPatch, MidiDeviceDefinition device, MidiOutPort port) {
-        if (selectedPatch.getCommand() != null) {
-            List<Integer> digits = forgeCommand(device.getPresetFormat(), selectedPatch.getCommand());
-            int channel = selectedPatch.getChannel();
-            log.info("Select Edit Buffer on channel %d with preset format %s: %s".formatted(channel, device.getPresetFormat(), digits.stream()
-                    .map("$%02X"::formatted)
-                    .collect(Collectors.joining(","))));
-            switch (device.getPresetFormat()) {
-                case NO_BANK_PRG -> port.sendProgramChange(channel, digits.getLast());
-                case BANK_MSB_PRG -> {
-                    port.sendBankMSB(channel, digits.getFirst());
-                    port.sendProgramChange(channel, digits.getLast());
-                }
-                case BANK_LSB_PRG -> {
-                    port.sendBankLSB(channel, digits.getFirst());
-                    port.sendProgramChange(channel, digits.getLast());
-                }
-                case BANK_MSB_LSB_PRG -> {
-                    port.sendBankMSB(channel, digits.getFirst());
-                    port.sendBankLSB(channel, digits.get(1));
-                    port.sendProgramChange(channel, digits.getLast());
-                }
-                case BANK_PRG_PRG -> {
-                    port.sendProgramChange(channel, digits.getFirst());
-                    port.sendProgramChange(channel, digits.getLast());
                 }
             }
         }
