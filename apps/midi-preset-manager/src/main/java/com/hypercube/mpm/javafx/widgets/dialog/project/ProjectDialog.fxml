@@ -4,66 +4,43 @@
 <?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<fx:root xmlns:fx="http://javafx.com/fxml/1" styleClass="mpmDialogShadow"
-         stylesheets="@../../MainWindow.css,@../DialogCommon.css,@ProjectDialog.css" type="GridPane"
+<fx:root xmlns:fx="http://javafx.com/fxml/1" type="com.hypercube.mpm.javafx.widgets.dialog.MpmDialog"
+         fx:controller="com.hypercube.mpm.javafx.widgets.dialog.project.ProjectDialogController"
+         stylesheets="@ProjectDialog.css"
          xmlns="http://javafx.com/javafx/17.0.12"
-         fx:controller="com.hypercube.mpm.javafx.widgets.dialog.project.ProjectDialogController">
+         title="Project Editor" vgap="10.0" minWidth="500.0">
     <!-- DEFINE PROPERTY String:errorMessage -->
-    <GridPane styleClass="mpmDialog" vgap="10.0">
-        <columnConstraints>
-            <ColumnConstraints halignment="CENTER" minWidth="500.0"/>
-        </columnConstraints>
-        <rowConstraints>
-            <RowConstraints minHeight="50.0"/>
-            <RowConstraints minHeight="-Infinity"/>
-            <RowConstraints maxHeight="500.0" minHeight="50.0" vgrow="ALWAYS"/>
-            <RowConstraints minHeight="-Infinity"/>
-        </rowConstraints>
-        <Label fx:id="textHeader" pickOnBounds="false" styleClass="dialogTitle" text="Project Editor"
-               GridPane.halignment="LEFT" GridPane.rowIndex="0">
-            <GridPane.margin>
-                <Insets/>
-            </GridPane.margin>
-        </Label>
-        <Label pickOnBounds="false" text="Devices states:" GridPane.halignment="LEFT" GridPane.rowIndex="1"/>
-        <TableView fx:id="statesList" editable="true" GridPane.rowIndex="2" GridPane.vgrow="ALWAYS">
-            <columnResizePolicy>
-                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-            </columnResizePolicy>
-            <columns>
-                <TableColumn fx:id="colLastUsed" minWidth="30.0" prefWidth="30.0"/>
-                <TableColumn fx:id="colDevice" maxWidth="120.0" minWidth="120" text="Device"/>
-                <TableColumn fx:id="colMode" prefWidth="128.0" text="Mode"/>
-                <TableColumn fx:id="colChannel" maxWidth="64.0" minWidth="64.0" prefWidth="64.0" text="Ch"/>
-                <TableColumn fx:id="colPatch" maxWidth="400.0" minWidth="400.0" prefWidth="400.0" text="Preset"/>
-            </columns>
-        </TableView>
-        <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.rowIndex="3">
-            <IconButton iconClass="button-icon,icon-remove" disable="${controller.statesList.selectionModel.selectedIndex == controller.noSelectionIndex}"
-                        onAction="#onDeleteStates" text="Delete" tooltipText="Delete selected states"/>
-            <IconButton iconClass="button-icon,icon-restore" disable="${controller.statesList.selectionModel.selectedIndex == controller.noSelectionIndex}"
-                        onAction="#onRecallSelection" text="Recall selection"
-                        tooltipText="Recall selected patches"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <IconButton defaultButton="true" iconClass="button-icon,icon-save" minWidth="120.0"
-                        onAction="#onSaveButton" text="Save to disk" tooltipText="Save to disk"/>
-            <IconButton cancelButton="true" iconClass="button-icon,icon-cancel" minWidth="100.0"
-                        onAction="#onCancelButton" text="Cancel" tooltipText="Cancel"/>
-            <GridPane.margin>
-                <Insets bottom="16.0" top="20.0"/>
-            </GridPane.margin>
-        </HBox>
-        <padding>
-            <Insets left="10.0" right="10.0"/>
-        </padding>
-    </GridPane>
     <columnConstraints>
-        <ColumnConstraints/>
+        <ColumnConstraints hgrow="ALWAYS"/>
     </columnConstraints>
     <rowConstraints>
-        <RowConstraints/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints maxHeight="500.0" minHeight="50.0" vgrow="ALWAYS"/>
+        <RowConstraints minHeight="-Infinity"/>
     </rowConstraints>
-    <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
-    </padding>
+    <Label pickOnBounds="false" text="Devices states:" GridPane.halignment="LEFT" GridPane.rowIndex="0"/>
+    <TableView fx:id="statesList" editable="true" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS">
+        <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+        </columnResizePolicy>
+        <columns>
+            <TableColumn fx:id="colLastUsed" minWidth="30.0" prefWidth="30.0"/>
+            <TableColumn fx:id="colDevice" maxWidth="120.0" minWidth="120" text="Device"/>
+            <TableColumn fx:id="colMode" prefWidth="128.0" text="Mode"/>
+            <TableColumn fx:id="colChannel" maxWidth="64.0" minWidth="64.0" prefWidth="64.0" text="Ch"/>
+            <TableColumn fx:id="colPatch" maxWidth="400.0" minWidth="400.0" prefWidth="400.0" text="Preset"/>
+        </columns>
+    </TableView>
+    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.rowIndex="2">
+        <IconButton iconClass="button-icon,icon-remove" disable="${controller.statesList.selectionModel.selectedIndex == controller.noSelectionIndex}"
+                    onAction="#onDeleteStates" text="Delete" tooltipText="Delete selected states"/>
+        <IconButton iconClass="button-icon,icon-restore" disable="${controller.statesList.selectionModel.selectedIndex == controller.noSelectionIndex}"
+                    onAction="#onRecallSelection" text="Recall selection"
+                    tooltipText="Recall selected patches"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <IconButton defaultButton="true" iconClass="button-icon,icon-save" minWidth="120.0"
+                    onAction="#onSaveButton" text="Save to disk" tooltipText="Save to disk"/>
+        <IconButton cancelButton="true" iconClass="button-icon,icon-cancel" minWidth="100.0"
+                    onAction="#onCancelButton" text="Cancel" tooltipText="Cancel"/>
+    </HBox>
 </fx:root>

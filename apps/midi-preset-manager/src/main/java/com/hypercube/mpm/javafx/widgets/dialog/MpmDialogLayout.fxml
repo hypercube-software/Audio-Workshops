@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.*?>
+<fx:root xmlns:fx="http://javafx.com/fxml/1" styleClass="mpmDialogShadow" type="GridPane"
+         stylesheets="@../MainWindow.css,@DialogCommon.css"
+         fx:controller="com.hypercube.mpm.javafx.widgets.dialog.MpmDialogLayoutController"
+         xmlns="http://javafx.com/javafx/17.0.12">
+    <GridPane styleClass="mpmDialog" vgap="12.0">
+        <columnConstraints>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+        <rowConstraints>
+            <RowConstraints minHeight="45.0"/>
+            <RowConstraints vgrow="ALWAYS"/>
+        </rowConstraints>
+        <Label fx:id="titleLabel" pickOnBounds="false" styleClass="dialogTitle"
+               GridPane.halignment="LEFT" GridPane.rowIndex="0"/>
+        <StackPane fx:id="contentPane" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS"/>
+        <padding>
+            <Insets bottom="20.0" left="24.0" right="24.0" top="20.0"/>
+        </padding>
+    </GridPane>
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+</fx:root>

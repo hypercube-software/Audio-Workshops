@@ -1,68 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<fx:root xmlns:fx="http://javafx.com/fxml/1" styleClass="mpmDialogShadow"
+<fx:root xmlns:fx="http://javafx.com/fxml/1" type="com.hypercube.mpm.javafx.widgets.dialog.MpmDialog"
          fx:controller="com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialogController"
-         stylesheets="@../../MainWindow.css,@../DialogCommon.css,@DevicesPortsDialog.css" type="GridPane"
-         xmlns="http://javafx.com/javafx/17.0.12">
-    <GridPane styleClass="mpmDialog">
-        <columnConstraints>
-            <ColumnConstraints halignment="CENTER" minWidth="500.0"/>
-        </columnConstraints>
-        <rowConstraints>
-            <RowConstraints minHeight="100.0"/>
-            <RowConstraints/>
-            <RowConstraints minHeight="50.0"/>
-            <RowConstraints minHeight="20.0"/>
-        </rowConstraints>
-        <Label fx:id="textHeader" pickOnBounds="false" styleClass="dialogTitle" text="Midi Device Library"
-               GridPane.halignment="LEFT" GridPane.rowIndex="0"/>
-        <TableView fx:id="deviceList" editable="true" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS">
-            <columnResizePolicy>
-                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-            </columnResizePolicy>
-            <columns>
-                <TableColumn fx:id="colBrand" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Brand"
-                             userData="brand"/>
-                <TableColumn fx:id="colName" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Name"
-                             userData="deviceName"/>
-                <TableColumn fx:id="colMidiIn" prefWidth="170.0" style="-fx-alignment: CENTER;" text="Midi In"
-                             userData="inputMidiDevice"/>
-                <TableColumn fx:id="colMidiOut" prefWidth="170.0" style="-fx-alignment: CENTER;" text="Midi Out"
-                             userData="outputMidiDevice"/>
-                <TableColumn fx:id="colDAWOut" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Daw Out"
-                             userData="dawMidiDevice"/>
-                <TableColumn fx:id="colRemote" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Remote"/>
-            </columns>
-        </TableView>
-        <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.rowIndex="2">
-            <IconButton iconClass="button-icon,icon-remote" minWidth="150.0" onAction="#onConfigureRemote"
-                        text="Remote access..." tooltipText="Remote access..."/>
-            <IconButton iconClass="button-icon,icon-remove" minWidth="150.0" onAction="#onRemoveRemote"
-                        text="Remove remote" tooltipText="Remove remote"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <IconButton defaultButton="true" iconClass="button-icon,icon-save" minWidth="120.0"
-                        onAction="#onSaveButton" text="Save to disk" tooltipText="Save to disk"/>
-            <IconButton cancelButton="true" iconClass="button-icon,icon-cancel" minWidth="100.0"
-                        onAction="#onCancelButton" text="Cancel" tooltipText="Cancel"/>
-            <GridPane.margin>
-                <Insets bottom="16.0" top="20.0"/>
-            </GridPane.margin>
-        </HBox>
-        <padding>
-            <Insets left="10.0" right="10.0"/>
-        </padding>
-    </GridPane>
+         stylesheets="@DevicesPortsDialog.css"
+         xmlns="http://javafx.com/javafx/17.0.12"
+         title="Midi Device Library" vgap="10.0" minWidth="500.0">
     <columnConstraints>
-        <ColumnConstraints/>
+        <ColumnConstraints hgrow="ALWAYS"/>
     </columnConstraints>
     <rowConstraints>
-        <RowConstraints/>
+        <RowConstraints vgrow="ALWAYS"/>
+        <RowConstraints minHeight="-Infinity"/>
     </rowConstraints>
-    <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
-    </padding>
+    <TableView fx:id="deviceList" editable="true" GridPane.rowIndex="0" GridPane.vgrow="ALWAYS">
+        <columnResizePolicy>
+            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+        </columnResizePolicy>
+        <columns>
+            <TableColumn fx:id="colBrand" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Brand"
+                         userData="brand"/>
+            <TableColumn fx:id="colName" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Name"
+                         userData="deviceName"/>
+            <TableColumn fx:id="colMidiIn" prefWidth="170.0" style="-fx-alignment: CENTER;" text="Midi In"
+                         userData="inputMidiDevice"/>
+            <TableColumn fx:id="colMidiOut" prefWidth="170.0" style="-fx-alignment: CENTER;" text="Midi Out"
+                         userData="outputMidiDevice"/>
+            <TableColumn fx:id="colDAWOut" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Daw Out"
+                         userData="dawMidiDevice"/>
+            <TableColumn fx:id="colRemote" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Remote"/>
+        </columns>
+    </TableView>
+    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.rowIndex="1">
+        <IconButton iconClass="button-icon,icon-remote" minWidth="150.0" onAction="#onConfigureRemote"
+                    text="Remote access..." tooltipText="Remote access..."/>
+        <IconButton iconClass="button-icon,icon-remove" minWidth="150.0" onAction="#onRemoveRemote"
+                    text="Remove remote" tooltipText="Remove remote"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <IconButton defaultButton="true" iconClass="button-icon,icon-save" minWidth="120.0"
+                    onAction="#onSaveButton" text="Save to disk" tooltipText="Save to disk"/>
+        <IconButton cancelButton="true" iconClass="button-icon,icon-cancel" minWidth="100.0"
+                    onAction="#onCancelButton" text="Cancel" tooltipText="Cancel"/>
+    </HBox>
 </fx:root>
