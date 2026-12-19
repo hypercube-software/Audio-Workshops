@@ -45,6 +45,7 @@ hs_err_pid*
 /devices-library/**/*-user.yml
 /Manuals/
 apps/synth-ripper/output/**/*.*
+/apps/midi-preset-manager/favorite-patches.yaml
 apps/midi-preset-manager/config/favorite-patches.yaml
 apps/midi-preset-manager/fonts/
 midi-workshop-api/src/test/resources/devices-library/*/
