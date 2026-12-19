@@ -233,9 +233,9 @@ public class MidiDeviceSyncService {
             }
         } else {
             final MidiPreset midiPreset;
-            var bank = device.getBank(selectedPatch.getBank())
-                    .orElseThrow();
             var mode = device.getMode(selectedPatch.getMode())
+                    .orElseThrow();
+            var bank = mode.getBank(selectedPatch.getBank())
                     .orElseThrow();
             var program = Integer.parseInt(selectedPatch.getCommand(), 16) & 0x7F;
             int zeroBasedChannel = selectedPatch.getChannel() == null ? bank.getZeroBasedChannel() : selectedPatch.getChannel();

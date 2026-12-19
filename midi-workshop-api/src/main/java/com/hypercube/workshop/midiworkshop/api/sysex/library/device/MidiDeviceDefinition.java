@@ -207,6 +207,12 @@ public class MidiDeviceDefinition {
         return parseBankNumber(bankNumber);
     }
 
+    public int getBankId(MidiDeviceBank bank) {
+        String bankNumber = Optional.ofNullable(bank.getCommand())
+                .orElseThrow(() -> new MidiConfigError("Bank name '%s' not defined in presetBanks section for device '%s'".formatted(bank.getName(), deviceName)));
+        return parseBankNumber(bankNumber);
+    }
+
     public int getCategoryCode(MidiDeviceMode mode, String categoryName) {
         if (categoryName == null) {
             return 0;
