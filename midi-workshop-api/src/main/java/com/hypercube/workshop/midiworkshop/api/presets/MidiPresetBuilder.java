@@ -52,7 +52,16 @@ public class MidiPresetBuilder {
      * Main entry point. Used by {@link com.hypercube.workshop.midiworkshop.api.presets.crawler.MidiPresetCrawler}
      */
     public static MidiPreset parse(MidiDeviceDefinition device, MidiDeviceMode deviceMode, MidiDeviceBank bank, int program) {
-        var ctx = BuildContext.of(device, bank.getZeroBasedChannel());
+        return parse(device, deviceMode, bank, program, bank.getZeroBasedChannel());
+    }
+
+    /**
+     * Build the program/bank change messages for a patch on an explicit MIDI channel.
+     *
+     * @param zeroBasedChannel MIDI channel [0-15] to use instead of the bank default
+     */
+    public static MidiPreset parse(MidiDeviceDefinition device, MidiDeviceMode deviceMode, MidiDeviceBank bank, int program, int zeroBasedChannel) {
+        var ctx = BuildContext.of(device, zeroBasedChannel);
         ctx.setMidiMessages(forgeCommands(ctx, bank, program));
         return new MidiPreset(deviceMode.getName(), bank.getName(), null, ctx.getChannel(), ctx.getMidiMessages(), ctx.getMidiBankFormat(), ctx.getIdentifiers());
     }
