@@ -465,6 +465,10 @@ public class MidiRouter {
                     .equals(source.getPortName())) {
                 log.info("\tSecondaryOutput routed 'As Is' from '{}' to '{}': {}", sourceName, targetPort, event.toString());
                 midiOut.send(event);
+            } else if (!source.withDevice()) {
+                CustomMidiEvent forwarded = enforceMidiChannel(event, outputChannel);
+                log.info("\tSecondaryOutput routed 'As Is' from '{}' to '{}': {}", sourceName, targetPort, forwarded.toString());
+                midiOut.send(forwarded);
             } else {
                 List<CustomMidiEvent> transformed = source.transformToSecondaryOutput(midiOut, outputChannel, event);
                 for (var evt : transformed) {
