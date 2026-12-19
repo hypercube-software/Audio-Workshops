@@ -62,7 +62,7 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
     public void onSceneAttach(Scene newScene) {
         newScene.setOnKeyPressed(virtualKeyboard::translateKeyDown);
         newScene.setOnKeyReleased(virtualKeyboard::translateKeyUp);
-        // The total recall wakes every MIDI out device with Active Sensing and waits several
+        // The total recall may wake some MIDI interfaces with Active Sensing and waits several
         // seconds per device: run it once the window is painted, so the application appears
         // immediately and the progress dialog sits on top of a visible window.
         runLaterOnJavaFXThread(this::restoreDevicesAndSelection);
@@ -73,7 +73,7 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
      */
     private void restoreDevicesAndSelection() {
         try {
-            deviceStateManager.initDevices();
+            deviceStateManager.initDevicesOnStartup();
         } catch (MidiError e) {
             showError(e);
         }
@@ -252,6 +252,11 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
                     getModel().setSelectedOutputPorts(selectedSecondaryOutputPorts);
                     midiRouter.changeSecondaryOutputs(selectedSecondaryOutputPorts);
                 });
+        Optional.ofNullable(cfg.getSelectedDevicePassThroughOutputs())
+                .ifPresent(selectedDevicePassThroughPorts -> {
+                    getModel().setSelectedEditorPorts(selectedDevicePassThroughPorts);
+                    midiRouter.changeDevicePassThrough(selectedDevicePassThroughPorts);
+                });
     }
 
     private void onMuteOutputDevice(MuteOutputDeviceEvent muteOutputDeviceEvent) {
@@ -263,6 +268,7 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
 
         List<String> deviceOrPortNames = selectionChangedEvent.getSelectedItems();
         try {
+            getModel().setSelectedInputPorts(deviceOrPortNames);
             midiRouter.changeMasterInputs(deviceOrPortNames);
             cfg.setSelectedInputs(deviceOrPortNames);
             configurationService.saveConfig();
@@ -279,6 +285,7 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
                 .stream()
                 .filter(i -> !i.isBlank())
                 .toList();
+        getModel().setSelectedOutputPorts(selectedItems);
         midiRouter.changeSecondaryOutputs(selectedItems);
         cfg.setSelectedSecondaryOutputs(selectedItems);
         configurationService.saveConfig();
@@ -292,8 +299,9 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
                 .stream()
                 .filter(i -> !i.isBlank())
                 .toList();
+        getModel().setSelectedEditorPorts(selectedItems);
         midiRouter.changeDevicePassThrough(selectedItems);
-
+        cfg.setSelectedDevicePassThroughOutputs(selectedItems);
         configurationService.saveConfig();
         return null;
     }

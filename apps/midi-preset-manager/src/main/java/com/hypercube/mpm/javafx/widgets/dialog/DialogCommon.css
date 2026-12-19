@@ -28,6 +28,7 @@
 .mpmDialog .dialogTitle {
     -fx-font-size: 26px;
     -fx-text-fill: -accent-color;
+    -fx-alignment: CENTER_LEFT;
 }
 .mpmDialog .button {
     -fx-background-color: -theme-color;

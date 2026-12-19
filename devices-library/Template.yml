@@ -31,6 +31,13 @@ outputMidiDevice: "2- MIDISPORT Uno Out"
 #
 dawMidiDevice: "DAW to Device"
 #
+# Wake up the MIDI interface with Active Sensing before a total recall.
+# Enable it only with interfaces that auto-detect the port direction (for example the ESI M8U eX),
+# because the wake-up delays the recall by 4 seconds per device.
+# default is false
+#
+wakeUpMidiInterface: false
+#
 # MIDI firewall (optional)
 # ------------------------
 # Some SysEx requests can brick a synth (firmware update, factory reset, ...).

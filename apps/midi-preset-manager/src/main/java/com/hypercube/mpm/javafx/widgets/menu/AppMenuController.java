@@ -57,6 +57,8 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
 
     @FXML
     CheckMenuItem menuAlwaysOnTop;
+    @FXML
+    CheckMenuItem menuTotalRecallOnStart;
     @Autowired
     PatchesManager patchesManager;
     @Autowired
@@ -78,6 +80,19 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         setView(root);
+        refreshTotalRecallOnStartMenu();
+    }
+
+    private void refreshTotalRecallOnStartMenu() {
+        menuTotalRecallOnStart.setSelected(configurationService.getProjectConfiguration()
+                .isTotalRecallOnStart());
+    }
+
+    @FXML
+    public void onMenuTotalRecallOnStart(ActionEvent event) {
+        configurationService.getProjectConfiguration()
+                .setTotalRecallOnStart(menuTotalRecallOnStart.isSelected());
+        configurationService.saveConfig();
     }
 
     @FXML
@@ -200,6 +215,7 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
         if (selectedFile != null) {
             configurationService.setConfigFile(selectedFile);
             configurationService.loadConfig();
+            refreshTotalRecallOnStartMenu();
         }
     }
 
@@ -318,7 +334,7 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     }
 
     @FXML
-    public void onMenuRestoreDeviceState(ActionEvent event) {
+    public void onMenuTotalRecallNow(ActionEvent event) {
         deviceStateManager.initDevices();
     }
 

@@ -20,6 +20,8 @@ public class ProjectConfiguration {
     private String selectedOutput;
     private List<String> selectedInputs = new ArrayList<>();
     private List<String> selectedSecondaryOutputs = new ArrayList<>();
+    private List<String> selectedDevicePassThroughOutputs = new ArrayList<>();
+    private boolean totalRecallOnStart = true;
 
     private List<Patch> selectedPatches = new ArrayList<>();
     private List<ModulationMatrix> modulationMatrices = new ArrayList<>();

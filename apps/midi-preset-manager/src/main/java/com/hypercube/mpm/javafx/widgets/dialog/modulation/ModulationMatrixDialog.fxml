@@ -27,7 +27,7 @@
             <RowConstraints vgrow="ALWAYS"/>
             <RowConstraints minHeight="45.0"/>
         </rowConstraints>
-        <Label styleClass="dialogTitle" text="Modulation Matrix" GridPane.rowIndex="0"/>
+        <Label styleClass="dialogTitle" text="Modulation Matrix" GridPane.halignment="LEFT" GridPane.rowIndex="0"/>
         <HBox alignment="CENTER_LEFT" spacing="12.0" GridPane.rowIndex="1">
             <Label maxWidth="Infinity" styleClass="matrixSummary" text="${controller.model.summary}"
                    wrapText="true" HBox.hgrow="ALWAYS"/>
