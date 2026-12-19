@@ -11,13 +11,14 @@ import lombok.extern.slf4j.Slf4j;
 
 import javax.sound.midi.MidiMessage;
 import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.*;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
@@ -27,6 +28,7 @@ import java.util.regex.Pattern;
 public class NetworkMidiOutPort extends MidiOutPort {
     public static final int MAX_UDP_PACKET_SIZE = 65507;
     private static final int CONNECTION_TIMEOUT_MS = 2000;
+    private static final long RECONNECT_DELAY_MS = 500;
     /**
      * A full remote device definition looks like {@code host:port:deviceName}, ex: {@code hypercube.serverpit.com:10192:DS-330}
      * <p>A hardware MIDI port name is never of this shape: it has no numeric port in the middle segment.</p>
@@ -65,20 +67,29 @@ public class NetworkMidiOutPort extends MidiOutPort {
     /**
      * IP Address of the server
      */
-    private InetAddress inetAddress;
+    private volatile InetAddress inetAddress;
     /**
      * Thread waiting network messages
      */
-    private Thread listener;
+    private volatile Thread listener;
     /**
      * Input port receiving the MIDI messages from the network
      */
     @Getter
-    private NetworkMidiInPort networkMidiInPort;
+    private volatile NetworkMidiInPort networkMidiInPort;
     /**
      * Password sent once when the session is opened. {@code null} means no password.
      */
     private volatile String password;
+    /**
+     * True when the port is closed explicitly. During a connection loss the port stays open
+     * and the listener reconnects in the background.
+     */
+    private volatile boolean closing = true;
+    /**
+     * Prevents a listener from a previous connection from reconnecting after close or reopen.
+     */
+    private final AtomicLong sessionGeneration = new AtomicLong();
 
     public NetworkMidiOutPort(String definition) {
         this(definition, NetworkClientCredentials.getPassword(definition));
@@ -151,78 +162,115 @@ public class NetworkMidiOutPort extends MidiOutPort {
 
     @Override
     public boolean isOpen() {
-        return connections.containsKey(definition);
+        return getOpenCount() > 0;
     }
 
     @Override
     public void send(MidiMessage msg, long timestamp) {
-        sendViaTCPAndUDP(new MidiNetworkMessage(NetWorkMessageOrigin.BOTH, networkId, getSession().getNextPacketId(), new CustomMidiEvent(msg)));
+        MidiOutConnection connection = connections.get(definition);
+        if (connection == null) {
+            if (!isOpen()) {
+                throw new MidiError("Open the device before sending anything");
+            }
+            log.debug("Connection to {} is being restored, MIDI event dropped", name);
+            return;
+        }
+        try {
+            sendViaTCPAndUDP(connection, new MidiNetworkMessage(NetWorkMessageOrigin.BOTH, networkId, connection.session()
+                    .getNextPacketId(), new CustomMidiEvent(msg)));
+        } catch (RuntimeException e) {
+            if (!isOpen()) {
+                throw e;
+            }
+            log.warn("Unable to send MIDI message to {}: {}", getEndpoint(), e.getMessage());
+            // Closing the socket also wakes up the listener, which then reconnects.
+            discardConnection(connection);
+        }
     }
 
     @Override
     protected void effectiveOpen() throws IOException {
-        connections.putIfAbsent(definition, openMidiOutConnection());
-        sendViaTCP(new OpenSesssionNetworkMessage(NetWorkMessageOrigin.TCP, networkId, password));
+        closing = false;
+        long generation = sessionGeneration.incrementAndGet();
+        MidiOutConnection connection = null;
+        try {
+            connection = openMidiOutConnection(false);
+            connections.put(definition, connection);
+            startListener(connection, generation);
+            sendViaTCP(connection, new OpenSesssionNetworkMessage(NetWorkMessageOrigin.TCP, networkId, password));
+        } catch (IOException | RuntimeException e) {
+            closing = true;
+            sessionGeneration.incrementAndGet();
+            if (connection != null) {
+                discardConnection(connection);
+            }
+            closeNetworkMidiInPort();
+            interruptListener();
+            throw e;
+        }
     }
 
     @Override
     protected void effectiveClose() {
         log.info("Close network connection from {}", name);
-        try {
-            if (hasMidiOutConnection()) {
-                sendViaTCP(new CloseSessionNetworkMessage(NetWorkMessageOrigin.TCP, networkId));
+        closing = true;
+        sessionGeneration.incrementAndGet();
+        MidiOutConnection connection = connections.get(definition);
+        if (connection != null) {
+            try {
+                sendViaTCP(connection, new CloseSessionNetworkMessage(NetWorkMessageOrigin.TCP, networkId));
+            } catch (IOException | RuntimeException e) {
+                log.error("Unexpected error closing {}", definition, e);
             }
-        } catch (MidiError | IOException e) {
-            log.error("Unexpected error closing {}", definition, e);
-        } finally {
-            if (getNetworkMidiInPort() != null) {
-                getNetworkMidiInPort().close();
-                listener.interrupt();
-            }
-            if (hasMidiOutConnection()) {
-                var connection = getMidiOutConnection();
-                try {
-                    connection.tcpOutputStream()
-                            .close();
-                } catch (IOException e) {
-                    log.error("Unable to close output TCP stream for {}", definition);
-                }
-                try {
-                    connection.tcpInputStream()
-                            .close();
-                } catch (IOException e) {
-                    log.error("Unable to close input TCP stream for {}", definition);
-                }
-                try {
-                    connection.clientTCPSocket()
-                            .close();
-                } catch (IOException e) {
-                    log.error("Unable to close TCP socket for {}", definition);
-                }
-                connection.clientUDPSocket()
-                        .close();
-                connections.remove(definition);
+        }
+        closeNetworkMidiInPort();
+        interruptListener();
+        if (connection != null) {
+            discardConnection(connection);
+        }
+    }
+
+    private void closeNetworkMidiInPort() {
+        NetworkMidiInPort port = networkMidiInPort;
+        if (port != null) {
+            try {
+                port.close();
+            } catch (RuntimeException e) {
+                log.warn("Unable to close network input for {}", definition, e);
             }
         }
     }
 
-    private MidiOutConnection openMidiOutConnection() throws IOException {
+    private void interruptListener() {
+        Thread current = listener;
+        listener = null;
+        if (current != null) {
+            current.interrupt();
+        }
+    }
+
+    private MidiOutConnection openMidiOutConnection(boolean reconnecting) throws IOException {
+        DatagramSocket clientUDPSocket = null;
+        Socket clientTCPSocket = null;
+        InetAddress address = null;
         try {
-            log.info("Open connection towards {}...", name);
-            inetAddress = resolveHostIP();
-            DatagramSocket clientUDPSocket = new DatagramSocket();
-            Socket clientTCPSocket = new Socket();
+            if (reconnecting) {
+                log.debug("Open connection towards {}...", name);
+            } else {
+                log.info("Open connection towards {}...", name);
+            }
+            address = resolveHostIP();
+            inetAddress = address;
+            clientUDPSocket = new DatagramSocket();
+            clientTCPSocket = new Socket();
             clientTCPSocket.setKeepAlive(true);
             clientTCPSocket.setTcpNoDelay(true);
-            SocketAddress socketAddress = new InetSocketAddress(inetAddress, port);
+            SocketAddress socketAddress = new InetSocketAddress(address, port);
             clientTCPSocket.connect(socketAddress, CONNECTION_TIMEOUT_MS);
             OutputStream tcpOutputStream = clientTCPSocket.getOutputStream();
             InputStream tcpInputStream = clientTCPSocket.getInputStream();
             NetworkClientSession session = new NetworkClientSession();
-            networkMidiInPort = new NetworkMidiInPort(definition, this);
-            networkMidiInPort.open();
-            listener = new Thread(() -> listenNetworkMessages(tcpInputStream));
-            listener.start();
+            ensureNetworkMidiInPort();
             return new MidiOutConnection(
                     session,
                     clientUDPSocket,
@@ -230,33 +278,149 @@ public class NetworkMidiOutPort extends MidiOutPort {
                     tcpOutputStream,
                     tcpInputStream);
         } catch (IOException e) {
-            throw new RemoteDeviceError("Unable to connect to %s (ip: %s)".formatted(getEndpoint(), inetAddress.toString()), e);
+            closeQuietly(clientTCPSocket);
+            if (clientUDPSocket != null) {
+                clientUDPSocket.close();
+            }
+            String ip = address == null ? host : address.toString();
+            throw new RemoteDeviceError("Unable to connect to %s (ip: %s)".formatted(getEndpoint(), ip), e);
         }
     }
 
     /**
-     * Wait for incoming messages and push them to the {@link NetworkMidiInPort}
+     * The network input port is kept across reconnections so its MIDI listeners and firewall
+     * survive a server restart.
      */
-    private void listenNetworkMessages(InputStream tcpInputStream) {
-        try {
-            for (; ; ) {
-                NetworkMessage msg = NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, tcpInputStream);
-                if (msg instanceof MidiNetworkMessage midiNetworkMessage) {
-                    networkMidiInPort.onNewMidiEvent(midiNetworkMessage.getEvent());
-                } else if (msg instanceof SessionErrorNetworkMessage sessionError) {
-                    log.error("Network session rejected by '{}': {} ({})", getEndpoint(), sessionError.getType(), sessionError.getReason());
-                    // The server is closing the socket: release our side and let the next open()
-                    // create a fresh connection (for instance after the user enters a new password).
-                    close();
-                    break;
-                } else {
+    private void ensureNetworkMidiInPort() {
+        if (networkMidiInPort == null) {
+            networkMidiInPort = new NetworkMidiInPort(definition, this);
+        }
+        if (networkMidiInPort.getOpenCount() == 0) {
+            networkMidiInPort.open();
+        }
+    }
+
+    private void startListener(MidiOutConnection connection, long generation) {
+        Thread thread = new Thread(() -> listenNetworkMessages(connection, generation),
+                "NetworkMidiOutPort-listener-" + definition);
+        thread.setDaemon(true);
+        listener = thread;
+        thread.start();
+    }
+
+    private boolean isListenerActive(long generation) {
+        return !closing && getOpenCount() > 0 && sessionGeneration.get() == generation;
+    }
+
+    /**
+     * Wait for incoming messages and push them to the {@link NetworkMidiInPort}.
+     * <p>When the connection is lost (server stopped or restarted), the listener keeps the port
+     * open and retries until the server accepts a new session.</p>
+     */
+    private void listenNetworkMessages(MidiOutConnection connection, long generation) {
+        while (isListenerActive(generation)) {
+            try {
+                for (; ; ) {
+                    NetworkMessage msg = NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, connection.tcpInputStream());
+                    if (msg instanceof MidiNetworkMessage midiNetworkMessage) {
+                        networkMidiInPort.onNewMidiEvent(midiNetworkMessage.getEvent());
+                    } else if (msg instanceof SessionErrorNetworkMessage sessionError) {
+                        log.error("Network session rejected by '{}': {} ({})", getEndpoint(), sessionError.getType(), sessionError.getReason());
+                        // The server rejected or expired the session: release this side so the next
+                        // explicit open() creates a fresh connection (for instance with a new password).
+                        close();
+                        return;
+                    } else {
+                        log.warn("Unexpected network message {} from {}", msg.getType(), getEndpoint());
+                        break;
+                    }
+                }
+                if (!isListenerActive(generation)) {
                     break;
                 }
+                log.warn("Network connection to {} closed by server", getEndpoint());
+            } catch (Exception e) {
+                if (!isListenerActive(generation)) {
+                    log.debug("Network listener for remote device {} stopped: {}", deviceName, e.getMessage());
+                    break;
+                }
+                log.warn("Network connection to {} lost: {}", getEndpoint(), e.getMessage());
             }
-        } catch (Exception e) {
-            log.error("Stop MidiInNetworkDevice '{}': {}", networkMidiInPort.getName(), e.getMessage());
-        } finally {
-            log.info("Network listener for remote device {} terminated", deviceName);
+            discardConnection(connection);
+            connection = reconnect(generation);
+            if (connection == null) {
+                break;
+            }
+        }
+        log.info("Network listener for remote device {} terminated", deviceName);
+    }
+
+    private MidiOutConnection reconnect(long generation) {
+        int attempt = 0;
+        while (isListenerActive(generation)) {
+            attempt++;
+            try {
+                if (attempt == 1) {
+                    log.info("Reconnecting to {}...", name);
+                } else {
+                    log.debug("Reconnecting to {} (attempt {})...", name, attempt);
+                }
+                MidiOutConnection connection = openMidiOutConnection(true);
+                if (!isListenerActive(generation)) {
+                    discardConnection(connection);
+                    return null;
+                }
+                connections.put(definition, connection);
+                try {
+                    sendViaTCP(connection, new OpenSesssionNetworkMessage(NetWorkMessageOrigin.TCP, networkId, password));
+                } catch (IOException | RuntimeException e) {
+                    discardConnection(connection);
+                    throw e;
+                }
+                if (!isListenerActive(generation)) {
+                    discardConnection(connection);
+                    return null;
+                }
+                log.info("Reconnected to {} (attempt {})", name, attempt);
+                return connection;
+            } catch (Exception e) {
+                log.debug("Unable to reconnect to {} (attempt {}): {}", name, attempt, e.getMessage());
+                try {
+                    Thread.sleep(RECONNECT_DELAY_MS);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread()
+                            .interrupt();
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void discardConnection(MidiOutConnection connection) {
+        if (connection == null) {
+            return;
+        }
+        connections.remove(definition, connection);
+        closeQuietly(connection.tcpOutputStream());
+        closeQuietly(connection.tcpInputStream());
+        closeQuietly(connection.clientTCPSocket());
+        try {
+            connection.clientUDPSocket()
+                    .close();
+        } catch (RuntimeException e) {
+            log.debug("Unable to close UDP socket for {}", definition, e);
+        }
+    }
+
+    private void closeQuietly(Closeable closeable) {
+        if (closeable == null) {
+            return;
+        }
+        try {
+            closeable.close();
+        } catch (IOException e) {
+            log.debug("Unable to close resource for {}", definition, e);
         }
     }
 
@@ -276,50 +440,20 @@ public class NetworkMidiOutPort extends MidiOutPort {
      * </ul>
      * So we send in TCP and UDP and the fastest win. The server take care of ordering and duplicate packets
      */
-    private void sendViaTCPAndUDP(NetworkMessage msg) {
+    private void sendViaTCPAndUDP(MidiOutConnection connection, NetworkMessage msg) {
         try {
-            sendViaUDP(msg);
+            sendViaUDP(connection, msg);
         } catch (Exception e) {
             log.warn("Unable to send packet via UDP to {}", getEndpoint(), e);
         }
         try {
-            sendViaTCP(msg);
+            sendViaTCP(connection, msg);
         } catch (IOException e) {
             throw new RemoteDeviceError("Unable to send packet via TCP to %s".formatted(getEndpoint()), e);
         }
     }
 
-    private OutputStream getTcpOutputStream() {
-        return getMidiOutConnection()
-                .tcpOutputStream();
-    }
-
-    private InputStream getTcpInputStream() {
-        return getMidiOutConnection().tcpInputStream();
-    }
-
-    private boolean hasMidiOutConnection() {
-        return connections.containsKey(definition);
-    }
-
-    private MidiOutConnection getMidiOutConnection() {
-        return Optional.ofNullable(connections.get(definition))
-                .orElseThrow(() -> new MidiError("##################### There is no connection for " + definition));
-    }
-
-    private DatagramSocket getUdpDatagramSocket() {
-        return getMidiOutConnection()
-                .clientUDPSocket();
-    }
-
-    private NetworkClientSession getSession() {
-        return Optional.ofNullable(getMidiOutConnection()
-                        .session())
-                .orElseThrow(() -> new MidiError("##################### There is no connection for " + definition));
-    }
-
-    private void sendViaTCP(NetworkMessage msg) throws IOException {
-        var connection = getMidiOutConnection();
+    private void sendViaTCP(MidiOutConnection connection, NetworkMessage msg) throws IOException {
         synchronized (connection.tcpOutputStream()) {
             var out = connection.tcpOutputStream();
             msg.serialize(out);
@@ -327,12 +461,12 @@ public class NetworkMidiOutPort extends MidiOutPort {
         }
     }
 
-    private void sendViaUDP(NetworkMessage msg) throws IOException {
+    private void sendViaUDP(MidiOutConnection connection, NetworkMessage msg) throws IOException {
         try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             msg.serialize(outputStream);
             byte[] payload = outputStream.toByteArray();
             if (payload.length <= MAX_UDP_PACKET_SIZE) {
-                var socket = getUdpDatagramSocket();
+                var socket = connection.clientUDPSocket();
                 synchronized (socket) {
                     socket.send(new DatagramPacket(payload, payload.length, inetAddress, port));
                 }
