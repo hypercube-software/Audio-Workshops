@@ -14,6 +14,7 @@ import javafx.fxml.FXML;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.layout.GridPane;
 import javafx.util.Duration;
 import lombok.Getter;
 import lombok.Setter;
@@ -31,6 +32,18 @@ public class ProgressDialogController extends DialogController<ProgressDialog, M
     Label textProgress;
     @FXML
     Label textHeader;
+    @FXML
+    GridPane patchDetails;
+    @FXML
+    Label modeValue;
+    @FXML
+    Label patchNameValue;
+    @FXML
+    Label bankNameValue;
+    @FXML
+    Label categoryValue;
+    @FXML
+    Label presetCmdValue;
 
     @Getter
     private boolean attachedToScene;
@@ -42,6 +55,36 @@ public class ProgressDialogController extends DialogController<ProgressDialog, M
         runOnJavaFXThread(() -> {
             textHeader.setText(msg);
         });
+    }
+
+    /**
+     * Show the structured patch details block. Call before the dialog is displayed so the stage
+     * sizes itself to include the block.
+     */
+    public void enablePatchDetails() {
+        runOnJavaFXThread(() -> {
+            patchDetails.setVisible(true);
+            patchDetails.setManaged(true);
+        });
+    }
+
+    /**
+     * Update the current patch counter and the structured patch details.
+     */
+    public void updatePatchDetails(int currentCount, int totalCount, String mode, String patchName, String bankName,
+                                   String category, String presetCommand) {
+        runOnJavaFXThread(() -> {
+            textProgress.setText("Preset %d/%d".formatted(currentCount, totalCount));
+            modeValue.setText(displayValue(mode));
+            patchNameValue.setText(displayValue(patchName));
+            bankNameValue.setText(displayValue(bankName));
+            categoryValue.setText(displayValue(category));
+            presetCmdValue.setText(displayValue(presetCommand));
+        });
+    }
+
+    private String displayValue(String value) {
+        return value == null || value.isEmpty() ? "-" : value;
     }
 
     @FXML

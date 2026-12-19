@@ -1,3 +1,18 @@
 .progress-bar .bar {
     -fx-accent: green;
 }
+
+.patchDetails {
+    -fx-background-color: derive(-theme-color, -35%);
+    -fx-padding: 12 18 12 18;
+}
+
+.patchDetails .detailKey {
+    -fx-text-fill: -text-color;
+    -fx-font-weight: normal;
+}
+
+.patchDetails .detailValue {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}

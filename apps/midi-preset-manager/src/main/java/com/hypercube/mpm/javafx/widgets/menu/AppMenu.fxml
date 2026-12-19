@@ -27,6 +27,8 @@
                   onAction="#onMenuUpdateCategories"/>
         <MenuItem text="Extract Patch names from current mode..."
                   onAction="#onMenuExtractPatchNames"/>
+        <MenuItem text="Extract Patch names from all modes..."
+                  onAction="#onMenuExtractAllPatchNames"/>
         <SeparatorMenuItem/>
         <MenuItem text="Open Device Toolbox..."
                   onAction="#onMenuOpenDeviceToolBox"/>

@@ -47,6 +47,7 @@ import java.util.stream.IntStream;
 @Slf4j
 @JavaFXSpringController
 public class SysexToolboxDialogController extends DialogController<SysexToolboxDialog, Void> {
+    private static final String DEVICE_INQUIRY_COMMAND = "F0 7E 7F 06 01 F7";
     @Autowired
     ConfigurationService configurationService;
     @Autowired
@@ -124,6 +125,12 @@ public class SysexToolboxDialogController extends DialogController<SysexToolboxD
             keyEvent.consume();
             onSendCommand(null);
         }
+    }
+
+    @FXML
+    public void onDeviceInquiry(ActionEvent event) {
+        textCommand.setText(DEVICE_INQUIRY_COMMAND);
+        onSendCommand(event);
     }
 
     @FXML
