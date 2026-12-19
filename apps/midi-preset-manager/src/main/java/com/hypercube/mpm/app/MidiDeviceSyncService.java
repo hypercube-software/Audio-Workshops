@@ -238,7 +238,8 @@ public class MidiDeviceSyncService {
             var mode = device.getMode(selectedPatch.getMode())
                     .orElseThrow();
             var program = Integer.parseInt(selectedPatch.getCommand(), 16) & 0x7F;
-            midiPreset = MidiPresetBuilder.parse(device, mode, bank, program);
+            int zeroBasedChannel = selectedPatch.getChannel() == null ? bank.getZeroBasedChannel() : selectedPatch.getChannel();
+            midiPreset = MidiPresetBuilder.parse(device, mode, bank, program, zeroBasedChannel);
             port.sendPresetChange(midiPreset);
         }
     }

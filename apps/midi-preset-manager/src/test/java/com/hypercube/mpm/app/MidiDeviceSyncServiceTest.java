@@ -160,6 +160,21 @@ class MidiDeviceSyncServiceTest {
     }
 
     @Test
+    void patchProgramChangeUsesSelectedMidiChannel() throws Exception {
+        Patch patchOnChannel2 = new Patch(null, "TestSynth", "A", "Bank", "PatchOnChannel2", "Category", "05", null, 1, 0);
+        service.selectPatch(device, patchOnChannel2, port)
+                .get(2, TimeUnit.SECONDS);
+
+        ArgumentCaptor<MidiPreset> presetCaptor = ArgumentCaptor.forClass(MidiPreset.class);
+        verify(port).sendPresetChange(presetCaptor.capture());
+        javax.sound.midi.ShortMessage programChange = (javax.sound.midi.ShortMessage) presetCaptor.getValue()
+                .getCommands()
+                .getLast();
+        assertEquals(1, programChange.getChannel());
+        assertEquals(5, programChange.getData1());
+    }
+
+    @Test
     void recallSkipsModeChangeForConsecutivePatchesInSameMode() throws Exception {
         List<MidiDeviceSyncService.PatchTarget> targets = List.of(
                 new MidiDeviceSyncService.PatchTarget(device, patch("A", "05"), port),
