@@ -16,9 +16,10 @@
         <rowConstraints>
             <RowConstraints minHeight="20.0"/>
             <RowConstraints minHeight="50.0"/>
+            <RowConstraints minHeight="30.0"/>
             <RowConstraints/>
             <RowConstraints minHeight="50.0"/>
-            <RowConstraints minHeight="20.0"/>
+            <RowConstraints minHeight="40.0"/>
             <RowConstraints minHeight="20.0"/>
         </rowConstraints>
         <Label fx:id="textHeader" pickOnBounds="false" text="Restore Device State..." GridPane.rowIndex="1">
@@ -31,12 +32,29 @@
                 <Insets/>
             </GridPane.margin>
         </Label>
-        <ProgressBar fx:id="progressBar" prefWidth="252.0" progress="0" styleClass="progress-bar" GridPane.rowIndex="3">
+        <GridPane fx:id="patchDetails" hgap="12.0" vgap="6.0" managed="false" visible="false"
+                  styleClass="patchDetails" GridPane.halignment="CENTER" GridPane.rowIndex="3">
+            <columnConstraints>
+                <ColumnConstraints halignment="RIGHT" minWidth="110.0"/>
+                <ColumnConstraints halignment="LEFT" minWidth="180.0"/>
+            </columnConstraints>
+            <Label styleClass="detailKey" text="Mode :" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+            <Label fx:id="modeValue" styleClass="detailValue" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+            <Label styleClass="detailKey" text="Patch name :" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+            <Label fx:id="patchNameValue" styleClass="detailValue" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+            <Label styleClass="detailKey" text="Bank name :" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+            <Label fx:id="bankNameValue" styleClass="detailValue" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+            <Label styleClass="detailKey" text="Category :" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+            <Label fx:id="categoryValue" styleClass="detailValue" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+            <Label styleClass="detailKey" text="Preset Cmd :" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+            <Label fx:id="presetCmdValue" styleClass="detailValue" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+        </GridPane>
+        <ProgressBar fx:id="progressBar" prefWidth="252.0" progress="0" styleClass="progress-bar" GridPane.rowIndex="4">
             <GridPane.margin>
                 <Insets/>
             </GridPane.margin>
         </ProgressBar>
-        <Button fx:id="cancelButton" text="Cancel" GridPane.rowIndex="4" onAction="#onCancel"/>
+        <Button fx:id="cancelButton" text="Cancel" GridPane.rowIndex="5" onAction="#onCancel"/>
     </GridPane>
     <columnConstraints>
         <ColumnConstraints/>

@@ -118,21 +118,39 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
                 new HashSet<>(getModel().getCurrentDeviceState()
                         .getSelectedBankNames())
         );
+        extractPatchNames(crawlingDomain, "Extract patch names from device '%s'...".formatted(deviceName));
+    }
+
+    @FXML
+    public void onMenuExtractAllPatchNames(ActionEvent event) {
+        if (getModel().getCurrentDeviceState() == null) {
+            return;
+        }
+        var deviceName = getModel().getCurrentDeviceState()
+                .getId()
+                .getName();
+        CrawlingDomain crawlingDomain = CrawlingDomain.everything(deviceName);
+        extractPatchNames(crawlingDomain, "Extract patch names from device '%s'...".formatted(deviceName));
+    }
+
+    private void extractPatchNames(CrawlingDomain crawlingDomain, String header) {
         CancelNotifier cancelNotifier = new CancelNotifier();
         ProgressDialogController dlg = DialogController.buildDialog(ProgressDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, true);
-        dlg.updateTextHeader("Extract patch names from device '%s' in mode '%s'...".formatted(deviceName, modeName));
+        dlg.enablePatchDetails();
+        dlg.updateTextHeader(header);
         dlg.updateProgress(0, "");
         dlg.setCancelNotifier(cancelNotifier);
         LongWork<Void> longWork = new LongWork<Void>("ExtractPatchNames", () -> {
             deviceToolBox.dumpPresets(crawlingDomain, (device, midiPreset, currentCount, totalCount) -> {
                 double progress = (double) currentCount / totalCount;
                 MidiPresetIdentity midiPresetId = midiPreset.getId();
-                dlg.updateProgress(progress, "Preset %d/%d: '%s' Bank: '%s' Category '%s'".formatted(
-                        currentCount,
-                        totalCount,
+                dlg.updatePatchDetails(currentCount, totalCount,
+                        midiPresetId.deviceMode(),
                         midiPresetId.name(),
                         midiPresetId.bankName(),
-                        midiPresetId.category()));
+                        midiPresetId.category(),
+                        midiPreset.getCommand());
+                dlg.updateProgress(progress);
             }, cancelNotifier);
             return null;
         });

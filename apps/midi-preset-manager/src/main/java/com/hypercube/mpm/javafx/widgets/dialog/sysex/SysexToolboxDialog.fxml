@@ -22,9 +22,11 @@
         <RowConstraints maxHeight="500.0" minHeight="50.0" vgrow="ALWAYS"/>
         <RowConstraints minHeight="-Infinity"/>
     </rowConstraints>
-    <HBox spacing="10.0" GridPane.rowIndex="0">
+    <HBox alignment="CENTER_LEFT" spacing="10.0" GridPane.rowIndex="0">
         <Label minWidth="100.0">Device:</Label>
-        <ComboBox fx:id="deviceSelector" minWidth="200.0"/>
+        <ComboBox fx:id="deviceSelector" minWidth="200.0" HBox.hgrow="ALWAYS"/>
+        <IconButton iconClass="button-icon,icon-remote" minWidth="140.0" onAction="#onDeviceInquiry"
+                    text="Device Inquiry" tooltipText="Send Universal Device Inquiry (Identity Request)"/>
         <IconButton iconClass="button-icon,icon-reload" minWidth="100.0" onAction="#onReloadMidiDeviceLibrary"
                     text="Reload" tooltipText="Reload Midi Device Library"/>
     </HBox>
