@@ -1,5 +1,7 @@
 package com.hypercube.mpm.config;
 
+import com.hypercube.mpm.model.DeviceStateId;
+import com.hypercube.mpm.model.Patch;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.SerializationFeature;
@@ -28,5 +30,28 @@ class ProjectConfigurationTest {
         assertEquals(List.of("master"), parsed.getSelectedInputs());
         assertEquals(List.of("DAW"), parsed.getSelectedSecondaryOutputs());
         assertEquals(List.of("editor"), parsed.getSelectedDevicePassThroughOutputs());
+    }
+
+    @Test
+    void selectingPatchInAnotherModeReplacesPatchFromPreviousMode() {
+        ProjectConfiguration configuration = new ProjectConfiguration();
+        Patch performance = new Patch(null, "TG-500", "Performance", "Bank", "ME Mars", "Category", "00", null, 0, 0);
+        Patch voice = new Patch(null, "TG-500", "Voice", "Bank", "SL_Dist", "Category", "01", null, 0, 0);
+
+        configuration.addSelectedPatchToConfig(performance.getDeviceStateId(), performance, performance.getDevice(), performance.getMode());
+        configuration.addSelectedPatchToConfig(voice.getDeviceStateId(), voice, voice.getDevice(), voice.getMode());
+
+        assertEquals(List.of(voice), configuration.getSelectedPatches());
+    }
+
+    @Test
+    void clearingPatchRemovesItFromSelectedPatches() {
+        ProjectConfiguration configuration = new ProjectConfiguration();
+        Patch voice = new Patch(null, "TG-500", "Voice", "Bank", "SL_Dist", "Category", "01", null, 0, 0);
+        configuration.addSelectedPatchToConfig(voice.getDeviceStateId(), voice, voice.getDevice(), voice.getMode());
+
+        configuration.addSelectedPatchToConfig(new DeviceStateId("TG-500", "Voice", 0), null, null, null);
+
+        assertEquals(List.of(), configuration.getSelectedPatches());
     }
 }

@@ -34,6 +34,15 @@ public class ProjectConfiguration {
      * If we select a patch from a specific mode whereas another patch was selected in a different mode, then the old one is removed
      */
     public void addSelectedPatchToConfig(DeviceStateId stateId, Patch selectedPatch, String selectedPatchDevice, String selectedPatchMode) {
+        if (selectedPatch == null) {
+            final List<Patch> list = getSelectedPatches()
+                    .stream()
+                    .filter(sp -> !sp.getDeviceStateId()
+                            .equals(stateId))
+                    .collect(Collectors.toList());
+            updateAndSortSelectedPatches(list);
+            return;
+        }
         final List<Patch> list = getSelectedPatches()
                 .stream()
                 .filter(sp -> (!sp.getDevice()
@@ -43,9 +52,7 @@ public class ProjectConfiguration {
                                 .equals(stateId))
                 )
                 .collect(Collectors.toList());
-        if (selectedPatch != null) {
-            list.add(selectedPatch);
-        }
+        list.add(selectedPatch);
         updateAndSortSelectedPatches(list);
     }
 

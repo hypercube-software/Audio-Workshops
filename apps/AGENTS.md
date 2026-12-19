@@ -394,6 +394,34 @@ public class MainModel {
 - Known limitation: an object created once and mutated in place without a setter is not
   reforged. Assign nested objects through setters when they must become observable.
 
+### 5.1 Model thread affinity (global design choice)
+
+Observable model setters are callable from **any thread**. Callers must not add
+`Platform.runLater` around model mutations: `ModelHelper` is the single
+marshalling point.
+
+- A setter writes the backing field immediately and updates the generated
+  JavaFX property through the FX thread: immediately when already on the FX
+  thread, otherwise via `Platform.runLater`.
+- This is required because JavaFX properties and bindings are not thread-safe:
+  setting a property fires its listeners synchronously on the calling thread,
+  and a listener touching the scene graph from a non-FX thread raises
+  `IllegalStateException: Not on FX application thread`. JavaFX provides no
+  native cross-thread notification dispatch; `Task`/`Service` ultimately post
+  to the FX thread too.
+- Never bypass `ModelHelper` with `xxxProperty().set(...)` from a non-FX
+  thread.
+- Off the FX thread, a `setX()` followed by `getX()` on the same thread can
+  still read the previous value because the property update is queued. Do not
+  rely on immediate read-after-write off the FX thread; when a deterministic
+  barrier is required, run the block on the FX thread with
+  `runOnJavaFXThread`.
+- Typical valid use: a SysEx receiver thread updates the observable model
+  directly; the UI follows transparently through `ModelHelper`.
+- Outbound MIDI/hardware work (mode changes, patch sends, `modeLoadTimeMs`
+  waits) stays off the FX thread and must never be interleaved inside a
+  model/binding update phase.
+
 ## 6. Events and widget identifiers
 
 A widget talks to its owner through typed events, never through a reference to the parent.

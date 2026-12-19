@@ -21,11 +21,17 @@ import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.control.ButtonBase;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.cell.ComboBoxTableCell;
+import javafx.scene.input.MouseEvent;
 import javafx.util.Callback;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +68,15 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
     @FXML
     TableColumn<Patch, String> colCommand;
     SimpleStringProperty currentPatchNameFilterProperty;
+    /**
+     * Tracks whether the current mouse gesture already emitted a patch selection event through
+     * the selection listener. A click on the already selected row must still re-send the patch.
+     */
+    private boolean patchSelectionEventSentForMouseGesture;
+    /**
+     * Clicks on inline editors (stars, category combo, etc.) must never re-send the patch.
+     */
+    private boolean ignorePatchSelectionForMouseGesture;
 
     @Override
     @SuppressWarnings("unchecked")
@@ -93,6 +108,11 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
         bindingManager.observePath("model.currentDeviceState.currentPatch", this::onSelectedPatchChanged);
         // one listener on the user interaction
         ListHelper.addSelectionChangeByUserListener(patchList, this::onSelectedItemChangeByUser);
+        patchList.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            patchSelectionEventSentForMouseGesture = false;
+            ignorePatchSelectionForMouseGesture = isInteractiveCellTarget(event.getTarget());
+        });
+        patchList.addEventHandler(MouseEvent.MOUSE_CLICKED, this::onPatchRowClicked);
 
 
         bindingManager.observePath("model.currentDeviceState.currentSearchOutput", this::onSearchOutputChanged);
@@ -138,6 +158,12 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
         // Tricky code: it is not advised to modify the selection during a selectionChanged event
         // so we use runLaterOnJavaFXThread
         runLaterOnJavaFXThread(() -> {
+            var state = getModel().getCurrentDeviceState();
+            Patch modelPatch = state == null ? null : state.getCurrentPatch();
+            if (!java.util.Objects.equals(modelPatch, newValue)) {
+                // The model has changed again since this update was posted: ignore the stale selection
+                return;
+            }
             var sm = patchList.getSelectionModel();
             Patch currentPatch = (Patch) sm.getSelectedItem();
             if (currentPatch == null || !currentPatch.equals(newValue)) {
@@ -151,13 +177,65 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
 
     private void onSelectedItemChangeByUser(boolean userAction, Patch oldValue, Patch newValue) {
         if (userAction) {
-            Patch patch = getSelectedPatch();
-            String name = patch != null ? patch.getName() : "<none>";
-            log.info("Item selected by user: {}", name);
-            List<Patch> selection = patch == null ? List.of() : List.of(patch);
-            List<Integer> selectedIndexes = getSelectedPatchIndex();
-            fireEvent(SelectionChangedEvent.class, WidgetIdentifiers.WIDGET_ID_PATCH, selectedIndexes, selection);
+            patchSelectionEventSentForMouseGesture = true;
+            if (!ignorePatchSelectionForMouseGesture) {
+                firePatchSelectionEvent(getSelectedPatch());
+            }
         }
+    }
+
+    private void onPatchRowClicked(MouseEvent event) {
+        boolean ignore = ignorePatchSelectionForMouseGesture;
+        ignorePatchSelectionForMouseGesture = false;
+        if (patchSelectionEventSentForMouseGesture) {
+            patchSelectionEventSentForMouseGesture = false;
+            return;
+        }
+        if (ignore) {
+            return;
+        }
+        int rowIndex = findRowIndex(event);
+        if (rowIndex < 0 || rowIndex >= patchList.getItems()
+                .size()) {
+            return;
+        }
+        Patch patch = patchList.getItems()
+                .get(rowIndex);
+        if (patch != null && patch.equals(getSelectedPatch())) {
+            firePatchSelectionEvent(patch);
+        }
+    }
+
+    private boolean isInteractiveCellTarget(Object target) {
+        while (target instanceof Node node && node != patchList) {
+            if (node instanceof PatchScore
+                    || node instanceof ComboBoxBase<?>
+                    || node instanceof TextInputControl
+                    || node instanceof ButtonBase) {
+                return true;
+            }
+            target = node.getParent();
+        }
+        return false;
+    }
+
+    private int findRowIndex(MouseEvent event) {
+        Object target = event.getTarget();
+        while (target instanceof Node node && node != patchList) {
+            if (node instanceof TableRow<?> row) {
+                return row.getIndex();
+            }
+            target = node.getParent();
+        }
+        return -1;
+    }
+
+    private void firePatchSelectionEvent(Patch patch) {
+        String name = patch != null ? patch.getName() : "<none>";
+        log.info("Item selected by user: {}", name);
+        List<Patch> selection = patch == null ? List.of() : List.of(patch);
+        List<Integer> selectedIndexes = getSelectedPatchIndex();
+        fireEvent(SelectionChangedEvent.class, WidgetIdentifiers.WIDGET_ID_PATCH, selectedIndexes, selection);
     }
 
     private void onScoreChangedEventChanged(ScoreChangedEvent scoreChangedEvent) {

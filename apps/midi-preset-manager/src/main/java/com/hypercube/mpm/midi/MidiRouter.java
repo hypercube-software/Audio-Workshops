@@ -188,7 +188,8 @@ public class MidiRouter {
                         var dawDevice = cfg.getMidiDeviceLibrary()
                                 .getDevice(MidiDeviceDefinition.DAW_DEVICE_NAME)
                                 .orElse(null);
-                        log.info("{} will go to {}", outputDevice.getDawMidiDevice(), outputDevice.getOutputMidiDevice());
+                        log.info("DAW input MIDI port '{}' will go to device '{}' on output MIDI port '{}'",
+                                outputDevice.getDawMidiDevice(), outputDevice.getDeviceName(), outputDevice.getOutputMidiDevice());
                         dawHardwareMidiInPort.open();
                         // TODO: Memory leak on this listener
                         dawHardwareMidiInPort.addListener((device, event) -> onDAWEvent(outputDevice, midiOutPort, event));
@@ -293,14 +294,16 @@ public class MidiRouter {
             if (mainDestinationMidiOut != null) {
                 mainDestinationMidiOut.open();
                 installMainSourceListenerWithTransformer(mainDestination);
+                log.info("Main destination: device '{}' on output MIDI port '{}'", device.getDeviceName(), mainDestinationMidiOut.getName());
             } else {
-                log.warn("Device {} has no output MIDI port", device.getDeviceName());
+                log.warn("Device '{}' has no output MIDI port (configured port: '{}')", device.getDeviceName(), device.getOutputMidiDevice());
             }
             if (mainDestinationMidiIn != null) {
                 mainDestinationMidiIn.open();
                 addMainDestinationListener(device);
+                log.info("Main destination: device '{}' on input MIDI port '{}'", device.getDeviceName(), mainDestinationMidiIn.getName());
             } else {
-                log.warn("Device {} has no input MIDI port", device.getDeviceName());
+                log.warn("Device '{}' has no input MIDI port (configured port: '{}')", device.getDeviceName(), device.getInputMidiDevice());
             }
         }
     }
@@ -324,11 +327,15 @@ public class MidiRouter {
      */
     public void onMainSourceEvent(MidiInPort midiInPort, CustomMidiEvent event) {
         String deviceName = midiInPort.getName();
+        RoutingSource source = sources.get(deviceName);
         if (event.getMessage()
                 .getStatus() <= 0xF0) {
-            log.info("onMainSourceEvent: Receive from {}: {}", deviceName, event);
+            if (source != null && source.withDevice()) {
+                log.info("onMainSourceEvent: Receive from device '{}' on MIDI port '{}': {}", source.getDeviceName(), deviceName, event);
+            } else {
+                log.info("onMainSourceEvent: Receive from MIDI port '{}': {}", deviceName, event);
+            }
         }
-        RoutingSource source = sources.get(deviceName);
 
         // note that transformed can be empty, especially when NPRN are received in multiple Midi events
         CustomMidiEvent inputEventWithOutputChannel = enforceMidiChannel(event, outputChannel);
@@ -337,6 +344,10 @@ public class MidiRouter {
                 .orElse(List.of(inputEventWithOutputChannel));
         if (mainDestinationMidiOut != null && !mainDestinationMidiOutMuted) {
             redirectTrafficToMainOutput(source, event, transformed);
+        } else if (event.getMessage()
+                .getStatus() <= 0xF0) {
+            log.info("No main destination output (device: '{}'), event not routed",
+                    mainDestination == null ? "<none>" : mainDestination.getDeviceName());
         }
         redirectTrafficToSecondaryOutputs(source, event);
     }
@@ -448,7 +459,8 @@ public class MidiRouter {
         if (event.getMessage()
                 .getStatus() != ShortMessage.ACTIVE_SENSING && event.getMessage()
                 .getStatus() != ShortMessage.TIMING_CLOCK) {
-            log.info("onMainDestinationEvent: Receive from {}: {}", mainDestination.getDeviceName(), event.toString());
+            log.info("onMainDestinationEvent: Receive from device '{}' on MIDI port '{}': {}",
+                    mainDestination == null ? "<none>" : mainDestination.getDeviceName(), midiInPort.getName(), event.toString());
         }
         devicePassThrough.send(event);
     }
@@ -459,20 +471,22 @@ public class MidiRouter {
      */
     private void redirectTrafficToSecondaryOutputs(RoutingSource source, CustomMidiEvent event) {
         inputsPassThrough.forEach(midiOut -> {
-            String sourceName = source.withDevice() ? source.getDeviceName() : source.getPortName();
+            String sourceDescription = source.withDevice()
+                    ? "device '%s' on MIDI port '%s'".formatted(source.getDeviceName(), source.getPortName())
+                    : "MIDI port '%s'".formatted(source.getPortName());
             String targetPort = midiOut.getName();
             if (targetPort
                     .equals(source.getPortName())) {
-                log.info("\tSecondaryOutput routed 'As Is' from '{}' to '{}': {}", sourceName, targetPort, event.toString());
+                log.info("\tSecondaryOutput routed 'As Is' from {} to MIDI port '{}': {}", sourceDescription, targetPort, event.toString());
                 midiOut.send(event);
             } else if (!source.withDevice()) {
                 CustomMidiEvent forwarded = enforceMidiChannel(event, outputChannel);
-                log.info("\tSecondaryOutput routed 'As Is' from '{}' to '{}': {}", sourceName, targetPort, forwarded.toString());
+                log.info("\tSecondaryOutput routed 'As Is' from {} to MIDI port '{}': {}", sourceDescription, targetPort, forwarded.toString());
                 midiOut.send(forwarded);
             } else {
                 List<CustomMidiEvent> transformed = source.transformToSecondaryOutput(midiOut, outputChannel, event);
                 for (var evt : transformed) {
-                    log.info("\tSecondaryOutput routed 'Transformed' from '{}' to '{}': {}", sourceName, targetPort, evt.toString());
+                    log.info("\tSecondaryOutput routed 'Transformed' from {} to MIDI port '{}': {}", sourceDescription, targetPort, evt.toString());
                     midiOut.send(evt);
                 }
             }
@@ -484,15 +498,18 @@ public class MidiRouter {
      * <p>If output is the same as the input, we send the origin event instead of the transformed ones</p>
      */
     private void redirectTrafficToMainOutput(RoutingSource source, CustomMidiEvent event, List<CustomMidiEvent> transformed) {
+        String destination = "device '%s' on MIDI port '%s'".formatted(
+                mainDestination == null ? "<none>" : mainDestination.getDeviceName(),
+                mainDestinationMidiOut.getName());
         if (mainDestinationMidiOut.getName()
                 .equals(source.getPortName())) {
-            log.info("\tMainOutput routed 'As Is' to '{}': {}", mainDestination.getDeviceName(), event.toString());
+            log.info("\tMainOutput routed 'As Is' to {}: {}", destination, event.toString());
             sendToMainDestination(event);
         } else {
             for (CustomMidiEvent outputEvent : transformed) {
                 if (outputEvent.getMessage()
                         .getStatus() <= 0xF0) {
-                    log.info("\tMainOutput routed 'Transformed' to '{}': {}", mainDestination.getDeviceName(), outputEvent);
+                    log.info("\tMainOutput routed 'Transformed' to {}: {}", destination, outputEvent);
                 }
                 sendToMainDestination(outputEvent);
             }
@@ -506,7 +523,8 @@ public class MidiRouter {
     private void onDAWEvent(MidiDeviceDefinition outputDevice, MidiOutPort midiOutPort, CustomMidiEvent event) {
         if (event.getMessage()
                 .getStatus() <= 0xF0) {
-            log.info("Receive from DAW, targeting {}: {}", outputDevice.getDeviceName(), event);
+            log.info("Receive from DAW, targeting device '{}' on MIDI port '{}': {}",
+                    outputDevice.getDeviceName(), midiOutPort.getName(), event);
         }
         // The output may be a local port or a remote one. Open it on first use so a device driven
         // only by the DAW works, even when it is not the main destination.
@@ -525,7 +543,8 @@ public class MidiRouter {
             if (midiOutPort != null) {
                 if (outputEvent.getMessage()
                         .getStatus() <= 0xF0) {
-                    log.info("   Route to {}: {}", midiOutPort.getName(), outputEvent);
+                    log.info("   Route to device '{}' on MIDI port '{}': {}",
+                            outputDevice.getDeviceName(), midiOutPort.getName(), outputEvent);
                 }
                 midiOutPort.send(outputEvent);
             }
@@ -577,9 +596,9 @@ public class MidiRouter {
                 .forEach(src -> {
                     try {
                         if (src.withDevice()) {
-                            log.info("Start listening MIDI Port '{}' for device {}", src.getPortName(), src.getDeviceName());
+                            log.info("Start listening device '{}' on input MIDI port '{}'", src.getDeviceName(), src.getPortName());
                         } else {
-                            log.info("Start listening MIDI Port '{}'", src.getPortName());
+                            log.info("Start listening on input MIDI port '{}'", src.getPortName());
                         }
                         src.addListener(mainSourceEventListener);
                         if (src.withDevice()) {

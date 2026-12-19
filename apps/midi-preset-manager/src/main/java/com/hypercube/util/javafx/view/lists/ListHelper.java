@@ -33,6 +33,9 @@ public class ListHelper {
         HiddenState state = new HiddenState();
         tableView.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> state.setUserAction(true));
         tableView.addEventFilter(KeyEvent.KEY_PRESSED, event -> state.setUserAction(true));
+        // Do not keep a pending user action when the click did not change the selection
+        tableView.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> state.setUserAction(false));
+        tableView.addEventHandler(KeyEvent.KEY_RELEASED, event -> state.setUserAction(false));
         tableView.getSelectionModel()
                 .selectedItemProperty()
                 .addListener((observable, oldValue, newValue) -> {
@@ -60,6 +63,9 @@ public class ListHelper {
         HiddenState state = new HiddenState();
         listView.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> state.setUserAction(true));
         listView.addEventFilter(KeyEvent.KEY_PRESSED, event -> state.setUserAction(true));
+        // Do not keep a pending user action when the click did not change the selection
+        listView.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> state.setUserAction(false));
+        listView.addEventHandler(KeyEvent.KEY_RELEASED, event -> state.setUserAction(false));
         listView.getSelectionModel()
                 .selectedItemProperty()
                 .addListener((observable, oldValue, newValue) -> {

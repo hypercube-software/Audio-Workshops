@@ -86,8 +86,10 @@ public class ProjectDialogController extends DialogController<ProjectDialog, Voi
 
     @FXML
     public void onSaveButton(ActionEvent event) {
-        configurationService.getProjectConfiguration()
-                .removeSelectedPatches(removedStates);
+        if (!removedStates.isEmpty()) {
+            configurationService.getProjectConfiguration()
+                    .removeSelectedPatches(removedStates);
+        }
         configurationService.saveConfig();
         MainModel mainModel = MainModel.getObservableInstance();
         removedStates.forEach(state -> {
