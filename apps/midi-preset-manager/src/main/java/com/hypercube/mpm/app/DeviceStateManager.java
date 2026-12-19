@@ -54,6 +54,8 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class DeviceStateManager {
+    private static final long WAKE_UP_DURATION_MS = 4000;
+
     private final MainModel model;
     private final ConfigurationService configurationService;
     private final MidiDeviceRequester midiDeviceRequester;
@@ -307,7 +309,22 @@ public class DeviceStateManager {
     }
 
     /**
-     * Restore the state of all devices when the application start
+     * Restore the state of all devices when the application starts, if the project enables
+     * "Total recall on Start".
+     */
+    public void initDevicesOnStartup() {
+        List<String> devices = model.getDevices();
+        log.info("Midi Device Library active: {}", devices.size());
+        if (devices.isEmpty()) {
+            showFirstLaunchMessage();
+        } else if (configurationService.getProjectConfiguration()
+                .isTotalRecallOnStart()) {
+            initDevices();
+        }
+    }
+
+    /**
+     * Restore the state of all devices selected in the project
      */
     public void initDevices() {
         var cfg = configurationService.getProjectConfiguration();
@@ -315,52 +332,132 @@ public class DeviceStateManager {
         log.info("Midi Device Library active: {}", devices.size());
         if (devices
                 .isEmpty()) {
-            GenericDialogController.info("First Launch", """
-                    This is the first time you run this application.
-                    There is no device enabled yet in your library.
-                    You need to assign MIDI Ports to devices you want to use.
-                    Then they will appear in the list.
-                    """);
-        } else if (!cfg.getSelectedPatches()
-                .isEmpty()) {
-            CancelNotifier cancelNotifier = new CancelNotifier();
-            ProgressDialogController dlg = DialogController.buildDialog(ProgressDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, true);
-            dlg.updateTextHeader("Restore %d device states...".formatted(cfg.getSelectedPatches()
-                    .size()));
-            dlg.setCancelNotifier(cancelNotifier);
-            LongWork<Void> longWork = new LongWork<Void>("initDevices", () -> {
-                try {
-                    var sp = cfg.getSelectedPatches();
-                    int totalSteps = sp.size() * 2 + 1;
-                    dlg.updateProgress(0, "Wake up MIDI out devices with ActiveSensing...");
-                    AtomicInteger stepsCount = new AtomicInteger();
-                    sp.stream()
-                            .parallel()
-                            .forEach(patch -> {
-                                String deviceName = patch.getDevice();
-                                executeOnDeviceOutput(cfg, deviceName, out -> {
-                                    log.info("Wake up device '{}' on MIDI port '{}'", deviceName, out.getName());
-                                    out.sleep(4000);
-                                });
-                                double currentTotal = (double) stepsCount.incrementAndGet() / totalSteps;
-                                dlg.updateProgress(currentTotal);
-                            });
-                    for (Patch patch : sp) {
-                        cancelNotifier.checkIfShouldStop();
-                        double progress = (double) stepsCount.incrementAndGet() / totalSteps;
-                        dlg.updateProgress(progress, "'%s' on '%s' ...".formatted(patch.getName(), patch.getDevice()));
-                        initDeviceStateWithPatch(patch);
-                        patchesManager.sendPatchToDevice(patch);
-                    }
-                } catch (CancellationException e) {
-                    log.warn("Cancelled by user");
-                }
-                dlg.updateProgress(1, "Done");
-                dlg.sleep(3000);
-                return null;
-            });
-            dlg.runLongTaskWithDialog(dlg, longWork);
+            showFirstLaunchMessage();
+            return;
         }
+        var sp = cfg.getSelectedPatches();
+        if (sp.isEmpty()) {
+            return;
+        }
+        CancelNotifier cancelNotifier = new CancelNotifier();
+        ProgressDialogController dlg = DialogController.buildDialog(ProgressDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, true);
+        dlg.updateTextHeader("Restore %d device states...".formatted(sp.size()));
+        dlg.setCancelNotifier(cancelNotifier);
+        LongWork<Void> longWork = new LongWork<Void>("initDevices", () -> {
+            try {
+                List<String> deviceNames = sp.stream()
+                        .map(Patch::getDevice)
+                        .distinct()
+                        .toList();
+                List<String> wakeDevices = findDevicesToWake(cfg, deviceNames);
+                int totalSteps = wakeDevices.size() + sp.size() + 1;
+                AtomicInteger stepsCount = new AtomicInteger();
+                wakeUpDevices(cfg, wakeDevices, dlg, stepsCount, totalSteps);
+                for (Patch patch : sp) {
+                    cancelNotifier.checkIfShouldStop();
+                    double progress = (double) stepsCount.incrementAndGet() / totalSteps;
+                    dlg.updateProgress(progress, "'%s' on '%s' ...".formatted(patch.getName(), patch.getDevice()));
+                    initDeviceStateWithPatch(patch);
+                    patchesManager.sendPatchToDevice(patch);
+                }
+            } catch (CancellationException e) {
+                log.warn("Cancelled by user");
+            }
+            dlg.updateProgress(1, "Done");
+            dlg.sleep(3000);
+            return null;
+        });
+        dlg.runLongTaskWithDialog(dlg, longWork);
+    }
+
+    /**
+     * Recall the selected device states: change mode on each device and send its current patch.
+     */
+    public void recallDeviceStates(List<DeviceState> states) {
+        var cfg = configurationService.getProjectConfiguration();
+        List<DeviceState> targets = states.stream()
+                .filter(state -> state.getCurrentPatch() != null)
+                .toList();
+        if (targets.isEmpty()) {
+            return;
+        }
+        CancelNotifier cancelNotifier = new CancelNotifier();
+        ProgressDialogController dlg = DialogController.buildDialog(ProgressDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, true);
+        dlg.updateTextHeader("Recall %d device states...".formatted(targets.size()));
+        dlg.setCancelNotifier(cancelNotifier);
+        LongWork<Void> longWork = new LongWork<Void>("recallDeviceStates", () -> {
+            try {
+                List<String> deviceNames = targets.stream()
+                        .map(state -> state.getId()
+                                .getName())
+                        .distinct()
+                        .toList();
+                List<String> wakeDevices = findDevicesToWake(cfg, deviceNames);
+                int totalSteps = wakeDevices.size() + targets.size() + 1;
+                AtomicInteger stepsCount = new AtomicInteger();
+                wakeUpDevices(cfg, wakeDevices, dlg, stepsCount, totalSteps);
+                for (DeviceState state : targets) {
+                    cancelNotifier.checkIfShouldStop();
+                    Patch patch = state.getCurrentPatch();
+                    double progress = (double) stepsCount.incrementAndGet() / totalSteps;
+                    dlg.updateProgress(progress, "'%s' on '%s' ...".formatted(patch.getName(), state.getId()
+                            .getName()));
+                    recallDeviceState(state);
+                }
+            } catch (CancellationException e) {
+                log.warn("Cancelled by user");
+            }
+            dlg.updateProgress(1, "Done");
+            dlg.sleep(3000);
+            return null;
+        });
+        dlg.runLongTaskWithDialog(dlg, longWork);
+    }
+
+    private void recallDeviceState(DeviceState state) {
+        var device = getMidiDeviceDefinition(state.getId());
+        if (state.getMidiOutPort() == null) {
+            updateDeviceStateOutputMidiPort(device, state);
+        }
+        changeModeOnDevice(device, state, state.getId()
+                .getMode(), true);
+        patchesManager.sendPatchToDevice(state.getCurrentPatch());
+    }
+
+    private void showFirstLaunchMessage() {
+        GenericDialogController.info("First Launch", """
+                This is the first time you run this application.
+                There is no device enabled yet in your library.
+                You need to assign MIDI Ports to devices you want to use.
+                Then they will appear in the list.
+                """);
+    }
+
+    private List<String> findDevicesToWake(ProjectConfiguration cfg, List<String> deviceNames) {
+        return deviceNames.stream()
+                .distinct()
+                .filter(deviceName -> cfg.getMidiDeviceLibrary()
+                        .getDevice(deviceName)
+                        .map(MidiDeviceDefinition::isWakeUpMidiInterface)
+                        .orElse(false))
+                .toList();
+    }
+
+    private void wakeUpDevices(ProjectConfiguration cfg, List<String> wakeDevices, ProgressDialogController dlg,
+                               AtomicInteger stepsCount, int totalSteps) {
+        if (wakeDevices.isEmpty()) {
+            return;
+        }
+        dlg.updateProgress(0, "Wake up MIDI out devices with ActiveSensing...");
+        wakeDevices.parallelStream()
+                .forEach(deviceName -> {
+                    executeOnDeviceOutput(cfg, deviceName, out -> {
+                        log.info("Wake up device '{}' on MIDI port '{}'", deviceName, out.getName());
+                        out.sleep(WAKE_UP_DURATION_MS);
+                    });
+                    double currentTotal = (double) stepsCount.incrementAndGet() / totalSteps;
+                    dlg.updateProgress(currentTotal);
+                });
     }
 
     public void updateDeviceStateOutputMidiPort(MidiDeviceDefinition device, DeviceState deviceState) {

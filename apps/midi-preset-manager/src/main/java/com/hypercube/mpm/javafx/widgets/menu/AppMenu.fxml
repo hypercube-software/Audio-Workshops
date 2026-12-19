@@ -15,15 +15,19 @@
         <MenuItem text="Exit" onAction="#onMenuExit"/>
     </Menu>
     <Menu text="Devices">
+        <CheckMenuItem fx:id="menuTotalRecallOnStart" text="Total recall on Start"
+                       onAction="#onMenuTotalRecallOnStart"/>
+        <MenuItem text="Total recall now"
+                  onAction="#onMenuTotalRecallNow"/>
+        <SeparatorMenuItem/>
         <MenuItem text="Reload Midi Device Library..."
                   onAction="#onMenuReloadMidiDeviceLibrary"/>
-        <MenuItem text="Restore devices state..."
-                  onAction="#onMenuRestoreDeviceState"/>
         <SeparatorMenuItem/>
         <MenuItem text="Update Categories..."
                   onAction="#onMenuUpdateCategories"/>
         <MenuItem text="Extract Patch names from current mode..."
                   onAction="#onMenuExtractPatchNames"/>
+        <SeparatorMenuItem/>
         <MenuItem text="Open Device Toolbox..."
                   onAction="#onMenuOpenDeviceToolBox"/>
     </Menu>
@@ -49,6 +53,7 @@
         <SeparatorMenuItem/>
         <CheckMenuItem fx:id="menuAlwaysOnTop" text="Always on top"
                        onAction="#onMenuAlwaysOnTop"/>
+        <SeparatorMenuItem/>
         <MenuItem text="About MIDI Preset Manager..." onAction="#onMenuAbout"/>
     </Menu>
 </MenuBar>

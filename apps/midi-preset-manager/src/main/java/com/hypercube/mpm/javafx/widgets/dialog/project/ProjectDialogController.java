@@ -1,5 +1,6 @@
 package com.hypercube.mpm.javafx.widgets.dialog.project;
 
+import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.javafx.widgets.button.IconButton;
 import com.hypercube.mpm.model.DeviceState;
@@ -13,6 +14,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -37,13 +39,25 @@ public class ProjectDialogController extends DialogController<ProjectDialog, Voi
     @FXML
     TableColumn<DeviceState, String> colPatch;
     @FXML
+    @Getter
     TableView<DeviceState> statesList;
 
     @Autowired
     private ConfigurationService configurationService;
+    @Autowired
+    private DeviceStateManager deviceStateManager;
 
     private ObservableList<DeviceState> editedStates;
     private List<DeviceState> removedStates = new ArrayList<>();
+
+    /**
+     * Sentinel returned by {@link javafx.scene.control.SelectionModel#getSelectedIndex()} when
+     * nothing is selected. FXML integer literals are parsed as {@link Long}, so the FXML
+     * expression compares the {@link Integer} index with this {@link Integer} constant instead.
+     */
+    public int getNoSelectionIndex() {
+        return -1;
+    }
 
     @Override
     public void onViewLoaded() {
@@ -89,6 +103,15 @@ public class ProjectDialogController extends DialogController<ProjectDialog, Voi
         List<DeviceState> selected = ListHelper.getSelectedItems(statesList);
         editedStates.removeAll(selected);
         removedStates.addAll(selected);
+    }
+
+    @FXML
+    public void onRecallSelection(ActionEvent event) {
+        List<DeviceState> selected = ListHelper.getSelectedItems(statesList);
+        if (selected.isEmpty()) {
+            return;
+        }
+        deviceStateManager.recallDeviceStates(selected);
     }
 
     private Supplier<IconButton> getWidgetFactory() {

@@ -3,11 +3,13 @@ package com.hypercube.util.javafx.controller;
 import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.util.javafx.view.View;
 import javafx.beans.value.ChangeListener;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.paint.Color;
 import javafx.stage.Modality;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
@@ -82,15 +84,46 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
     }
 
     public void show() {
-        if (dialogStage != null) {
+        showStage(false);
+    }
+
+    public void showAndWait() {
+        showStage(true);
+    }
+
+    private void showStage(boolean wait) {
+        if (dialogStage == null) {
+            return;
+        }
+        if (!dialogStage.isShowing()) {
+            dialogStage.sizeToScene();
+            centerOnScreen();
+        }
+        if (wait) {
+            dialogStage.showAndWait();
+        } else {
             dialogStage.show();
         }
     }
 
-    public void showAndWait() {
-        if (dialogStage != null) {
-            dialogStage.showAndWait();
+    /**
+     * Center the dialog on the screen where its owner is currently displayed, or on the primary
+     * screen when it has no owner.
+     */
+    private void centerOnScreen() {
+        Screen screen = Screen.getPrimary();
+        Window owner = dialogStage.getOwner();
+        if (owner != null) {
+            var ownerScreens = Screen.getScreensForRectangle(owner.getX(), owner.getY(), owner.getWidth(), owner.getHeight());
+            if (!ownerScreens.isEmpty()) {
+                screen = ownerScreens.getFirst();
+            }
         }
+        Rectangle2D bounds = screen.getVisualBounds();
+        double x = bounds.getMinX() + Math.max(0, (bounds.getWidth() - dialogStage.getWidth()) / 2);
+        double y = bounds.getMinY() + Math.max(0, (bounds.getHeight() - dialogStage.getHeight()) / 2);
+        dialogStage.setX(x);
+        dialogStage.setY(y);
     }
 
     public void close() {

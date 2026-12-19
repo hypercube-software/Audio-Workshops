@@ -190,8 +190,12 @@ public class PatchesManager {
         log.info("Send patch '{}' to '{}' on channel {} via MIDI port '{}'", selectedPatch.getName(),
                 selectedPatch.getDevice(), selectedPatch.getChannel(),
                 device.getOutputMidiDevice());
-        MidiOutPort port = model.getCurrentDeviceState()
-                .getMidiOutPort();
+        var state = model.getDeviceStates()
+                .get(selectedPatch.getDeviceStateId());
+        if (state == null) {
+            state = model.getCurrentDeviceState();
+        }
+        MidiOutPort port = state == null ? null : state.getMidiOutPort();
         if (port == null) {
             log.info("Port not open: {}", device.getOutputMidiDevice());
             return;

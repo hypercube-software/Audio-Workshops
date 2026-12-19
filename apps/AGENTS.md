@@ -154,7 +154,8 @@ Rules:
 
 ### 3.3 Declarative bindings
 
-Anything that can be expressed in the FXML must not be written in Java.
+Be as declarative as possible in FXML: anything that can be expressed in the FXML must not be
+written in Java. Imperative Java is the last resort.
 
 - One-way display: `${controller.model.info}`, `${controller.view.hexaValue}`. These are
   observable expression bindings; they work because `ModelHelper` forges `infoProperty()` and
@@ -164,7 +165,20 @@ Anything that can be expressed in the FXML must not be written in Java.
   `selectedItem="model.selectedDevice"`. The path is resolved by the controller's
   `BindingManager` against the controller itself, so it always starts with `model.`.
 - FXML expressions are read-only. Use `${controller.model.xxx}` for derived state only
-  (`text`, `visible`, `disable`), never to edit data.
+  (`text`, `visible`, `managed`, `disable`), never to edit data.
+- FXML expression language caveats: `x == null` / `x != null` throws a `NullPointerException`
+  at load time when the left side is `null`, and integer literals are parsed as `Long` while
+  properties such as `selectedIndex` are `Integer` (a `ClassCastException`). Prefer a boolean
+  model property; for selection state expose a typed sentinel getter on the controller (for
+  example `getNoSelectionIndex()` returning `-1`) and compare with
+  `selectionModel.selectedIndex == controller.noSelectionIndex`.
+- All derived UI state (`text`, `visible`, `managed`, `disable`, `selected`, `opacity`, ...)
+  is bound in the FXML with an expression, including expressions on another control:
+  `disable="${controller.statesList.selectionModel.selectedItem == null}"`. Never call
+  `disableProperty().bind(...)`, `visibleProperty().bind(...)`, `textProperty().bind(...)` and
+  similar in a controller. Expose the target of a cross-control expression with a getter
+  (Lombok `@Getter`) so the FXML can follow the path. Reach for a Java binding or listener only
+  when the FXML expression language cannot express the rule at all.
 - Editable controls are unidirectional: observe them with `PropertiesHelper.onChange` in
   `onViewLoaded()`, validate the draft in the handler, then commit it to the model only when the
   whole form is valid. Never `bindBidirectional` an editable control.
@@ -285,6 +299,15 @@ Consequences:
 
 ### 4.5 Dialogue controllers
 
+- Every dialog title uses the shared class `dialogTitle` from `DialogCommon.css`
+  (26px, `-accent-color`, left aligned) and is placed at the top-left of the card, like
+  `ModulationMatrixDialog`:
+  ```xml
+  <Label fx:id="textHeader" pickOnBounds="false" styleClass="dialogTitle" text="Project Editor"
+         GridPane.halignment="LEFT" GridPane.rowIndex="0"/>
+  ```
+  Never center the title (no `halignment="CENTER"` on the title column and no overriding CSS),
+  and never hardcode an ad-hoc header colour or font.
 - A dialog controller extends `DialogController<XxxDialog, M>` and is annotated
   `@JavaFXSpringController`.
 - `DialogController.buildDialog(XxxDialog.class, ownerStage, DialogIcon.INFO, true)` returns the
@@ -457,6 +480,9 @@ public class SelectionChangedEvent<T> extends Event {
 - `new Thread` for application work, or UI mutations outside the FX thread helpers.
 - String literals for widget identifiers instead of `WidgetIdentifiers` constants.
 - Layout, sizing or static children assembly in Java.
+- Binding derived UI state in Java (`disableProperty().bind(...)`, `visibleProperty().bind(...)`,
+  `textProperty().bind(...)`, ...) when an FXML expression can declare it.
+- Centering a dialog title or styling it outside the shared `dialogTitle` class.
 - Creating an iconic button from scratch (custom graphic `Region` and `.icon-*` CSS in a dialog
   or widget) instead of reusing `IconButton`.
 - A boolean widget property declared as `String`.
@@ -476,6 +502,20 @@ public class SelectionChangedEvent<T> extends Event {
 7. If it emits an event, give it an `fx:id` and add the matching `WIDGET_ID_*` constant.
 8. Build with `mvn -pl apps/midi-preset-manager -am package` and check the generator output has
    no `Warning, skip file`.
+
+### Test an FXML view headless
+
+Add a JUnit test that actually loads the dialog or widget through its generated view class, so
+FXML syntax, `fx:id` injection, expressions and controller wiring are validated at build time:
+
+- JavaFX 26 ships a headless Glass platform. Configure Surefire with
+  `-Dglass.platform=headless -Dprism.order=sw` (already set in the MPM POM) so the test runs on
+  CI without a display. `java.awt.headless` is an AWT/Swing property and has no effect on JavaFX.
+- Start `Platform.startup(...)` once, load the view inside `Platform.runLater(...)`, wait with a
+  `CountDownLatch`, and rethrow any stored `Throwable` from the test thread.
+- Assert node/controller state (`getStatesList()`, `isDisabled()`, text, visibility), never
+  rendered pixels.
+- Keep JavaFX tests in one thread/JVM; do not run several JavaFX tests in parallel.
 
 ### Add a JavaFX application
 

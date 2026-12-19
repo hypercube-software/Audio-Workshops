@@ -25,7 +25,7 @@
             <RowConstraints minHeight="40.0"/>
         </rowConstraints>
         <Label fx:id="textHeader" pickOnBounds="false" styleClass="dialogTitle" text="Device Toolbox"
-               GridPane.rowIndex="0">
+               GridPane.halignment="LEFT" GridPane.rowIndex="0">
             <GridPane.margin>
                 <Insets/>
             </GridPane.margin>

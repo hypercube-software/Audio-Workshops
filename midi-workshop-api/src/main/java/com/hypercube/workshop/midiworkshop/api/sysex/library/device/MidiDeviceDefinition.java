@@ -56,6 +56,14 @@ public class MidiDeviceDefinition {
      */
     private String remotePassword;
     /**
+     * When true, the MIDI interface is woken up with Active Sensing before restoring the patches
+     * of this device (total recall). Some interfaces with automatic direction detection (such as
+     * the ESI M8U eX) drop the first messages until they have received traffic.
+     * <p>Disabled by default. The nullable wrapper lets a {@code -user.yml} file override an
+     * explicit {@code true} with {@code false}.</p>
+     */
+    private Boolean wakeUpMidiInterface;
+    /**
      * Optional limit to output messages in bytes per sec.
      */
     private Integer outputBandWidth;
@@ -128,6 +136,10 @@ public class MidiDeviceDefinition {
      */
     public MidiFirewall getFirewall() {
         return firewall == null ? MidiFirewall.INACTIVE : firewall;
+    }
+
+    public boolean isWakeUpMidiInterface() {
+        return Boolean.TRUE.equals(wakeUpMidiInterface);
     }
 
     public Optional<MidiDeviceMode> getMode(String mode) {

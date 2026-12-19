@@ -50,7 +50,9 @@ each song:
     D:\Songs\So What\so-what.mpm
 
 Name it with the .mpm extension: the installer registers that extension, so a double click on the
-file starts MPM with that project and restores every device of the song ("total recall").
+file starts MPM with that project. The menu "Devices > Total recall on Start" controls whether the
+project restores every device of the song at startup ("total recall"); "Devices > Total recall now"
+runs the same recall on demand. The setting is saved in the project file.
 
 Close a running MPM before opening another project: a second instance would take the MIDI ports
 again.

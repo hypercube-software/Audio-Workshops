@@ -418,6 +418,9 @@ public class MidiDeviceLibrary {
         if (user.getRemotePassword() != null) {
             org.setRemotePassword(user.getRemotePassword());
         }
+        if (user.getWakeUpMidiInterface() != null) {
+            org.setWakeUpMidiInterface(user.getWakeUpMidiInterface());
+        }
         if (user.getFirewall()
                 .isEnabled()) {
             org.setFirewall(MidiFirewall.merge(org.getFirewall(), user.getFirewall()));

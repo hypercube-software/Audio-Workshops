@@ -192,8 +192,9 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <!-- Mockito 5 uses the inline mock maker and self-attaches to the JVM. Load it as
-                         an agent so JDK 21+ does not warn about dynamic agent loading. -->
-                    <argLine>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar -Xshare:off</argLine>
+                         an agent so JDK 21+ does not warn about dynamic agent loading.
+                         JavaFX 26 ships a headless Glass platform so FXML tests run on CI without a display. -->
+                    <argLine>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar -Xshare:off -Dglass.platform=headless -Dprism.order=sw</argLine>
                 </configuration>
             </plugin>
             <plugin>
