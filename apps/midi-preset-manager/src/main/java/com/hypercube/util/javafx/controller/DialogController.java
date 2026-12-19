@@ -1,6 +1,8 @@
 package com.hypercube.util.javafx.controller;
 
 import com.hypercube.mpm.javafx.error.ApplicationError;
+import com.hypercube.mpm.javafx.widgets.dialog.MpmDialog;
+import com.hypercube.mpm.javafx.widgets.dialog.MpmDialogLayout;
 import com.hypercube.util.javafx.view.View;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Rectangle2D;
@@ -29,14 +31,29 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
             // Creating the view will automatically load the FXML and create the controller for us
             ViewClass dialog = viewClass.getDeclaredConstructor()
                     .newInstance();
+            Parent root = (Parent) dialog;
+            boolean wrapped = false;
+            if (dialog instanceof MpmDialog mpmDialog) {
+                MpmDialogLayout layout = new MpmDialogLayout();
+                layout.getCtrl()
+                        .setTitle(mpmDialog.getTitle());
+                layout.getCtrl()
+                        .setContent(mpmDialog);
+                root = layout;
+                wrapped = true;
+            }
             Stage dialogStage = new Stage();
             dialogStage.setAlwaysOnTop(modal);
             dialogStage.initModality(modal ? Modality.APPLICATION_MODAL : Modality.NONE);
             dialogStage.initStyle(StageStyle.TRANSPARENT);
-            dialogStage.setScene(new Scene((Parent) dialog, Color.TRANSPARENT));
+            dialogStage.setScene(new Scene(root, Color.TRANSPARENT));
             dialogStage.initOwner(owner);
             dialog.getCtrl().dialogStage = dialogStage;
             dialog.getCtrl().dialogIcon = dialogIcon;
+            if (wrapped) {
+                ((DialogController<?, ?>) dialog.getCtrl())
+                        .makeDialogDraggable(root);
+            }
             return dialog.getCtrl();
         } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
                  NoSuchMethodException e) {
@@ -134,7 +151,9 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
 
     @Override
     public void onViewLoaded() {
-        makeDialogDraggable(getView());
+        if (!(getView() instanceof MpmDialog)) {
+            makeDialogDraggable(getView());
+        }
     }
 
     private void makeDialogDraggable(Node node) {

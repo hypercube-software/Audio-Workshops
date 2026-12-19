@@ -299,15 +299,26 @@ Consequences:
 
 ### 4.5 Dialogue controllers
 
-- Every dialog title uses the shared class `dialogTitle` from `DialogCommon.css`
-  (26px, `-accent-color`, left aligned) and is placed at the top-left of the card, like
-  `ModulationMatrixDialog`:
+- Editing dialogs (Project Editor, Device Toolbox, Midi Device Library, Modulation Matrix, ...)
+  extend the shared base class `MpmDialog` and set their title as a root attribute:
   ```xml
-  <Label fx:id="textHeader" pickOnBounds="false" styleClass="dialogTitle" text="Project Editor"
-         GridPane.halignment="LEFT" GridPane.rowIndex="0"/>
+  <fx:root xmlns:fx="http://javafx.com/fxml/1" type="com.hypercube.mpm.javafx.widgets.dialog.MpmDialog"
+           fx:controller="com.hypercube.mpm.javafx.widgets.dialog.project.ProjectDialogController"
+           stylesheets="@ProjectDialog.css" title="Project Editor" vgap="10.0" minWidth="500.0">
+      <!-- content rows only -->
+  </fx:root>
   ```
-  Never center the title (no `halignment="CENTER"` on the title column and no overriding CSS),
-  and never hardcode an ad-hoc header colour or font.
+  `DialogController.buildDialog` wraps every `MpmDialog` in the shared parent FXML
+  `MpmDialogLayout.fxml`, which owns the shadow, card, `dialogTitle` header, title/content
+  spacing and standard padding (outer shadow margin 20, card padding top/bottom 20 and
+  left/right 24). A dialog FXML must never redeclare the shadow, card, title label, outer
+  padding or horizontal margins; it only declares its content rows and its action bar.
+- The title is rendered once by `MpmDialogLayout` using the shared `dialogTitle` class from
+  `DialogCommon.css` (26px, `-accent-color`, left aligned). Never center the title and never
+  hardcode an ad-hoc header colour or font.
+- Standard action bar: `HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0"` with
+  optional left actions, `<Region HBox.hgrow="ALWAYS"/>`, then `Save to disk` and
+  `Cancel`/`Close` on the right.
 - A dialog controller extends `DialogController<XxxDialog, M>` and is annotated
   `@JavaFXSpringController`.
 - `DialogController.buildDialog(XxxDialog.class, ownerStage, DialogIcon.INFO, true)` returns the
@@ -483,6 +494,8 @@ public class SelectionChangedEvent<T> extends Event {
 - Binding derived UI state in Java (`disableProperty().bind(...)`, `visibleProperty().bind(...)`,
   `textProperty().bind(...)`, ...) when an FXML expression can declare it.
 - Centering a dialog title or styling it outside the shared `dialogTitle` class.
+- Redeclaring the dialog shadow, card, title label, outer padding or horizontal margins in an
+  editing dialog FXML; extend `MpmDialog` instead.
 - Creating an iconic button from scratch (custom graphic `Region` and `.icon-*` CSS in a dialog
   or widget) instead of reusing `IconButton`.
 - A boolean widget property declared as `String`.
