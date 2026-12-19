@@ -97,7 +97,7 @@ public class MidiPresetBuilder {
         var device = ctx.getDevice();
         MidiBankFormat midiBankFormat = device.getPresetFormat();
         String bankCommand = bank.getCommand();
-        int bankId = BANK_FORMAT_WITHOUT_BANK_ID.contains(midiBankFormat) ? -1 : device.getBankId(bank.getName());
+        int bankId = BANK_FORMAT_WITHOUT_BANK_ID.contains(midiBankFormat) ? -1 : device.getBankId(bank);
         if (bankCommand == null && !BANK_FORMAT_WITHOUT_COMMAND.contains(midiBankFormat)) {
             throw new MidiConfigError("Bank command is mandatory for preset format " + midiBankFormat);
         }

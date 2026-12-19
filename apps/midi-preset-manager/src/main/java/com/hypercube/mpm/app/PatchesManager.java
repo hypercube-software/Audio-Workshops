@@ -241,7 +241,8 @@ public class PatchesManager {
                 .endsWith(".yml")) {
             MidiDevicePreset preset = cfg.getMidiDeviceLibrary()
                     .getDevice(patch.getDevice())
-                    .flatMap(device -> device.getBank(patch.getBank()))
+                    .flatMap(device -> device.getMode(patch.getMode()))
+                    .flatMap(mode -> mode.getBank(patch.getBank()))
                     .flatMap(bank -> bank.getPresets()
                             .stream()
                             .filter(p -> p.command()
@@ -274,7 +275,8 @@ public class PatchesManager {
                 .endsWith(".syx")) {
             MidiDevicePreset preset = cfg.getMidiDeviceLibrary()
                     .getDevice(patch.getDevice())
-                    .flatMap(device -> device.getBank(patch.getBank()))
+                    .flatMap(device -> device.getMode(patch.getMode()))
+                    .flatMap(mode -> mode.getBank(patch.getBank()))
                     .flatMap(bank -> bank.getPresets()
                             .stream()
                             .filter(p -> p.filename()

@@ -48,13 +48,6 @@ public class CS1XPresetsHTMLParser {
 
     private final File htmlFile;
 
-    private static String xgBankName(int bankNum) {
-        String key = "0-%d".formatted(bankNum);
-        String name = XGSpecParser.getBankNames()
-                .get(key);
-        return name != null ? name : "XG %03d".formatted(bankNum);
-    }
-
     public void parse() throws IOException {
         Document doc = Jsoup.parse(Files.readString(htmlFile.toPath()));
         Elements tables = doc.select("table");
@@ -232,7 +225,7 @@ public class CS1XPresetsHTMLParser {
                 .stream()
                 .sorted()
                 .toList()) {
-            String name = xgBankName(bank);
+            String name = "XG %03d".formatted(bank);
             String command = "$%04X".formatted(bank);
             String domain = consolidateZeroBased(domains.get(bank));
             banks.put(name, "%s %s".formatted(command, domain));
