@@ -34,15 +34,18 @@
                     </StackPane.margin>
                 </IconButton>
             </StackPane>
-            <IconButton onAction="#onSaveSysEx" iconClass="icon-backup" tooltipText="Save Patch"/>
-            <IconButton onAction="#onRestoreSysEx" iconClass="icon-restore" tooltipText="Restore SysEx"/>
-            <IconButton onAction="#onDeletePatch" iconClass="icon-remove" tooltipText="Delete Preset"/>
+            <IconButton onAction="#onSaveSysEx" iconClass="icon-backup" styleClass="icon-button, patch-action-button"
+                        tooltipText="Save Patch"/>
+            <IconButton onAction="#onRestoreSysEx" iconClass="icon-restore" styleClass="icon-button, patch-action-button"
+                        tooltipText="Restore SysEx"/>
+            <IconButton onAction="#onDeletePatch" iconClass="icon-remove" styleClass="icon-button, patch-action-button"
+                        tooltipText="Delete Preset"/>
         </children>
         <GridPane.margin>
             <Insets/>
         </GridPane.margin>
         <padding>
-            <Insets left="10.0" right="10.0"/>
+            <Insets bottom="1.0" left="10.0" right="10.0"/>
         </padding>
     </HBox>
     <TableView fx:id="patchList" editable="true" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS">

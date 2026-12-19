@@ -30,6 +30,9 @@
 .patch-search-clear:hover .icon-cancel {
     -fx-background-color: #444444;
 }
+.attributeSelectorHeader .patch-action-button {
+    -fx-padding: 4px;
+}
 .InfoBar .label {
     -fx-text-fill: white;
 }
