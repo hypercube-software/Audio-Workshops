@@ -170,6 +170,54 @@ class PatchSelectorTest {
         }
     }
 
+    @Test
+    void clearSearchButtonClearsPatchNameFilter() throws Exception {
+        boolean previousLaunchMode = ControllerHelper.isNonSceneBuilderLaunch();
+        ControllerHelper.setNonSceneBuilderLaunch(true);
+        MainModel model = MainModel.getObservableInstance();
+        String previousFilter = model.getCurrentPatchNameFilter();
+        try {
+            JavaFxTestSupport.runOnFxThread(() -> {
+                model.getDeviceStates()
+                        .clear();
+                model.setCurrentDeviceState(null);
+                DeviceState state = ModelHelper.forgeMMVM(new DeviceState());
+                state.setId(new DeviceStateId("TestDevice", "TestMode", 0));
+                Patch p1 = new Patch(null, "TestDevice", "TestMode", "Bank", "First", "Category", "00", null, 0, 0);
+                state.setCurrentSearchOutput(List.of(p1));
+                state.setCurrentPatch(p1);
+                model.getDeviceStates()
+                        .put(state.getId(), state);
+                model.setCurrentDeviceState(state);
+
+                PatchSelector selector = new PatchSelector();
+                Stage stage = new Stage();
+                stage.setScene(new Scene(selector, 600, 400));
+                try {
+                    stage.show();
+                    PatchSelectorController controller = selector.getCtrl();
+                    controller.searchBox.setText("first");
+                    assertEquals(true, controller.clearSearchButton.isVisible());
+
+                    controller.clearSearchButton.fire();
+
+                    assertEquals("", controller.searchBox.getText());
+                    assertEquals(false, controller.clearSearchButton.isVisible());
+                } finally {
+                    stage.close();
+                }
+            });
+        } finally {
+            JavaFxTestSupport.runOnFxThread(() -> {
+                model.getDeviceStates()
+                        .clear();
+                model.setCurrentDeviceState(null);
+                model.setCurrentPatchNameFilter(previousFilter);
+            });
+            ControllerHelper.setNonSceneBuilderLaunch(previousLaunchMode);
+        }
+    }
+
     private static void fireMouse(javafx.scene.Node node, javafx.event.EventType<MouseEvent> type) {
         Event.fireEvent(node, new MouseEvent(type, 0, 0, 0, 0,
                 MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));

@@ -6,6 +6,7 @@ import com.hypercube.mpm.javafx.event.ScoreChangedEvent;
 import com.hypercube.mpm.javafx.event.SearchPatchesEvent;
 import com.hypercube.mpm.javafx.event.SelectionChangedEvent;
 import com.hypercube.mpm.javafx.widgets.WidgetIdentifiers;
+import com.hypercube.mpm.javafx.widgets.button.IconButton;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.mpm.model.Patch;
 import com.hypercube.util.javafx.controller.Controller;
@@ -53,6 +54,8 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
     TableView<Patch> patchList;
     @FXML
     TextField searchBox;
+    @FXML
+    IconButton clearSearchButton;
     @FXML
     PatchScore scoreFilter;
     @FXML
@@ -123,6 +126,9 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
         currentPatchNameFilterProperty = resolvePath("model.currentPatchNameFilter");
         searchBox.textProperty()
                 .bindBidirectional(currentPatchNameFilterProperty);
+        clearSearchButton.visibleProperty()
+                .bind(searchBox.textProperty()
+                        .isNotEmpty());
 
         addEventListener(ScoreChangedEvent.class, this::onScoreChangedEventChanged);
 
@@ -246,6 +252,13 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
     @FXML
     private void onSearch(ActionEvent actionEvent) {
         refreshSearch();
+    }
+
+    @FXML
+    private void onClearSearch(ActionEvent event) {
+        searchBox.clear();
+        refreshSearch();
+        searchBox.requestFocus();
     }
 
     private void refreshSearch() {

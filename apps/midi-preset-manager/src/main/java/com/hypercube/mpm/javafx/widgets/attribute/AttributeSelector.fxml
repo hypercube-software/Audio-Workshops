@@ -27,8 +27,8 @@
     <opaqueInsets>
         <Insets bottom="2.0"/>
     </opaqueInsets>
-    <HBox alignment="CENTER_LEFT" styleClass="attributeSelectorHeader" GridPane.hgrow="ALWAYS" GridPane.rowIndex="0"
-          GridPane.valignment="CENTER" GridPane.vgrow="NEVER">
+    <HBox alignment="CENTER_LEFT" prefHeight="35.0" styleClass="attributeSelectorHeader" GridPane.hgrow="ALWAYS" GridPane.rowIndex="0"
+          GridPane.valignment="TOP" GridPane.vgrow="NEVER">
         <IconButton fx:id="addButton" iconClass="icon-add" styleClass="small-icon-button"
                     tooltipText="Add..."
                     onAction="#onEditButtonClick"
