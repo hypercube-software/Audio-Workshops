@@ -396,7 +396,7 @@ deviceModes:
         - "00007D | Sound FX | Helicopter"
         - "00007E | Sound FX | Applause"
         - "00007F | Sound FX | Gunshot"
-      XG 001:
+      XG 001 (KSP):
         presets:
         - "000100 | Piano | Grand Piano KSP"
         - "000101 | Piano | Bright Piano KSP"
@@ -408,18 +408,18 @@ deviceModes:
         - "000107 | Piano | Clavi KSP"
         - "00010B | Chromatic Percussion | Vibraphone KSP"
         - "00010C | Chromatic Percussion | Marimba KSP"
-      XG 003:
+      XG 003 (Stereo):
         presets:
         - "000330 | Ensemble | Stereo Strings"
         - "000331 | Ensemble | Stereo Slow Strings"
         - "000334 | Ensemble | Stereo Choir"
-      XG 006:
+      XG 006 (Single):
         presets:
         - "000627 | Bass | Mellow Synth Bass"
         - "00063C | Brass | French Horn Solo"
         - "000650 | Synth lead | Square Lead 2"
         - "000651 | Synth lead | Sawtooth Lead 2"
-      XG 008:
+      XG 008 (Slow):
         presets:
         - "000828 | Strings | Slow Violin"
         - "00082C | Strings | Slow Tremolo Strings"
@@ -428,16 +428,16 @@ deviceModes:
         - "000850 | Synth lead | LM Square"
         - "000851 | Synth lead | Thick Sawtooth"
         - "000866 | Synth SFX | Echoes 2"
-      XG 012:
+      XG 012 (Fast Decay):
         presets:
         - "000C27 | Bass | Sequenced Bass"
         - "000C3E | Brass | Quack Brass"
         - "000C62 | Synth SFX | Synth Drum Comp"
-      XG 014:
+      XG 014 (Double Attack):
         presets:
         - "000E62 | Synth SFX | Popcorn"
         - "000E66 | Synth SFX | Echo Pan"
-      XG 016:
+      XG 016 (Bright 1):
         presets:
         - "001018 | Guitar | Nylon Guitar 2"
         - "001019 | Guitar | Steel Guitar 2"
@@ -446,11 +446,11 @@ deviceModes:
         - "00103A | Brass | Tuba 2"
         - "001057 | Synth lead | Big & Low"
         - "001059 | Synth Pad | Thick Pad"
-      XG 017:
+      XG 017 (Bright 2):
         presets:
         - "001138 | Brass | Bright Trumpet"
         - "001159 | Synth Pad | Soft Pad"
-      XG 018:
+      XG 018 (Dark 1):
         presets:
         - "001200 | Piano | Mellow Grand Piano"
         - "001204 | Piano | Mellow Electric Piano 1"
@@ -465,19 +465,19 @@ deviceModes:
         - "001259 | Synth Pad | Sine Pad"
         - "001262 | Synth SFX | Tiny Bells"
         - "001263 | Synth SFX | Warm Atmosphere"
-      XG 019:
+      XG 019 (Dark 2):
         presets:
         - "001327 | Bass | Synth Bass 2 Dark"
         - "001350 | Synth lead | Shroud"
         - "001351 | Synth lead | Digital Sawtooth"
         - "001363 | Synth SFX | Hollow Release"
-      XG 020:
+      XG 020 (Resonant):
         presets:
         - "001426 | Bass | Fast Resonant Bass"
         - "00143E | Brass | Resonant Synth Brass"
         - "001451 | Synth lead | Big Lead"
         - "00145F | Synth Pad | Shwimmer"
-      XG 024:
+      XG 024 (Attack):
         presets:
         - "001811 | Organ | 70's Percussive Organ 1"
         - "001826 | Bass | Acid Bass"
@@ -485,12 +485,12 @@ deviceModes:
         - "00183E | Brass | Poly Brass"
         - "001851 | Synth lead | Heavy Synth"
         - "001855 | Synth lead | Synth Aahs"
-      XG 025:
+      XG 025 (Release):
         presets:
         - "001906 | Piano | Harpsichord 2"
         - "001918 | Guitar | Nylon Guitar 3"
         - "001951 | Synth lead | Waspy Synth"
-      XG 027:
+      XG 027 (Resonant Sweep):
         presets:
         - "001B07 | Piano | Clavi Wah"
         - "001B21 | Bass | Flange Bass"
@@ -499,11 +499,11 @@ deviceModes:
         - "001B3E | Brass | Synth Brass 3"
         - "001B5F | Synth Pad | Converge"
         - "001B61 | Synth SFX | Prologue"
-      XG 028:
+      XG 028 (Muted):
         presets:
         - "001C22 | Bass | Muted Pick Bass"
         - "001C69 | Ethnic | Muted Banjo"
-      XG 032:
+      XG 032 (Detune 1):
         presets:
         - "002002 | Piano | Detuned CP80"
         - "002004 | Piano | Chorus Electric Piano 1"
@@ -523,18 +523,18 @@ deviceModes:
         - "00203C | Brass | French Horn 2"
         - "00203E | Brass | Jump Brass"
         - "002068 | Ethnic | Detuned Sitar"
-      XG 033:
+      XG 033 (Detune 2):
         presets:
         - "002105 | Piano | DX Electric Piano Hard"
         - "002110 | Organ | 60's Drawbar Organ 1"
         - "002111 | Organ | Light Organ"
         - "002123 | Bass | Fretless Bass 3"
-      XG 034:
+      XG 034 (Detune 3):
         presets:
         - "002205 | Piano | DX Legend"
         - "002210 | Organ | 60's Drawbar Organ 2"
         - "002223 | Bass | Fretless Bass 4"
-      XG 035:
+      XG 035 (Octave 1):
         presets:
         - "002306 | Piano | Harpsichord 3"
         - "00230F | Chromatic Percussion | Dulcimer 2"
@@ -548,18 +548,18 @@ deviceModes:
         - "002356 | Synth lead | Big Five"
         - "002362 | Synth SFX | Round Glockenspiel"
         - "002368 | Ethnic | Sitar 2"
-      XG 036:
+      XG 036 (Octave 2):
         presets:
         - "002410 | Organ | Drawbar Organ 2"
-      XG 037:
+      XG 037 (5th 1):
         presets:
         - "002510 | Organ | 60's Drawbar Organ 3"
         - "002511 | Organ | Percussive Organ 2"
         - "00253C | Brass | Horn Orchestra"
-      XG 038:
+      XG 038 (5th 2):
         presets:
         - "002610 | Organ | Even Bar"
-      XG 040:
+      XG 040 (Tutti 1):
         presets:
         - "002800 | Piano | Piano Strings"
         - "002802 | Piano | Layered CP 1"
@@ -588,7 +588,7 @@ deviceModes:
         - "002851 | Synth lead | Pulse Sawtooth"
         - "002862 | Synth SFX | Glockenspiel Chimes"
         - "002863 | Synth SFX | Nylon Electric Piano"
-      XG 041:
+      XG 041 (Tutti 2):
         presets:
         - "002900 | Piano | Dream"
         - "002902 | Piano | Layered CP 2"
@@ -605,13 +605,13 @@ deviceModes:
         - "002942 | Reed | Soft Tenor Sax"
         - "002951 | Synth lead | Dr. Lead"
         - "002962 | Synth SFX | Clear Bells"
-      XG 042:
+      XG 042 (Tutti 3):
         presets:
         - "002A05 | Piano | DX Koto Electric Piano"
         - "002A30 | Ensemble | Tremolo Orchestra"
         - "002A3D | Brass | Mellow Brass"
         - "002A62 | Synth SFX | Chorus Bells"
-      XG 043:
+      XG 043 (Velo-Switch):
         presets:
         - "002B18 | Guitar | Velocity Guitar Harmonics"
         - "002B1C | Guitar | Funk Guitar 2"
@@ -619,7 +619,7 @@ deviceModes:
         - "002B21 | Bass | Finger Slap Bass"
         - "002B25 | Bass | Velocity Switch Slap"
         - "002B41 | Reed | Hyper Alto Sax"
-      XG 045:
+      XG 045 (Velo-Xfade):
         presets:
         - "002D04 | Piano | Velocity Crossfade Electric Piano 1"
         - "002D05 | Piano | Velocity Crossfade Electric Piano 2"
@@ -632,7 +632,7 @@ deviceModes:
         - "002D3F | Brass | Analog Velocity Brass 2"
         - "002D51 | Synth lead | Velocity Lead"
         - "002D60 | Synth SFX | Clavi Pad"
-      XG 064:
+      XG 064 (Other waves 1):
         presets:
         - "004004 | Piano | 60's Electric Piano 1"
         - "004007 | Piano | Pulse Clavi"
@@ -674,7 +674,7 @@ deviceModes:
         - "00406F | Ethnic | Shanai 2"
         - "004075 | Percussive | Melodic Tom 2"
         - "004076 | Percussive | Analog Tom"
-      XG 065:
+      XG 065 (Other waves 2):
         presets:
         - "004107 | Piano | Pierce Clavi"
         - "004110 | Organ | 70's Drawbar Organ 2"
@@ -700,7 +700,7 @@ deviceModes:
         - "004166 | Synth SFX | Big Pan"
         - "004175 | Percussive | Real Tom"
         - "004176 | Percussive | Electronic Percussion"
-      XG 066:
+      XG 066 (Other waves 3):
         presets:
         - "004210 | Organ | Cheezy Organ"
         - "004212 | Organ | Fast Rotary"
@@ -716,7 +716,7 @@ deviceModes:
         - "004265 | Synth SFX | Ring Pad"
         - "004266 | Synth SFX | Synth Piano"
         - "004275 | Percussive | Rock Tom"
-      XG 067:
+      XG 067 (Other waves 4):
         presets:
         - "004310 | Organ | Drawbar Organ 3"
         - "00435A | Synth Pad | Square Pad"
@@ -725,27 +725,27 @@ deviceModes:
         - "004363 | Synth SFX | Planet"
         - "004365 | Synth SFX | Ritual"
         - "004366 | Synth SFX | Creation"
-      XG 068:
+      XG 068 (Other waves 5):
         presets:
         - "004462 | Synth SFX | Vibraphone Bells"
         - "004465 | Synth SFX | To Heaven"
         - "004466 | Synth SFX | Star Dust"
-      XG 069:
+      XG 069 (Other waves 6):
         presets:
         - "004562 | Synth SFX | Digital Bells"
         - "004566 | Synth SFX | Resonant & Panning"
-      XG 070:
+      XG 070 (Other waves 7):
         presets:
         - "004662 | Synth SFX | Air Bells"
         - "004665 | Synth SFX | Night"
-      XG 071:
+      XG 071 (Other waves 8):
         presets:
         - "004762 | Synth SFX | Bell Harp"
         - "004765 | Synth SFX | Glisten"
-      XG 072:
+      XG 072 (Other waves 9):
         presets:
         - "004862 | Synth SFX | Gamelimba"
-      XG 096:
+      XG 096 (Other instr 1):
         presets:
         - "00600E | Chromatic Percussion | Church Bells"
         - "00600F | Chromatic Percussion | Cimbalom"
@@ -763,7 +763,7 @@ deviceModes:
         - "006070 | Percussive | Bonang"
         - "006073 | Percussive | Castanets"
         - "006074 | Percussive | Gran Cassa"
-      XG 097:
+      XG 097 (Other instr 2):
         presets:
         - "00610C | Chromatic Percussion | Balimba"
         - "00610E | Chromatic Percussion | Carillon"
@@ -775,19 +775,19 @@ deviceModes:
         - "00616F | Ethnic | Hichiriki"
         - "006170 | Percussive | Altair"
         - "006172 | Percussive | Glass Percussion"
-      XG 098:
+      XG 098 (Other instr 3):
         presets:
         - "00620C | Chromatic Percussion | Log Drums"
         - "006269 | Ethnic | Oud"
         - "006270 | Percussive | Gamelan Gongs"
         - "006272 | Percussive | Thai Bells"
-      XG 099:
+      XG 099 (Other instr 4):
         presets:
         - "006370 | Percussive | Stereo Gamelan Gongs"
-      XG 100:
+      XG 100 (Other instr 5):
         presets:
         - "006470 | Percussive | Rama Cymbal"
-      XG 101:
+      XG 101 (Other instr 6):
         presets:
         - "006570 | Percussive | Asian Bells"
       XG DRUM KITS:

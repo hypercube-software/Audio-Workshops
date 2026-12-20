@@ -54,7 +54,7 @@ public class XGSpecParser {
         map.put("0-19", "XG 019 (Dark 2)");
         map.put("0-20", "XG 020 (Resonant)");
         map.put("0-21", "XG 021 (LFO Cutoff Freq)");
-        map.put("0-22", "XG 021 (Velo Cutoff Freq)");
+        map.put("0-22", "XG 022 (Velo Cutoff Freq)");
         map.put("0-24", "XG 024 (Attack)");
         map.put("0-25", "XG 025 (Release)");
         map.put("0-26", "XG 026 (Sweep)");
