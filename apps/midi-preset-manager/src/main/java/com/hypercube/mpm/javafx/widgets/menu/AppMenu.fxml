@@ -15,10 +15,10 @@
         <MenuItem text="Exit" onAction="#onMenuExit"/>
     </Menu>
     <Menu text="Devices">
-        <CheckMenuItem fx:id="menuTotalRecallOnStart" text="Total recall on Start"
-                       onAction="#onMenuTotalRecallOnStart"/>
-        <MenuItem text="Total recall now"
-                  onAction="#onMenuTotalRecallNow"/>
+        <MenuItem text="Devices ports..."
+                  onAction="#onMenuDevicesPorts"/>
+        <MenuItem text="Modulation matrix..." onAction="#onMenuModulationMatrix"/>
+        <MenuItem text="DAW Modulation Matrix..." onAction="#onMenuDawModulationMatrix"/>
         <SeparatorMenuItem/>
         <MenuItem text="Reload Midi Device Library..."
                   onAction="#onMenuReloadMidiDeviceLibrary"/>
@@ -34,15 +34,16 @@
                   onAction="#onMenuOpenDeviceToolBox"/>
     </Menu>
     <Menu text="Midi">
+        <CheckMenuItem fx:id="menuTotalRecallOnStart" text="Total recall on Start"
+                       onAction="#onMenuTotalRecallOnStart"/>
+        <MenuItem text="Total recall now"
+                  onAction="#onMenuTotalRecallNow"/>
+        <SeparatorMenuItem/>
         <MenuItem text="All notes off"
                   onAction="#onMenuAllNotesOff"/>
         <SeparatorMenuItem/>
         <MenuItem text="Rescan MIDI ports..."
                   onAction="#onMenuScanMidiPorts"/>
-        <MenuItem text="Devices ports..."
-                  onAction="#onMenuDevicesPorts"/>
-        <SeparatorMenuItem/>
-        <MenuItem text="Modulation matrix..." onAction="#onMenuModulationMatrix"/>
     </Menu>
     <Menu text="Server">
         <MenuItem text="Start server" onAction="#onMenuStartServer"

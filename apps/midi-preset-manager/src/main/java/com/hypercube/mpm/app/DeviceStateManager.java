@@ -2,6 +2,7 @@ package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.ProjectConfiguration;
+import com.hypercube.mpm.midi.MidiInputs;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialog;
@@ -589,22 +590,7 @@ public class DeviceStateManager {
      */
     private List<String> buildMidiInPortsList() {
         var cfg = configurationService.getProjectConfiguration();
-        List<String> list = cfg.getMidiPortsManager()
-                .getInputs()
-                .stream()
-                .map(port -> {
-                    for (var device : cfg.getMidiDeviceLibrary()
-                            .getDevices()
-                            .values()) {
-                        if (port.getName()
-                                .equals(device.getInputMidiDevice())) {
-                            return device.getDeviceName();
-                        }
-                    }
-                    return port.getName();
-                })
-                .sorted()
-                .toList();
+        List<String> list = MidiInputs.labels(cfg);
         log.info("Rebuild MIDI IN ports and device list: {}", String.join(",", list));
         return list;
     }

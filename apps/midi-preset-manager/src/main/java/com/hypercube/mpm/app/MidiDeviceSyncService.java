@@ -235,8 +235,13 @@ public class MidiDeviceSyncService {
             final MidiPreset midiPreset;
             var mode = device.getMode(selectedPatch.getMode())
                     .orElseThrow();
-            var bank = mode.getBank(selectedPatch.getBank())
-                    .orElseThrow();
+            // A mode can delegate some channels to another mode's banks through sub-banks
+            // (e.g. CS2x Performance mode on channels 4-15 uses the XG banks).
+            var bank = (selectedPatch.getChannel() == null
+                    ? mode.findBank(selectedPatch.getBank())
+                    : mode.getBank(selectedPatch.getBank(), selectedPatch.getChannel()))
+                    .orElseThrow(() -> new com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError(
+                            "Unknown bank '%s' for mode '%s' on device '%s'".formatted(selectedPatch.getBank(), selectedPatch.getMode(), device.getDeviceName())));
             var program = Integer.parseInt(selectedPatch.getCommand(), 16) & 0x7F;
             int zeroBasedChannel = selectedPatch.getChannel() == null ? bank.getZeroBasedChannel() : selectedPatch.getChannel();
             midiPreset = MidiPresetBuilder.parse(device, mode, bank, program, zeroBasedChannel);

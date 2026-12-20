@@ -73,7 +73,7 @@ public class CustomMidiEvent extends MidiEvent {
                     } else if (id == NRPN_LSB_VALUE) {
                         return "%s NRPN LSB VALUE %d".formatted(getHexValues(), value);
                     } else {
-                        return "%s CC $%02X/%d".formatted(getHexValues(), id, id);
+                        return "%s %s".formatted(getHexValues(), MidiControlNames.nameOrFallback(id));
                     }
 
                 } else {

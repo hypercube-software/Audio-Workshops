@@ -8,6 +8,7 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.io.request.MidiRequ
 import com.hypercube.workshop.midiworkshop.api.sysex.util.SysExTemplate;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -252,6 +254,26 @@ class MidiTransformerTest {
             prevCCValue = ccValue;
             x++;
         }
+    }
+
+    @Test
+    void notifiesTheRescaledTargetValueForEachMapping() throws InvalidMidiDataException {
+        MidiDeviceController src = MidiDeviceController.of("1D3D | Filter Freq | CC_MSB_LSB | 0 | 1000");
+        MidiDeviceController dst = MidiDeviceController.of("4A | Cutoff | CC | 0 | 127");
+        List<MidiControllerValueEvent> events = new ArrayList<>();
+        MidiTransformer transformer = new MidiTransformer(null, null, null,
+                List.of(new MidiControllerMapping(src, dst)), events::add);
+
+        for (CustomMidiEvent event : forgeCustomMidiEvents(src, true, 1000)) {
+            transformer.transform(0, event);
+        }
+
+        assertFalse(events.isEmpty());
+        MidiControllerValueEvent last = events.getLast();
+        assertEquals(src, last.sourceController());
+        assertEquals(dst, last.targetController());
+        assertEquals(1000, last.sourceValue());
+        assertEquals(127, last.targetValue());
     }
 
     @ParameterizedTest

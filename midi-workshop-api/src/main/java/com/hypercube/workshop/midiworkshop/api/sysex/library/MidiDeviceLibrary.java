@@ -57,6 +57,11 @@ public class MidiDeviceLibrary {
     private final Map<Long, MidiDeviceDefinition> devicesPerNetworkId = new ConcurrentHashMap<>();
     @Getter
     private boolean loaded;
+    /**
+     * Folder the library was last loaded from. Used to write new user device definitions.
+     */
+    @Getter
+    private File libraryFolder;
 
     /**
      * Custom patches are *.syx files in the custom bank folder
@@ -110,6 +115,7 @@ public class MidiDeviceLibrary {
      * @param libraryFolder folder containing the device definitions
      */
     public void loadLibrary(File libraryFolder) {
+        this.libraryFolder = libraryFolder;
         devices.clear();
         devicesPerNetworkId.clear();
         NetworkClientCredentials.clear();
@@ -193,6 +199,14 @@ public class MidiDeviceLibrary {
                 .toLowerCase(Locale.ROOT);
         return fileName.endsWith("-presets.yml") || fileName.endsWith("-presets.yaml")
                 || fileName.endsWith("-user.yml") || fileName.endsWith("-user.yaml");
+    }
+
+    /**
+     * Register a definition created or modified by the application (for instance a device built
+     * from a raw MIDI input port during MIDI learn).
+     */
+    public void addOrMergeDefinition(MidiDeviceDefinition definition) {
+        registerDefinition(definition);
     }
 
     /**
@@ -397,6 +411,7 @@ public class MidiDeviceLibrary {
      * @return merged setting
      */
     private MidiDeviceDefinition mergeDevices(MidiDeviceDefinition org, MidiDeviceDefinition user) {
+        // The device name and brand of a factory definition are immutable.
         if (user.getInputMidiDevice() != null) {
             org.setInputMidiDevice(user.getInputMidiDevice());
         }
@@ -425,6 +440,7 @@ public class MidiDeviceLibrary {
                 .isEnabled()) {
             org.setFirewall(MidiFirewall.merge(org.getFirewall(), user.getFirewall()));
         }
+        mergeControllers(org, user);
         for (var mode : user.getDeviceModes()
                 .values()) {
             if (!org.getDeviceModes()
@@ -448,6 +464,30 @@ public class MidiDeviceLibrary {
                         .stream())
                 .toList());
         return org;
+    }
+
+    /**
+     * Merge the user controllers over the factory ones, by {@link ControllerKey}. A user
+     * controller with the same key as a factory controller overrides its name and range.
+     */
+    private void mergeControllers(MidiDeviceDefinition org, MidiDeviceDefinition user) {
+        if (user.getControllers() == null || user.getControllers()
+                .isEmpty()) {
+            return;
+        }
+        Map<ControllerKey, MidiDeviceController> merged = new LinkedHashMap<>();
+        if (org.getControllers() != null) {
+            org.getControllers()
+                    .forEach(controller -> merged.put(controller.getKey(), controller));
+        }
+        for (MidiDeviceController controller : user.getControllers()) {
+            MidiDeviceController previous = merged.put(controller.getKey(), controller);
+            if (previous != null) {
+                log.info("Device '{}': user controller '{}' overrides '{}' ({})",
+                        org.getDeviceName(), controller.getName(), previous.getName(), controller.getKey());
+            }
+        }
+        org.setControllers(new ArrayList<>(merged.values()));
     }
 
     private void mergeMode(MidiDeviceMode org, MidiDeviceMode current) {

@@ -1,16 +1,21 @@
 package com.hypercube.mpm.javafx.widgets.dialog.ports;
 
+import com.hypercube.mpm.config.DeviceControllersYaml;
+import com.hypercube.mpm.config.MpmYaml;
 import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Write the user overrides of a device definition in its {@code -user.yml} file.
@@ -18,153 +23,249 @@ import java.util.List;
  * dialog are preserved.</p>
  */
 @UtilityClass
+@Slf4j
 public class DevicePortsYaml {
     public static final String INPUT_MIDI_DEVICE_YAML_DEFINITION = "inputMidiDevice:";
     public static final String OUTPUT_MIDI_DEVICE_YAML_DEFINITION = "outputMidiDevice:";
     public static final String DAW_MIDI_DEVICE_YAML_DEFINITION = "dawMidiDevice:";
     public static final String REMOTE_PASSWORD_YAML_DEFINITION = "remotePassword:";
+    public static final String BRAND_YAML_DEFINITION = "brand:";
+    public static final String DEVICE_NAME_YAML_DEFINITION = "deviceName:";
 
     public void save(MidiDeviceDefinition device) {
-        File definitionFile = device.getDefinitionFile();
-        File userFile = new File(definitionFile.getAbsolutePath()
-                .replace(".yml", "-user.yml"));
+        save(device, null);
+    }
+
+    public void save(MidiDeviceDefinition device, File libraryFolder) {
+        File userFile = DeviceControllersYaml.userFileFor(device);
         if (!userFile.exists()) {
             writeNewFile(device, userFile);
         } else {
             updateExistingFile(device, userFile);
         }
+        relocateUserOnlyDeviceToBrandFolder(device, libraryFolder);
     }
 
-    private void writeNewFile(MidiDeviceDefinition device, File userFile) {
-        try (PrintWriter out = new PrintWriter(userFile)) {
-            out.println("deviceName: \"%s\"".formatted(device.getDeviceName()));
-            out.println("brand: \"%s\"".formatted(device.getBrand()));
-            out.println("#");
-            out.println("# MIDI port used to receive messages from the device");
-            out.println("#");
-            writeInputMidiDevice(device, out);
-            out.println("#");
-            out.println("# MIDI port used to send messages to the device");
-            out.println("#");
-            writeOutputMidiDevice(device, out);
-            out.println("#");
-            out.println("# Password sent to the remote server when a network endpoint is configured");
-            out.println("#");
-            writeRemotePassword(device, out);
-            out.println("#");
-            out.println("# Virtual MIDI port used to convert back 8 bit CC from DAW to 16 CC to the device");
-            out.println("#");
-            writeDawMidiDevice(device, out);
-        } catch (FileNotFoundException e) {
-            throw new ApplicationError(e);
+    /**
+     * A device defined only by its {@code -user.yml} file (created from a raw MIDI input port)
+     * has no factory folder yet: once its brand is known, move its file into the matching brand
+     * sub-folder of the device library. A user override of a factory device stays next to its
+     * factory file.
+     */
+    private void relocateUserOnlyDeviceToBrandFolder(MidiDeviceDefinition device, File libraryFolder) {
+        File definitionFile = device.getDefinitionFile();
+        if (definitionFile == null || !DeviceControllersYaml.isUserOnlyDevice(device)) {
+            return;
         }
-    }
-
-    private void updateExistingFile(MidiDeviceDefinition device, File userFile) {
+        String brand = device.getBrand();
+        if (brand == null || brand.isBlank()) {
+            return;
+        }
+        File root = libraryFolder != null ? libraryFolder : definitionFile.getParentFile();
+        if (root == null) {
+            return;
+        }
+        String folderName = sanitizeFolderName(brand);
+        if (folderName.isEmpty()) {
+            return;
+        }
+        File brandFolder = findExistingFolderIgnoreCase(root, folderName);
+        if (brandFolder == null) {
+            brandFolder = new File(root, folderName);
+        }
+        File targetFile = new File(brandFolder, definitionFile.getName());
+        if (definitionFile.toPath()
+                .normalize()
+                .equals(targetFile.toPath()
+                        .normalize())) {
+            return;
+        }
+        File oldParent = definitionFile.getParentFile();
         try {
-            List<String> lines = Files.readAllLines(userFile.toPath());
-            boolean inputMidiDeviceIsSet = false;
-            boolean outputMidiDeviceIsSet = false;
-            boolean dawMidiDeviceIsSet = false;
-            boolean remotePasswordIsSet = false;
-            for (String line : lines) {
-                String lineCut = removeComment(line);
-                if (lineCut.contains(INPUT_MIDI_DEVICE_YAML_DEFINITION)) {
-                    inputMidiDeviceIsSet = true;
-                } else if (lineCut.contains(OUTPUT_MIDI_DEVICE_YAML_DEFINITION)) {
-                    outputMidiDeviceIsSet = true;
-                } else if (lineCut.contains(DAW_MIDI_DEVICE_YAML_DEFINITION)) {
-                    dawMidiDeviceIsSet = true;
-                } else if (lineCut.contains(REMOTE_PASSWORD_YAML_DEFINITION)) {
-                    remotePasswordIsSet = true;
-                }
-            }
-            try (PrintWriter out = new PrintWriter(userFile)) {
-                for (String line : lines) {
-                    String lineCut = removeComment(line);
-                    if (lineCut.contains(INPUT_MIDI_DEVICE_YAML_DEFINITION)) {
-                        writeInputMidiDevice(device, out);
-                    } else if (lineCut.contains(OUTPUT_MIDI_DEVICE_YAML_DEFINITION)) {
-                        writeOutputMidiDevice(device, out);
-                    } else if (lineCut.contains(DAW_MIDI_DEVICE_YAML_DEFINITION)) {
-                        writeDawMidiDevice(device, out);
-                    } else if (lineCut.contains(REMOTE_PASSWORD_YAML_DEFINITION)) {
-                        writeRemotePassword(device, out);
-                    } else {
-                        out.println(line);
-                    }
-                }
-                if (!inputMidiDeviceIsSet) {
-                    writeInputMidiDevice(device, out);
-                }
-                if (!outputMidiDeviceIsSet) {
-                    writeOutputMidiDevice(device, out);
-                }
-                if (!dawMidiDeviceIsSet) {
-                    writeDawMidiDevice(device, out);
-                }
-                if (!remotePasswordIsSet) {
-                    writeRemotePassword(device, out);
-                }
-            }
+            Files.createDirectories(brandFolder.toPath());
+            Files.move(definitionFile.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            device.setDefinitionFile(targetFile);
         } catch (IOException e) {
             throw new ApplicationError(e);
         }
+        deleteOldFolderIfEmpty(oldParent, root);
     }
 
-    private void writeInputMidiDevice(MidiDeviceDefinition device, PrintWriter out) {
+    /**
+     * Remove the folder left behind by a moved file, but only when it is a descendant of the
+     * library root and contains absolutely nothing (no file and no sub-folder).
+     */
+    private void deleteOldFolderIfEmpty(File oldParent, File libraryRoot) {
+        if (oldParent == null || libraryRoot == null) {
+            return;
+        }
+        Path oldParentPath = oldParent.toPath()
+                .normalize();
+        Path rootPath = libraryRoot.toPath()
+                .normalize();
+        if (oldParentPath.equals(rootPath) || !oldParentPath.startsWith(rootPath) || !Files.isDirectory(oldParentPath)) {
+            return;
+        }
+        try (Stream<Path> entries = Files.list(oldParentPath)) {
+            if (entries.findAny()
+                    .isEmpty()) {
+                Files.deleteIfExists(oldParentPath);
+                log.info("Deleted empty brand folder '{}'", oldParentPath);
+            }
+        } catch (IOException e) {
+            log.warn("Unable to delete empty brand folder '{}'", oldParentPath, e);
+        }
+    }
+
+    public boolean brandFolderExists(File libraryFolder, String brand) {
+        if (libraryFolder == null || brand == null || brand.isBlank()) {
+            return true;
+        }
+        String folderName = sanitizeFolderName(brand);
+        return folderName.isEmpty() || findExistingFolderIgnoreCase(libraryFolder, folderName) != null;
+    }
+
+    public String sanitizeFolderName(String brand) {
+        return brand.trim()
+                .replaceAll("[<>:\"/\\\\|?*\\p{Cntrl}]", "_")
+                .replaceAll("\\s+", " ");
+    }
+
+    private File findExistingFolderIgnoreCase(File root, String folderName) {
+        File[] children = root.listFiles(File::isDirectory);
+        if (children == null) {
+            return null;
+        }
+        for (File child : children) {
+            if (child.getName()
+                    .equalsIgnoreCase(folderName)) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    private void writeNewFile(MidiDeviceDefinition device, File userFile) {
+        List<String> lines = new ArrayList<>();
+        lines.add(MpmYaml.quotedScalar("deviceName", device.getDeviceName()));
+        addIfPresent(lines, brandLine(device));
+        addCommentedLine(lines, "# MIDI port used to receive messages from the device", inputMidiDeviceLine(device));
+        addCommentedLine(lines, "# MIDI port used to send messages to the device", outputMidiDeviceLine(device));
+        addCommentedLine(lines, "# Password sent to the remote server when a network endpoint is configured", remotePasswordLine(device));
+        addCommentedLine(lines, "# Virtual MIDI port used to convert back 8 bit CC from DAW to 16 CC to the device", dawMidiDeviceLine(device));
+        MpmYaml.writeLines(userFile, lines);
+    }
+
+    private void addIfPresent(List<String> lines, String line) {
+        if (line != null) {
+            lines.add(line);
+        }
+    }
+
+    private void addCommentedLine(List<String> lines, String comment, String line) {
+        if (line == null) {
+            return;
+        }
+        lines.add("#");
+        lines.add(comment);
+        lines.add("#");
+        lines.add(line);
+    }
+
+    private void updateExistingFile(MidiDeviceDefinition device, File userFile) {
+        List<String> lines = MpmYaml.readLines(userFile);
+        boolean deviceNameIsSet = false;
+        boolean brandIsSet = false;
+        boolean inputMidiDeviceIsSet = false;
+        boolean outputMidiDeviceIsSet = false;
+        boolean dawMidiDeviceIsSet = false;
+        boolean remotePasswordIsSet = false;
+        for (String line : lines) {
+            String lineCut = MpmYaml.removeComment(line);
+            if (lineCut.contains(DEVICE_NAME_YAML_DEFINITION)) {
+                deviceNameIsSet = true;
+            } else if (lineCut.contains(BRAND_YAML_DEFINITION)) {
+                brandIsSet = true;
+            } else if (lineCut.contains(INPUT_MIDI_DEVICE_YAML_DEFINITION)) {
+                inputMidiDeviceIsSet = true;
+            } else if (lineCut.contains(OUTPUT_MIDI_DEVICE_YAML_DEFINITION)) {
+                outputMidiDeviceIsSet = true;
+            } else if (lineCut.contains(DAW_MIDI_DEVICE_YAML_DEFINITION)) {
+                dawMidiDeviceIsSet = true;
+            } else if (lineCut.contains(REMOTE_PASSWORD_YAML_DEFINITION)) {
+                remotePasswordIsSet = true;
+            }
+        }
+        List<String> updated = new ArrayList<>();
+        for (String line : lines) {
+            String lineCut = MpmYaml.removeComment(line);
+            if (lineCut.contains(DEVICE_NAME_YAML_DEFINITION)) {
+                updated.add(MpmYaml.quotedScalar("deviceName", device.getDeviceName()));
+            } else if (lineCut.contains(BRAND_YAML_DEFINITION)) {
+                addIfPresent(updated, brandLine(device));
+            } else if (lineCut.contains(INPUT_MIDI_DEVICE_YAML_DEFINITION)) {
+                addIfPresent(updated, inputMidiDeviceLine(device));
+            } else if (lineCut.contains(OUTPUT_MIDI_DEVICE_YAML_DEFINITION)) {
+                addIfPresent(updated, outputMidiDeviceLine(device));
+            } else if (lineCut.contains(DAW_MIDI_DEVICE_YAML_DEFINITION)) {
+                addIfPresent(updated, dawMidiDeviceLine(device));
+            } else if (lineCut.contains(REMOTE_PASSWORD_YAML_DEFINITION)) {
+                addIfPresent(updated, remotePasswordLine(device));
+            } else {
+                updated.add(line);
+            }
+        }
+        if (!deviceNameIsSet) {
+            updated.addFirst(MpmYaml.quotedScalar("deviceName", device.getDeviceName()));
+        }
+        if (!brandIsSet) {
+            addIfPresent(updated, brandLine(device));
+        }
+        if (!inputMidiDeviceIsSet) {
+            addIfPresent(updated, inputMidiDeviceLine(device));
+        }
+        if (!outputMidiDeviceIsSet) {
+            addIfPresent(updated, outputMidiDeviceLine(device));
+        }
+        if (!dawMidiDeviceIsSet) {
+            addIfPresent(updated, dawMidiDeviceLine(device));
+        }
+        if (!remotePasswordIsSet) {
+            addIfPresent(updated, remotePasswordLine(device));
+        }
+        MpmYaml.writeLines(userFile, MpmYaml.reorderDeviceHeader(updated));
+    }
+
+    private String brandLine(MidiDeviceDefinition device) {
+        String brand = device.getBrand();
+        return brand == null || brand.isBlank() ? null : MpmYaml.quotedScalar("brand", brand);
+    }
+
+    private String inputMidiDeviceLine(MidiDeviceDefinition device) {
         if (isRemote(device)) {
             // The input port is derived from the output endpoint when the library is loaded.
-            out.println("inputMidiDevice: null");
-        } else if (device.getInputMidiDevice() != null) {
-            out.println("inputMidiDevice: \"%s\"".formatted(device.getInputMidiDevice()));
-        } else {
-            out.println("inputMidiDevice: null");
+            return null;
         }
+        return MpmYaml.scalar("inputMidiDevice", device.getInputMidiDevice());
     }
 
-    private void writeOutputMidiDevice(MidiDeviceDefinition device, PrintWriter out) {
+    private String outputMidiDeviceLine(MidiDeviceDefinition device) {
         if (isRemote(device)) {
             // Store only host:port: the device name is appended when the library is loaded.
-            out.println("outputMidiDevice: \"%s\"".formatted(NetworkMidiOutPort.getRemoteEndpoint(device.getOutputMidiDevice())));
-        } else if (device.getOutputMidiDevice() != null) {
-            out.println("outputMidiDevice: \"%s\"".formatted(device.getOutputMidiDevice()));
-        } else {
-            out.println("outputMidiDevice: null");
+            return MpmYaml.scalar("outputMidiDevice", NetworkMidiOutPort.getRemoteEndpoint(device.getOutputMidiDevice()));
         }
+        return MpmYaml.scalar("outputMidiDevice", device.getOutputMidiDevice());
     }
 
-    private void writeDawMidiDevice(MidiDeviceDefinition device, PrintWriter out) {
-        if (device.getDawMidiDevice() != null) {
-            out.println("dawMidiDevice: \"%s\"".formatted(device.getDawMidiDevice()));
-        } else {
-            out.println("dawMidiDevice: null");
-        }
+    private String dawMidiDeviceLine(MidiDeviceDefinition device) {
+        return MpmYaml.scalar("dawMidiDevice", device.getDawMidiDevice());
     }
 
-    private void writeRemotePassword(MidiDeviceDefinition device, PrintWriter out) {
-        if (device.getRemotePassword() != null) {
-            out.println("remotePassword: \"%s\"".formatted(escapeYaml(device.getRemotePassword())));
-        } else {
-            out.println("remotePassword: null");
-        }
-    }
-
-    private String escapeYaml(String value) {
-        return value.replace("\\", "\\\\")
-                .replace("\"", "\\\"");
+    private String remotePasswordLine(MidiDeviceDefinition device) {
+        return MpmYaml.scalar("remotePassword", device.getRemotePassword());
     }
 
     private boolean isRemote(MidiDeviceDefinition device) {
         return NetworkMidiOutPort.isRemoteAddress(device.getOutputMidiDevice());
-    }
-
-    private String removeComment(String line) {
-        int idx = line.indexOf("#");
-        if (idx != -1) {
-            return line.substring(0, idx);
-        } else {
-            return line;
-        }
     }
 }

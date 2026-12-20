@@ -96,6 +96,30 @@ public final class MidiDeviceController {
         return minValue < 0;
     }
 
+    /**
+     * Stable key used to merge user overrides and to match learned controllers.
+     */
+    public ControllerKey getKey() {
+        return ControllerKey.of(this);
+    }
+
+    /**
+     * @return a copy of this controller with another display name
+     */
+    public MidiDeviceController withName(String newName) {
+        MidiDeviceController copy = new MidiDeviceController(type, newName, identity, minValue, maxValue);
+        // Keep the template resolved at library load: a renamed SYSEX controller must stay usable.
+        copy.sysExTemplate = this.sysExTemplate;
+        return copy;
+    }
+
+    /**
+     * @return the controller definition in the YAML format {@code "id | name | type | min | max"}
+     */
+    public String toDefinition() {
+        return "%s | %s | %s | %d | %d".formatted(identity, name, type, minValue, maxValue);
+    }
+
     public boolean isNRPN() {
         return switch (type) {
             case CC, CC_MSB_LSB, SYSEX -> false;

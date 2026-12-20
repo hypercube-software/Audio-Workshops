@@ -4,6 +4,13 @@
     -fx-font-weight: normal;
 }
 
+.mpmDialog .matrixHint {
+    -fx-text-fill: -text-color;
+    -fx-font-size: 12px;
+    -fx-font-style: italic;
+    -fx-font-weight: normal;
+}
+
 .mpmDialog .matrixColumnHeader {
     -fx-text-fill: white;
     -fx-font-family: "Arial";
@@ -12,60 +19,154 @@
     -fx-padding: 0 0 2 4;
 }
 
-.matrixList, .matrixTargetList {
+.matrixTable {
     -fx-background-color: #11111199;
-    -fx-border-color: #FFFFFF88;
-    -fx-border-width: 1px;
     -fx-background-insets: 0;
+    -fx-border-color: #FFFFFF88;
+    -fx-border-style: solid;
+    -fx-border-width: 1px;
+    -fx-border-insets: 0;
     -fx-padding: 0;
 }
 
-.matrixList .list-cell, .matrixTargetList .list-cell {
+.matrixTable .table-row-cell:selected {
+    -fx-background-color: rgba(0, 145, 175, 0.35);
+}
+
+.matrixTable .column-header-background,
+.matrixTable .column-header-background .filler {
+    -fx-background-color: #11111199;
+}
+
+.matrixTable .column-header {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent #FFFFFF44 #FFFFFF88 transparent;
+    -fx-border-width: 0 1 1 0;
+}
+
+.matrixTable .column-header .label {
+    -fx-text-fill: white;
+    -fx-font-family: "Arial";
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.matrixTable .table-row-cell {
+    -fx-background-color: transparent;
+    -fx-table-cell-border-color: transparent;
+    -fx-border-color: transparent transparent #FFFFFF22 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.matrixTable .table-cell {
     -fx-background-color: transparent;
     -fx-text-fill: white;
     -fx-font-family: "Arial";
-    -fx-font-size: 13px;
-    -fx-padding: 4 8 4 8;
+    -fx-font-size: 12px;
+    -fx-border-color: transparent;
+    -fx-padding: 4 6 4 6;
 }
 
-.matrixList .list-cell:selected, .matrixTargetList .list-cell:selected {
-    -fx-background-color: -selected-text-color;
+.matrixTable .table-row-cell:selected .table-cell {
+    -fx-text-fill: white;
 }
 
-.matrixTargetList .list-cell:drop-target {
+.matrixTable .table-cell.indicatorCell {
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+    -fx-alignment: CENTER;
+}
+
+.matrixTable .table-cell.indicatorCell.typeCc,
+.mpmDialog .label.typeLegend.typeCc {
+    -fx-background-color: #2E9B57;
+}
+
+.matrixTable .table-cell.indicatorCell.typeCc14,
+.mpmDialog .label.typeLegend.typeCc14 {
+    -fx-background-color: #C99700;
+}
+
+.matrixTable .table-cell.indicatorCell.typeNrpn,
+.mpmDialog .label.typeLegend.typeNrpn {
+    -fx-background-color: #2F6FB0;
+}
+
+.matrixTable .table-cell.indicatorCell.typeNrpn14,
+.mpmDialog .label.typeLegend.typeNrpn14 {
+    -fx-background-color: #6A4FC0;
+}
+
+.matrixTable .table-cell.indicatorCell.typeSysex,
+.mpmDialog .label.typeLegend.typeSysex {
+    -fx-background-color: #C0392B;
+}
+
+.mpmDialog .label.typeLegend {
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6 2 6;
+    -fx-background-radius: 3;
+}
+
+.sourceBindingIndicator {
+    -fx-background-color: -accent-color;
+    -fx-border-color: black;
+    -fx-border-width: 1px;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-min-width: 9px;
+    -fx-min-height: 9px;
+    -fx-pref-width: 9px;
+    -fx-pref-height: 9px;
+    -fx-max-width: 9px;
+    -fx-max-height: 9px;
+}
+
+.matrixTable .table-row-cell:drop-target {
     -fx-background-color: derive(-theme-color, 25%);
     -fx-border-color: -accent-color;
     -fx-border-width: 1px;
 }
 
-.targetRow {
-    -fx-padding: 6 8 6 8;
-    -fx-border-color: transparent transparent #FFFFFF22 transparent;
-    -fx-border-width: 0 0 1 0;
+.matrixTable .scroll-bar {
+    -fx-background-color: #11111199;
+    -fx-padding: 0;
 }
 
-.mpmDialog .sourceRowLabel {
-    -fx-text-fill: white;
-    -fx-font-family: "Arial";
-    -fx-font-size: 13px;
-    -fx-font-weight: normal;
+.matrixTable .scroll-bar:vertical {
+    -fx-pref-width: 16px;
 }
 
-.sourceBindingIndicator {
-    -fx-background-color: -accent-color;
-    -fx-background-radius: 999px;
-    -fx-min-width: 8px;
-    -fx-min-height: 8px;
-    -fx-pref-width: 8px;
-    -fx-pref-height: 8px;
-    -fx-max-width: 8px;
-    -fx-max-height: 8px;
+.matrixTable .scroll-bar:horizontal {
+    -fx-pref-height: 16px;
 }
 
-.mpmDialog .targetLabel {
-    -fx-text-fill: white;
-    -fx-font-weight: bold;
-    -fx-font-size: 13px;
+.matrixTable .scroll-bar .track {
+    -fx-background-color: derive(-theme-color, -35%);
+    -fx-background-insets: 0;
+}
+
+.matrixTable .scroll-bar .thumb {
+    -fx-background-color: derive(-theme-color, 25%);
+    -fx-background-insets: 2;
+    -fx-background-radius: 3;
+}
+
+.matrixTable .scroll-bar .increment-button,
+.matrixTable .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 2px;
+}
+
+.matrixTable .scroll-bar .increment-arrow,
+.matrixTable .scroll-bar .decrement-arrow {
+    -fx-background-color: derive(-theme-color, 35%);
+}
+
+.matrixTable .corner {
+    -fx-background-color: #11111199;
 }
 
 .bindingChip {

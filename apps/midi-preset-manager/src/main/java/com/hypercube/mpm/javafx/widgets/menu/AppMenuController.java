@@ -16,6 +16,7 @@ import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.log.LogDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.log.LogDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.modulation.ModulationMatrixDialog;
+import com.hypercube.mpm.midi.ModulationMatrixKind;
 import com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialogController;
@@ -373,8 +374,15 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
 
     @FXML
     public void onMenuModulationMatrix(ActionEvent event) {
-        var dlg = DialogController.buildDialog(ModulationMatrixDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, true);
-        dlg.showAndWait();
+        var dlg = DialogController.buildDialog(ModulationMatrixDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
+        dlg.show();
+    }
+
+    @FXML
+    public void onMenuDawModulationMatrix(ActionEvent event) {
+        var dlg = DialogController.buildDialog(ModulationMatrixDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
+        dlg.configure(ModulationMatrixKind.DAW);
+        dlg.show();
     }
 
 

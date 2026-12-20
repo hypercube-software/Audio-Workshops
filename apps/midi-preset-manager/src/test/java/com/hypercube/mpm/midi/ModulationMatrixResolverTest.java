@@ -94,6 +94,48 @@ class ModulationMatrixResolverTest {
     }
 
     @Test
+    void resolvesALegacyGeneratedCcNameAfterTheControllerWasRenamed() {
+        MidiDeviceDefinition source = device("MPK-261", controller("Fader 1", "14", 0, 127));
+        MidiDeviceDefinition target = device("JV-880", controller("Modulation", "01", 0, 127));
+        ModulationMatrix matrix = new ModulationMatrix("MPK-261", "JV-880",
+                List.of(Map.of("CC 0x14", "Modulation")));
+
+        List<MidiControllerMapping> mappings = ModulationMatrixResolver.resolve(source, target, List.of(matrix));
+
+        assertEquals(1, mappings.size());
+        assertEquals("Fader 1", mappings.getFirst()
+                .getSrc()
+                .getName());
+        assertEquals("Modulation", mappings.getFirst()
+                .getDst()
+                .getName());
+    }
+
+    @Test
+    void missingControllersAreIgnoredWithAWarning() {
+        MidiDeviceDefinition source = device("MPK-261",
+                controller("Modulation", "01", 0, 127),
+                controller("Expression", "0B", 0, 127));
+        MidiDeviceDefinition target = device("Micron",
+                controller("FM 1", "0009", 0, 1000),
+                controller("VCA Attack", "0042", 0, 255));
+        ModulationMatrix matrix = new ModulationMatrix("MPK-261", "Micron",
+                List.of(Map.of("Deleted Source", "FM 1"),
+                        Map.of("Modulation", "Deleted Target"),
+                        Map.of("Expression", "VCA Attack")));
+
+        List<MidiControllerMapping> mappings = ModulationMatrixResolver.resolve(source, target, List.of(matrix));
+
+        assertEquals(1, mappings.size());
+        assertEquals("Expression", mappings.getFirst()
+                .getSrc()
+                .getName());
+        assertEquals("VCA Attack", mappings.getFirst()
+                .getDst()
+                .getName());
+    }
+
+    @Test
     void duplicateControllerNamesInADeviceAreAnError() {
         MidiDeviceDefinition source = device("DAW",
                 controller("VCA Attack", "16", 0, 127),
