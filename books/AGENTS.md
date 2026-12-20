@@ -5,9 +5,9 @@ One book = one sub-directory of `books/src/main/typst` whose entry point is alwa
 The final PDF name is not imposed by the directory: it is declared in
 `books/config/books/<book>.yaml` (key `pdf`, for example `kurzweil-sysex-guide.pdf`).
 
-This file contains only what the 13 books share. Each book can have its own `AGENTS.md`, next to its
+This file contains only what the 14 books share. Each book can have its own `AGENTS.md`, next to its
 `main.typ`: it lists its files, its Typst helpers and its own writing rules. The writing rules
-shared by the whole repository are in the root `AGENTS.md`; they apply to the 13 books.
+shared by the whole repository are in the root `AGENTS.md`; they apply to the 14 books.
 
 ## Where to write a rule
 
@@ -50,7 +50,7 @@ Read only these 4 files before writing:
 - `m-audio-venom/part1-frames.typ` (a chapter with frames and tables);
 - this file.
 
-Never read the other books, their `AGENTS.md` or their chapters: a pattern found in 13 places is
+Never read the other books, their `AGENTS.md` or their chapters: a pattern found in 14 places is
 not more correct, it only costs tokens. Copy the reference, then keep only the helpers the new book
 actually uses.
 
@@ -61,9 +61,9 @@ The minimum to add a book:
 3. `src/main/typst/<id>/`: `main.typ`, `lib.typ`, the chapter files, and its `AGENTS.md`.
 4. A `<book-card>` in the chapter of its brand in `site/docs/midi-sysex.md`: the table is generated
    from the configuration, the card is not.
-5. The rows of *The 13 books*, of *Structure* and of *Compilation* in this file.
+5. The rows of *The 14 books*, of *Structure* and of *Compilation* in this file.
 
-## The 13 books
+## The 14 books
 
 | Book | Directory | Theme | Id `books.only` | PDF |
 |------|-----------|-------|-----------------|-----|
@@ -80,6 +80,7 @@ The minimum to add a book:
 | Yamaha TG-500 Sysex Format Reference | `yamaha-tg500/` | slate | `yamaha-tg500` | `yamaha-tg500-sysex-guide.pdf` |
 | Yamaha TG-33 Sysex Format Reference | `yamaha-tg33/` | violet | `yamaha-tg33` | `yamaha-tg33-sysex-guide.pdf` |
 | Yamaha TQ-5 Sysex Format Reference | `yamaha-tq5/` | magenta | `yamaha-tq5` | `yamaha-tq5-sysex-guide.pdf` |
+| Yamaha CS1x Sysex Format Reference | `yamaha-cs1x/` | cobalt | `yamaha-cs1x` | `yamaha-cs1x-sysex-guide.pdf` |
 
 ## Structure
 
@@ -94,6 +95,8 @@ books/
       template/                  # Book template (lib.typ, outline, index, theorems, fonts)
       assets/                    # Shared artwork (generated)
         generated/<theme>/       # cover.svg, part.svg, banner-hexagon.svg, banner-wave.svg, banner-bands.svg
+      xg/                        # Shared Yamaha XG chapters, split by XG version
+      gs/                        # Shared Roland GS chapters, split by GS version
       sample.bib
     kurzweil/                    # One book: its chapters, assets, AGENTS.md
     roland-se-02/
@@ -108,12 +111,13 @@ books/
     yamaha-tg500/
     yamaha-tg33/
     yamaha-tq5/
+    yamaha-cs1x/
     playground/                  # Sandbox (not versioned)
 ```
 
 The shared artwork is generated in `common/assets/generated/` (sub-directories `blue/`, `red/`,
 `green/`, `purple/`, `azure/`, `amber/`, `indigo/`, `teal/`, `orange/`, `crimson/`, `slate/`,
-`violet/`, `magenta/`) by `src/main/generator/GenerateSvgBackgrounds.java`, and exposed by
+`violet/`, `magenta/`, `cobalt/`) by `src/main/generator/GenerateSvgBackgrounds.java`, and exposed by
 `settings.typ` as `*-book-cover`, `*-chapter-banner`, `*-outline-banner` and `*-bands-banner`.
 
 ## Book configuration
@@ -307,7 +311,7 @@ the user alone decides it.**
 
 ## Writing rules
 
-These rules apply to the 13 books. They cover the published text: prose, titles, captions and table
+These rules apply to the 14 books. They cover the published text: prose, titles, captions and table
 cells.
 
 ### Prose and titles
@@ -653,9 +657,10 @@ typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tx81z/ma
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tg500/main.typ target/yamaha-tg500-sysex-guide.pdf
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tg33/main.typ target/yamaha-tg33-sysex-guide.pdf
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-tq5/main.typ target/yamaha-tq5-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-cs1x/main.typ target/yamaha-cs1x-sysex-guide.pdf
 ```
 
-Or all thirteen books at once, with PDFs named by the `pdf` key of each file in
+Or all fourteen books at once, with PDFs named by the `pdf` key of each file in
 `books/config/books/`, in `books/target/`:
 
 ```powershell

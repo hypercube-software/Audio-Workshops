@@ -150,3 +150,13 @@ themes:
     line: "#3a082c"
     accent: "#c2277e"
     spark: "#ffb3d9"
+
+  # Cobalt - Yamaha CS1x
+  cobalt:
+    name: Cobalt
+    seed: 557
+    base: "#071d2e"
+    deep: "#0a2f4a"
+    line: "#0b3555"
+    accent: "#1d7fc4"
+    spark: "#8fd8ff"

@@ -19,6 +19,7 @@
 //     yamaha-tg500/           book "Yamaha TG-500 Sysex Format Reference", entry point main.typ
 //     yamaha-tg33/            book "Yamaha TG-33 Sysex Format Reference", entry point main.typ
 //     yamaha-tq5/             book "Yamaha TQ-5 Sysex Format Reference", entry point main.typ
+//     yamaha-cs1x/            book "Yamaha CS1x Sysex Format Reference", entry point main.typ
 //
 // A book entry point reuses this file and only overrides what differs. The
 // theme id comes from config/books/<book>.yaml; CompileTypstBooks passes
@@ -57,7 +58,7 @@
 )
 
 // -----------------------------------------------------------------------------
-// Artwork shared by the books, in thirteen colour variants. Files are produced by
+// Artwork shared by the books, in fourteen colour variants. Files are produced by
 // books/src/main/generator/GenerateSvgBackgrounds.java during the initialize phase of
 // books/pom.xml, and sized to the real print area: A4 for the cover, 21 x 9.4 cm
 // for the banners. config/themes.yaml gives each variant its seed and its
@@ -144,6 +145,12 @@
 #let magenta-outline-banner = image("assets/generated/magenta/banner-wave.svg")
 #let magenta-bands-banner = image("assets/generated/magenta/banner-bands.svg")
 
+#let cobalt-book-cover = image("assets/generated/cobalt/cover.svg")
+#let cobalt-part-background = image("assets/generated/cobalt/part.svg")
+#let cobalt-chapter-banner = image("assets/generated/cobalt/banner-hexagon.svg")
+#let cobalt-outline-banner = image("assets/generated/cobalt/banner-wave.svg")
+#let cobalt-bands-banner = image("assets/generated/cobalt/banner-bands.svg")
+
 // Backward-compatible names used by the Kurzweil book.
 #let book-cover = blue-book-cover
 #let chapter-banner = blue-chapter-banner
@@ -179,6 +186,7 @@
 #let slate-banners = (slate-chapter-banner, slate-outline-banner, slate-bands-banner)
 #let violet-banners = (violet-chapter-banner, violet-outline-banner, violet-bands-banner)
 #let magenta-banners = (magenta-chapter-banner, magenta-outline-banner, magenta-bands-banner)
+#let cobalt-banners = (cobalt-chapter-banner, cobalt-outline-banner, cobalt-bands-banner)
 
 // -----------------------------------------------------------------------------
 // Default colours, overridable per book with `init.with(theme: (..))`.
