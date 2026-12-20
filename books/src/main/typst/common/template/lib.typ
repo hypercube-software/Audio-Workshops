@@ -388,6 +388,7 @@
   lang: "en",
   list-of-figure-title: none,
   list-of-table-title: none,
+  figure-numbering: "1",
   supplement-chapter: "Chapter",
   supplement-part: "Part",
   font-size: 10pt,
@@ -412,7 +413,11 @@
 
   set math.equation(numbering: num => numbering("(1.1)", counter(heading).get().first(), num))
 
-  set figure(numbering: num => numbering("1.1", counter(heading).get().first(), num))
+  set figure(numbering: num => if figure-numbering == "1" {
+    numbering("1", num)
+  } else {
+    numbering(figure-numbering, counter(heading).get().first(), num)
+  })
 
   set figure(gap: 1.3em)
 
@@ -548,8 +553,10 @@
       if it.level == 1 {
         pagebreak(to: "odd")
         //set par(justify: false)
-        counter(figure.where(kind: image)).update(0)
-        counter(figure.where(kind: table)).update(0)
+        if figure-numbering != "1" {
+          counter(figure.where(kind: image)).update(0)
+          counter(figure.where(kind: table)).update(0)
+        }
         counter(math.equation).update(0)
         if (heading-style == 0) {
           context {

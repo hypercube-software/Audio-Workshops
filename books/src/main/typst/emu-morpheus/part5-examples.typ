@@ -60,7 +60,7 @@ The header is `F0 18 0C 00 01 01 00 00`: the `PRESET` message, version `01`, ind
 
 == Read and write 1 parameter
 
-The messages are the 2 of #cref(<chap-editing>), Figure 7.1, recalled here: `QPARAM` to read and `PARAM` to write, with
+The messages are the 2 of #cref(<chap-editing>), @fig-edit-param, recalled here: `QPARAM` to read and `PARAM` to write, with
 the address on `pl pm` and the value on `vl vm`.
 
 #message-figure(
@@ -98,7 +98,7 @@ then `00`. A value above 127 sets the high byte: filter 213 is `0x55` then `01`.
 
 == Save the edit buffer
 
-`SAVE` is the message of #cref(<chap-editing>), Figure 7.2, recalled here. `bt` selects the object and `dn` the slot:
+`SAVE` is the message of #cref(<chap-editing>), @fig-edit-save, recalled here. `bt` selects the object and `dn` the slot:
 
 #message-figure(
   (
