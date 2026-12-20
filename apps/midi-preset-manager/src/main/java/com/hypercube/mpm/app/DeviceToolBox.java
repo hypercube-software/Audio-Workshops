@@ -3,8 +3,8 @@ package com.hypercube.mpm.app;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.module.SimpleModule;
-import tools.jackson.dataformat.yaml.YAMLMapper;
 import com.hypercube.mpm.config.MpmFolders;
+import com.hypercube.mpm.config.MpmYaml;
 import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.model.DeviceState;
@@ -126,7 +126,7 @@ public class DeviceToolBox {
     public void dumpPresets(CrawlingDomain crawlingDomain, MidiPresetConsumer guiMidiPresetConsumer, CancelNotifier cancelNotifier) {
         SimpleModule module = new SimpleModule();
         module.addSerializer(MidiDevicePreset.class, new MidiDevicePresetSerializer());
-        var mapper = YAMLMapper.builder()
+        var mapper = MpmYaml.builder()
                 .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
                 .addMixIn(MidiDeviceBank.class, MidiDeviceBankMixin.class)
                 .addMixIn(MidiDeviceDefinition.class, MidiDeviceDefinitionMixin.class)

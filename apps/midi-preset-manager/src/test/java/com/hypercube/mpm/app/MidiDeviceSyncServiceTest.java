@@ -175,6 +175,22 @@ class MidiDeviceSyncServiceTest {
     }
 
     @Test
+    void subBankPatchUsesChannelSpecificBanks() throws Exception {
+        // Performance mode on channel 4 uses the banks of its sub-bank mode (e.g. CS2x Performance -> XG)
+        Patch patchOnChannel4 = new Patch(null, "TestSynth", "Performance", "XGBank", "XGPatch", "Category", "05", null, 4, 0);
+        service.selectPatch(device, patchOnChannel4, port)
+                .get(2, TimeUnit.SECONDS);
+
+        ArgumentCaptor<MidiPreset> presetCaptor = ArgumentCaptor.forClass(MidiPreset.class);
+        verify(port).sendPresetChange(presetCaptor.capture());
+        javax.sound.midi.ShortMessage programChange = (javax.sound.midi.ShortMessage) presetCaptor.getValue()
+                .getCommands()
+                .getLast();
+        assertEquals(4, programChange.getChannel());
+        assertEquals(5, programChange.getData1());
+    }
+
+    @Test
     void recallSkipsModeChangeForConsecutivePatchesInSameMode() throws Exception {
         List<MidiDeviceSyncService.PatchTarget> targets = List.of(
                 new MidiDeviceSyncService.PatchTarget(device, patch("A", "05"), port),
@@ -222,8 +238,29 @@ class MidiDeviceSyncServiceTest {
         Map<String, MidiDeviceMode> modes = new HashMap<>();
         modes.put("A", forgeMode("A", "SwitchA()"));
         modes.put("B", forgeMode("B", "SwitchB()"));
+        MidiDeviceMode xgMode = forgeMode("XG", "SwitchB()");
+        xgMode.getBanks()
+                .put("XGBank", forgeBank("XGBank"));
+        MidiDeviceMode performanceMode = forgeMode("Performance", "SwitchA()");
+        performanceMode.setMidiChannels("0");
+        com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceSubBanks subBanks =
+                new com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceSubBanks();
+        subBanks.setMidiChannels("4-15");
+        subBanks.setFromMode("XG");
+        subBanks.setMode(xgMode);
+        performanceMode.setSubBanks(subBanks);
+        modes.put("XG", xgMode);
+        modes.put("Performance", performanceMode);
         definition.setDeviceModes(modes);
         return definition;
+    }
+
+    private MidiDeviceBank forgeBank(String name) {
+        MidiDeviceBank bank = new MidiDeviceBank();
+        bank.setName(name);
+        bank.setChannel(1);
+        bank.setPresetFormat(MidiBankFormat.NO_BANK_PRG);
+        return bank;
     }
 
     private MidiDeviceMode forgeMode(String name, String command) {

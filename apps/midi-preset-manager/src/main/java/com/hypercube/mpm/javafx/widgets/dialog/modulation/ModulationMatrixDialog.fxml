@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
-<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.*?>
 <fx:root xmlns:fx="http://javafx.com/fxml/1" type="com.hypercube.mpm.javafx.widgets.dialog.MpmDialog"
          fx:controller="com.hypercube.mpm.javafx.widgets.dialog.modulation.ModulationMatrixDialogController"
@@ -19,26 +19,52 @@
         <RowConstraints minHeight="45.0"/>
     </rowConstraints>
     <HBox alignment="CENTER_LEFT" spacing="12.0" GridPane.rowIndex="0">
-        <Label maxWidth="Infinity" styleClass="matrixSummary" text="${controller.model.summary}"
-               wrapText="true" HBox.hgrow="ALWAYS"/>
-        <CheckBox fx:id="onlySelectedSourceCheckBox" text="Only selected source bindings"/>
+        <Label styleClass="matrixSummary" text="${controller.model.summary}"/>
+        <Label maxWidth="Infinity" styleClass="matrixHint" wrapText="true" HBox.hgrow="ALWAYS"
+               text="Drag a source parameter onto a target to create a binding"/>
+        <Label fx:id="midiLearnStatus" styleClass="matrixSummary" text="${controller.model.learnStatus}"/>
     </HBox>
     <HBox spacing="16.0" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS">
-        <VBox minWidth="320.0" prefWidth="340.0" spacing="6.0" HBox.hgrow="NEVER">
+        <VBox minWidth="320.0" prefWidth="360.0" spacing="6.0" HBox.hgrow="NEVER">
             <Label styleClass="matrixColumnHeader" text="Source"/>
-            <ListView fx:id="sourceList" styleClass="matrixList" VBox.vgrow="ALWAYS"/>
+            <TableView fx:id="sourceTable" styleClass="matrixTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="sourceAssignedColumn" text="" minWidth="28.0" prefWidth="28.0"
+                                 maxWidth="28.0"/>
+                    <TableColumn fx:id="sourceNameColumn" text="Source" prefWidth="190.0"/>
+                    <TableColumn fx:id="sourceMinColumn" text="Min" prefWidth="50.0"/>
+                    <TableColumn fx:id="sourceMaxColumn" text="Max" prefWidth="50.0"/>
+                    <TableColumn fx:id="sourceCurrentColumn" text="Current" prefWidth="70.0"/>
+                </columns>
+            </TableView>
         </VBox>
         <VBox spacing="6.0" HBox.hgrow="ALWAYS">
-            <HBox spacing="8.0">
-                <Label minWidth="180.0" prefWidth="180.0" styleClass="matrixColumnHeader"
-                       text="Target"/>
-                <Label alignment="CENTER_RIGHT" maxWidth="Infinity" styleClass="matrixColumnHeader"
-                       text="Bindings" HBox.hgrow="ALWAYS"/>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                <Label styleClass="matrixColumnHeader" text="Target"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label styleClass="matrixColumnHeader" text="Bindings"/>
             </HBox>
-            <ListView fx:id="targetList" styleClass="matrixTargetList" VBox.vgrow="ALWAYS"/>
+            <TableView fx:id="targetTable" styleClass="matrixTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="targetAssignedColumn" text="" minWidth="28.0" prefWidth="28.0"
+                                 maxWidth="28.0"/>
+                    <TableColumn fx:id="targetNameColumn" text="Target" prefWidth="190.0"/>
+                    <TableColumn fx:id="targetMinColumn" text="Min" prefWidth="50.0"/>
+                    <TableColumn fx:id="targetMaxColumn" text="Max" prefWidth="50.0"/>
+                    <TableColumn fx:id="targetCurrentColumn" text="Current" prefWidth="70.0"/>
+                    <TableColumn fx:id="targetBindingsColumn" text="Bindings" prefWidth="230.0"/>
+                </columns>
+            </TableView>
         </VBox>
     </HBox>
     <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.rowIndex="2">
+        <HBox alignment="CENTER_LEFT" spacing="6.0">
+            <Label styleClass="typeLegend,typeCc" text="CC 7 bits"/>
+            <Label styleClass="typeLegend,typeCc14" text="CC 14 bits"/>
+            <Label styleClass="typeLegend,typeNrpn" text="NRPN 7 bits"/>
+            <Label styleClass="typeLegend,typeNrpn14" text="NRPN 14 bits"/>
+            <Label styleClass="typeLegend,typeSysex" text="System Exclusive"/>
+        </HBox>
         <Region HBox.hgrow="ALWAYS"/>
         <IconButton fx:id="saveButton" iconClass="button-icon,icon-save" minWidth="120.0" onAction="#onSave"
                     text="Save to disk" tooltipText="Save to disk"/>

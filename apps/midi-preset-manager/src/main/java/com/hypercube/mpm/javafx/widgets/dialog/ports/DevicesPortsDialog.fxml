@@ -15,7 +15,7 @@
         <RowConstraints vgrow="ALWAYS"/>
         <RowConstraints minHeight="-Infinity"/>
     </rowConstraints>
-    <TableView fx:id="deviceList" editable="true" GridPane.rowIndex="0" GridPane.vgrow="ALWAYS">
+    <TableView fx:id="deviceList" editable="true" styleClass="matrixTable" GridPane.rowIndex="0" GridPane.vgrow="ALWAYS">
         <columnResizePolicy>
             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
         </columnResizePolicy>

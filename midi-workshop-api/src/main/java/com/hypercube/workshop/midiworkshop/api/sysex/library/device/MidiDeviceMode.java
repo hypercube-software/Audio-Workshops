@@ -70,6 +70,25 @@ public class MidiDeviceMode {
     }
 
     /**
+     * Find a bank available on the given zero-based MIDI channel, including banks provided by sub-banks.
+     */
+    public Optional<MidiDeviceBank> getBank(String name, int zeroBasedChannel) {
+        return getBanksForChannel(zeroBasedChannel).stream()
+                .filter(bank -> Objects.equals(bank.getName(), name))
+                .findFirst();
+    }
+
+    /**
+     * Find a bank available on any channel of this mode, including banks provided by sub-banks.
+     */
+    public Optional<MidiDeviceBank> findBank(String name) {
+        return getAllChannels().stream()
+                .flatMap(channel -> getBanksForChannel(channel).stream())
+                .filter(bank -> Objects.equals(bank.getName(), name))
+                .findFirst();
+    }
+
+    /**
      * Get mode channels accepting specific presets for this mode
      */
     public List<Integer> getChannels() {

@@ -69,9 +69,15 @@ public class GenericDialogController extends DialogController<GenericDialog, Mai
     }
 
     public static Optional<String> input(String header, String message) {
+        return input(header, message, null);
+    }
+
+    public static Optional<String> input(String header, String message, String initialValue) {
         var dlg = DialogController.buildDialog(GenericDialog.class, JavaFXApplication.getMainStage(), DialogIcon.INFO, true);
         dlg.updateText(header, message);
         dlg.setBehaviour(GenericDialogBehaviour.EDITABLE);
+        dlg.getView()
+                .setTextValue(initialValue);
         dlg.showAndWait();
 
         return Optional.ofNullable(dlg.getView()

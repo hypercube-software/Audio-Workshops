@@ -1,8 +1,10 @@
 package com.hypercube.mpm.midi;
 
 import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
+import com.hypercube.workshop.midiworkshop.api.MidiControlNames;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerValueType;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiControllerValue;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +13,7 @@ import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.MidiMessage;
 import javax.sound.midi.ShortMessage;
 import java.util.*;
+import java.util.function.Consumer;
 
 /**
  * This class convert an incoming stream of controllers to a new one according to a specifications in {@link MidiDeviceDefinition#getControllers()}
@@ -36,6 +39,7 @@ public class MidiTransformer {
      * Used by the GUI to display CC/NRPN ids to the end user (it's just informative)
      */
     private final MidiTransformerListener listener;
+    private final Consumer<MidiControllerValueEvent> valueListener;
     /**
      * Keep track of 14 bits controllers
      */
@@ -64,14 +68,21 @@ public class MidiTransformer {
     private final List<CustomMidiEvent> empty = List.of();
 
     public MidiTransformer(MidiDeviceDefinition inputDevice, MidiDeviceDefinition outputDevice, MidiTransformerListener listener) {
-        this(inputDevice, outputDevice, listener, ModulationMatrixResolver.autoMappings(inputDevice, outputDevice));
+        this(inputDevice, outputDevice, listener, ModulationMatrixResolver.autoMappings(inputDevice, outputDevice), null);
     }
 
     public MidiTransformer(MidiDeviceDefinition inputDevice, MidiDeviceDefinition outputDevice, MidiTransformerListener listener,
                            List<MidiControllerMapping> controllerMappings) {
+        this(inputDevice, outputDevice, listener, controllerMappings, null);
+    }
+
+    public MidiTransformer(MidiDeviceDefinition inputDevice, MidiDeviceDefinition outputDevice, MidiTransformerListener listener,
+                           List<MidiControllerMapping> controllerMappings,
+                           Consumer<MidiControllerValueEvent> valueListener) {
         this.inputDevice = inputDevice;
         this.outputDevice = outputDevice;
         this.listener = listener;
+        this.valueListener = valueListener;
         controllerMappings.forEach(this::addControllerMapping);
     }
 
@@ -158,12 +169,52 @@ public class MidiTransformer {
                         .orElse("?"), msg)));
     }
 
+    private String inputControllerName(ControllerValueType type, int id, String fallback) {
+        if (inputDevice != null && inputDevice.getControllers() != null) {
+            for (MidiDeviceController controller : inputDevice.getControllers()) {
+                if (controller != null && controller.getType() == type && controller.getId() == id) {
+                    return controller.getName();
+                }
+            }
+        }
+        return fallback;
+    }
+
+    private void notifyControllerValue(MidiControllerMapping mapping, MidiControllerValue inputValue, MidiControllerValue outputValue) {
+        if (valueListener == null) {
+            return;
+        }
+        var src = mapping.getSrc();
+        var dst = mapping.getDst();
+        int sourceValue = src.isSigned() ? inputValue.to32bitsSignedValue() : inputValue.to32BitsUnsignedValue();
+        int targetValue = dst.isSigned() ? outputValue.to32bitsSignedValue() : outputValue.to32BitsUnsignedValue();
+        try {
+            valueListener.accept(new MidiControllerValueEvent(
+                    Optional.ofNullable(inputDevice)
+                            .map(MidiDeviceDefinition::getDeviceName)
+                            .orElse(null),
+                    src,
+                    sourceValue,
+                    Optional.ofNullable(outputDevice)
+                            .map(MidiDeviceDefinition::getDeviceName)
+                            .orElse(null),
+                    dst,
+                    targetValue));
+        } catch (RuntimeException e) {
+            log.warn("Unable to notify controller value for {}", dst.getName(), e);
+        }
+    }
+
     /**
      * Called when a 7 bits CC is detected
      */
     private List<CustomMidiEvent> onSingleCC(int outputChannel, int ccId, int lsbValue) throws InvalidMidiDataException {
-        notifyListener("  CC   $%02X/%d = %d".formatted(ccId, ccId, lsbValue));
         var mapping = mappings.get(new MidiControllerId(ControllerValueType.CC, ccId));
+        String name = mapping != null
+                ? mapping.getSrc()
+                        .getName()
+                : inputControllerName(ControllerValueType.CC, ccId, MidiControlNames.nameOrFallback(ccId));
+        notifyListener("%s = %d".formatted(name, lsbValue));
         return Optional.ofNullable(mapping)
                 .map(m -> mapAndRescaleControllerValue(outputChannel, m, new MidiControllerValue(0, lsbValue)))
                 .orElse(empty);
@@ -176,9 +227,13 @@ public class MidiTransformer {
         int msbValue = ccMSBtoValue.get(msbId); // retrieve the first CC
         int value14bits = (msbValue << 7) + lsbValue; // merge it with the second CC
         int ccId = msbId << 8 | lsbId;
-        int realCCId = msbId << 7 | lsbId;
-        notifyListener("CC $%04X/%d = %d".formatted(ccId, realCCId, value14bits));
         var mapping = mappings.get(new MidiControllerId(ControllerValueType.CC_MSB_LSB, ccId));
+        String name = mapping != null
+                ? mapping.getSrc()
+                        .getName()
+                : inputControllerName(ControllerValueType.CC_MSB_LSB, ccId,
+                        MidiControlNames.nameOrFallback(msbId));
+        notifyListener("%s = %d".formatted(name, value14bits));
         return Optional.ofNullable(mapping)
                 .map(m -> mapAndRescaleControllerValue(outputChannel, m, new MidiControllerValue(msbValue, lsbValue)))
                 .orElse(empty);
@@ -202,9 +257,17 @@ public class MidiTransformer {
 
         if (nrpnId != -1) {
             if (midiTransformerState.is14BitsNrpnId()) {
-                notifyListener("NRPN $%04X/%d = %d".formatted(nrpnId, midiTransformerState.getRealNrpnId(), value));
+                String name = inputControllerName(ControllerValueType.NRPN_MSB_LSB, nrpnId,
+                        inputControllerName(ControllerValueType.NRPN_MSB, nrpnId,
+                                "NRPN 0x%04X".formatted(midiTransformerState.getRealNrpnId())));
+                notifyListener("%s = %d".formatted(name, value));
             } else {
-                notifyListener("NRPN   $%02X/%d = %d".formatted(nrpnId, midiTransformerState.getRealNrpnId(), value));
+                ControllerValueType nrpnType = midiTransformerState.nrpnMSBParam != -1
+                        ? ControllerValueType.NRPN_MSB
+                        : ControllerValueType.NRPN_LSB;
+                String name = inputControllerName(nrpnType, nrpnId,
+                        "NRPN 0x%02X".formatted(midiTransformerState.getRealNrpnId()));
+                notifyListener("%s = %d".formatted(name, value));
             }
         }
         if (midiTransformerState.value14BitReady()) {
@@ -239,6 +302,7 @@ public class MidiTransformer {
         int controllerId = mapping.getDst()
                 .getId();
         var value = mapping.rescaleValue(inputValue);
+        notifyControllerValue(mapping, inputValue, value);
         boolean sameNRPN = midiTransformerState.currentOutputNRPN == controllerId;
         if (!sameNRPN && mapping.getDst()
                 .isNRPN()) {

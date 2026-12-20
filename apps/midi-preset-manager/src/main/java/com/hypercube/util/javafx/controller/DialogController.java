@@ -25,6 +25,7 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
     protected Stage dialogStage;
     private double xOffset = 0;
     private double yOffset = 0;
+    private com.hypercube.mpm.javafx.widgets.dialog.MpmDialogLayoutController layoutController;
 
     public static <C extends DialogController<?, ?>, ViewClass extends View<C>> C buildDialog(Class<ViewClass> viewClass, Window owner, DialogIcon dialogIcon, boolean modal) {
         try {
@@ -33,8 +34,9 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
                     .newInstance();
             Parent root = (Parent) dialog;
             boolean wrapped = false;
+            MpmDialogLayout layout = null;
             if (dialog instanceof MpmDialog mpmDialog) {
-                MpmDialogLayout layout = new MpmDialogLayout();
+                layout = new MpmDialogLayout();
                 layout.getCtrl()
                         .setTitle(mpmDialog.getTitle());
                 layout.getCtrl()
@@ -51,8 +53,9 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
             dialog.getCtrl().dialogStage = dialogStage;
             dialog.getCtrl().dialogIcon = dialogIcon;
             if (wrapped) {
-                ((DialogController<?, ?>) dialog.getCtrl())
-                        .makeDialogDraggable(root);
+                DialogController<?, ?> controller = (DialogController<?, ?>) dialog.getCtrl();
+                controller.layoutController = layout.getCtrl();
+                controller.makeDialogDraggable(root);
             }
             return dialog.getCtrl();
         } catch (InstantiationException | IllegalAccessException | InvocationTargetException |
@@ -97,7 +100,12 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
     }
 
     public void setTitle(String title) {
-        dialogStage.setTitle(title);
+        if (dialogStage != null) {
+            dialogStage.setTitle(title);
+        }
+        if (layoutController != null) {
+            layoutController.setTitle(title);
+        }
     }
 
     public void show() {

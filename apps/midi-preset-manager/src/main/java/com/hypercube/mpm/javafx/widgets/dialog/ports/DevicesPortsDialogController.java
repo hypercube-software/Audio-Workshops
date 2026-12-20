@@ -1,6 +1,8 @@
 package com.hypercube.mpm.javafx.widgets.dialog.ports;
 
 import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.DeviceControllersYaml;
+import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccess;
 import com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccessDialogController;
@@ -9,23 +11,39 @@ import com.hypercube.util.javafx.controller.JavaFXSpringController;
 import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
 import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerKey;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.ComboBoxTableCell;
+import javafx.scene.control.cell.TextFieldTableCell;
+import javafx.scene.layout.Region;
+import javafx.util.converter.DefaultStringConverter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -58,6 +76,15 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
      * Devices edited by the user, so a device whose ports are all cleared is still saved.
      */
     private final Set<MidiDeviceDefinition> modifiedDevices = new HashSet<>();
+    /**
+     * Device names as loaded, to detect a rename performed in the dialog.
+     */
+    private final Map<MidiDeviceDefinition, String> originalNames = new IdentityHashMap<>();
+    /**
+     * User devices renamed to an existing device name and accepted for merging. The key is
+     * removed from the dialog and its ports are copied into the existing device on save.
+     */
+    final Map<MidiDeviceDefinition, MidiDeviceDefinition> pendingMerges = new IdentityHashMap<>();
 
     @FXML
     public void onSaveButton(ActionEvent event) {
@@ -78,6 +105,7 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         super.onViewLoaded();
         deviceList.getSelectionModel()
                 .setSelectionMode(SelectionMode.MULTIPLE);
+        deviceList.setFixedCellSize(24);
         var cfg = configurationService.getProjectConfiguration();
         List<String> midiInPorts = cfg.getMidiPortsManager()
                 .getInputs()
@@ -93,19 +121,22 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
                 .toList();
         setUpColumn(colName, null, MidiDeviceDefinition::getDeviceName);
         setUpColumn(colBrand, null, MidiDeviceDefinition::getBrand);
+        setUpUserOnlyTextEditing(colName);
+        setUpUserOnlyTextEditing(colBrand);
         setUpColumn(colMidiIn, midiInPorts, device -> isRemote(device) ? null : device.getInputMidiDevice());
         setUpColumn(colMidiOut, midiOutPorts, device -> isRemote(device) ? null : device.getOutputMidiDevice());
         setUpColumn(colDAWOut, midiInPorts, MidiDeviceDefinition::getDawMidiDevice);
         colRemote.setCellValueFactory(cellData -> new SimpleStringProperty(remoteEndpoint(cellData.getValue())));
         colRemote.setEditable(false);
 
-        devices = cfg.getMidiDeviceLibrary()
+        devices = new ArrayList<>(cfg.getMidiDeviceLibrary()
                 .getDevices()
                 .values()
                 .stream()
                 .sorted(Comparator.comparing(MidiDeviceDefinition::getBrand, Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(MidiDeviceDefinition::getDeviceName, Comparator.nullsLast(Comparator.naturalOrder())))
-                .toList();
+                .toList());
+        devices.forEach(device -> originalNames.put(device, device.getDeviceName()));
         deviceList.setItems(FXCollections.observableArrayList(devices));
     }
 
@@ -184,12 +215,158 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
     }
 
     private void save() {
-        devices.stream()
+        var cfg = configurationService.getProjectConfiguration();
+        File libraryFolder = cfg.getMidiDeviceLibrary()
+                .getLibraryFolder();
+        if (libraryFolder == null) {
+            libraryFolder = com.hypercube.mpm.config.MpmFolders.getDeviceLibraryFolder();
+        }
+        File finalLibraryFolder = libraryFolder;
+        boolean renamed = false;
+        List<MidiDeviceDefinition> devicesToSave = devices.stream()
+                .filter(device -> !pendingMerges.containsKey(device))
                 .filter(device -> modifiedDevices.contains(device)
                         || device.getInputMidiDevice() != null
                         || device.getOutputMidiDevice() != null
                         || device.getDawMidiDevice() != null)
-                .forEach(DevicePortsYaml::save);
+                .toList();
+        for (MidiDeviceDefinition device : devicesToSave) {
+            String oldName = originalNames.get(device);
+            String newName = device.getDeviceName();
+            if (oldName != null && !oldName.equals(newName)) {
+                if (!DeviceControllersYaml.isUserOnlyDevice(device)) {
+                    // Factory devices cannot be renamed: restore the loaded name defensively.
+                    device.setDeviceName(oldName);
+                } else {
+                    renameUserOnlyDevice(device, oldName, newName, cfg);
+                    originalNames.put(device, newName);
+                    renamed = true;
+                }
+            }
+            DevicePortsYaml.save(device, finalLibraryFolder);
+        }
+        boolean merged = applyPendingMerges(cfg, finalLibraryFolder);
+        if (renamed || merged) {
+            configurationService.saveConfig();
+        }
+    }
+
+    boolean applyPendingMerges(com.hypercube.mpm.config.ProjectConfiguration cfg, File libraryFolder) {
+        if (pendingMerges.isEmpty()) {
+            return false;
+        }
+        boolean merged = false;
+        for (Map.Entry<MidiDeviceDefinition, MidiDeviceDefinition> entry : pendingMerges.entrySet()) {
+            MidiDeviceDefinition source = entry.getKey();
+            MidiDeviceDefinition target = entry.getValue();
+            copySetPorts(source, target);
+            DevicePortsYaml.save(target, libraryFolder);
+            Map<String, String> controllerRenames = mergeControllers(source, target);
+            File sourceFile = source.getDefinitionFile();
+            if (sourceFile != null && sourceFile.exists()) {
+                try {
+                    Files.deleteIfExists(sourceFile.toPath());
+                } catch (IOException e) {
+                    throw new ApplicationError(e);
+                }
+            }
+            String sourceName = originalNames.getOrDefault(source, source.getDeviceName());
+            String targetName = target.getDeviceName();
+            cfg.getMidiDeviceLibrary()
+                    .getDevices()
+                    .remove(sourceName);
+            cfg.getMidiDeviceLibrary()
+                    .getDevices()
+                    .remove(source.getDeviceName());
+            cfg.mergeDevice(sourceName, targetName, controllerRenames);
+            merged = true;
+        }
+        pendingMerges.clear();
+        return merged;
+    }
+
+    private Map<String, String> mergeControllers(MidiDeviceDefinition source, MidiDeviceDefinition target) {
+        Map<String, String> renames = new LinkedHashMap<>();
+        if (source.getControllers() == null || source.getControllers()
+                .isEmpty()) {
+            return renames;
+        }
+        LinkedHashMap<ControllerKey, MidiDeviceController> merged = new LinkedHashMap<>();
+        if (target.getControllers() != null) {
+            target.getControllers()
+                    .forEach(controller -> {
+                        if (controller != null) {
+                            merged.put(controller.getKey(), controller);
+                        }
+                    });
+        }
+        List<MidiDeviceController> additions = new ArrayList<>();
+        for (MidiDeviceController controller : source.getControllers()) {
+            if (controller == null) {
+                continue;
+            }
+            MidiDeviceController existing = merged.get(controller.getKey());
+            if (existing == null) {
+                merged.put(controller.getKey(), controller);
+                additions.add(controller);
+            } else if (!Objects.equals(existing.getName(), controller.getName())) {
+                renames.put(controller.getName(), existing.getName());
+            }
+        }
+        if (!additions.isEmpty()) {
+            target.setControllers(new ArrayList<>(merged.values()));
+            DeviceControllersYaml.saveOverrides(target, additions);
+        }
+        return renames;
+    }
+
+    private void copySetPorts(MidiDeviceDefinition source, MidiDeviceDefinition target) {
+        if (isSet(source.getInputMidiDevice())) {
+            target.setInputMidiDevice(source.getInputMidiDevice());
+        }
+        if (isSet(source.getOutputMidiDevice())) {
+            target.setOutputMidiDevice(source.getOutputMidiDevice());
+        }
+        if (isSet(source.getDawMidiDevice())) {
+            target.setDawMidiDevice(source.getDawMidiDevice());
+        }
+        if (isSet(source.getRemotePassword())) {
+            target.setRemotePassword(source.getRemotePassword());
+        }
+    }
+
+    private boolean isSet(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private void renameUserOnlyDevice(MidiDeviceDefinition device, String oldName, String newName, com.hypercube.mpm.config.ProjectConfiguration cfg) {
+        File oldFile = device.getDefinitionFile();
+        if (oldFile != null) {
+            String lowerName = oldFile.getName()
+                    .toLowerCase(Locale.ROOT);
+            String suffix = lowerName.endsWith("-user.yaml") ? "-user.yaml" : "-user.yml";
+            File newFile = new File(oldFile.getParentFile(), newName + suffix);
+            if (!oldFile.toPath()
+                    .normalize()
+                    .equals(newFile.toPath()
+                            .normalize())) {
+                try {
+                    if (oldFile.exists()) {
+                        Files.move(oldFile.toPath(), newFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+                } catch (IOException e) {
+                    throw new ApplicationError(e);
+                }
+                device.setDefinitionFile(newFile);
+            }
+        }
+        cfg.getMidiDeviceLibrary()
+                .getDevices()
+                .remove(oldName);
+        cfg.getMidiDeviceLibrary()
+                .getDevices()
+                .put(newName, device);
+        cfg.renameDevice(oldName, newName);
     }
 
     private boolean validate() {
@@ -250,12 +427,63 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         if (newValue == null || newValue.equals("<EMPTY>")) {
             newValue = null;
         }
+        if (fieldName.equals("brand") || fieldName.equals("deviceName")) {
+            if (!DeviceControllersYaml.isUserOnlyDevice(device)) {
+                // Name and brand of a factory device are read-only.
+                deviceList.refresh();
+                return;
+            }
+        }
+        if (fieldName.equals("deviceName")) {
+            String candidate = newValue == null ? "" : newValue.trim();
+            if (candidate.isEmpty() || candidate.matches(".*[<>:\"/\\\\|?*\\p{Cntrl}].*")) {
+                GenericDialogController.warn("Invalid device name", "The device name cannot be empty or contain file name characters.");
+                deviceList.refresh();
+                return;
+            }
+            MidiDeviceDefinition existing = devices.stream()
+                    .filter(other -> other != device && candidate.equalsIgnoreCase(other.getDeviceName()))
+                    .findFirst()
+                    .orElse(null);
+            if (existing != null) {
+                String existingName = existing.getDeviceName();
+                boolean merge = GenericDialogController.ask("Device already exists", """
+                        A device named "%s" already exists.
+                        Merge "%s" into "%s"? The existing device will receive the ports of "%s" when they are set."""
+                        .formatted(existingName, device.getDeviceName(), existingName, device.getDeviceName()));
+                if (!merge) {
+                    deviceList.refresh();
+                    return;
+                }
+                pendingMerges.put(device, existing);
+                copySetPorts(device, existing);
+                modifiedDevices.add(existing);
+                devices.remove(device);
+                deviceList.getItems()
+                        .remove(device);
+                deviceList.refresh();
+                return;
+            }
+            device.setDeviceName(candidate);
+            modifiedDevices.add(device);
+            deviceList.refresh();
+            return;
+        }
         // A local MIDI In/Out and a remote access are mutually exclusive. The DAW port is a
         // separate local input and must not remove the remote access.
         if ((fieldName.equals("inputMidiDevice") || fieldName.equals("outputMidiDevice")) && isRemote(device)) {
             clearRemoteAccess(device);
         }
         switch (fieldName) {
+            case "brand" -> {
+                String candidate = newValue == null ? "" : newValue.trim();
+                String previousBrand = device.getBrand() == null ? "" : device.getBrand();
+                if (!candidate.equalsIgnoreCase(previousBrand) && !confirmBrandFolderCreation(candidate)) {
+                    deviceList.refresh();
+                    return;
+                }
+                device.setBrand(candidate);
+            }
             case "inputMidiDevice" -> device.setInputMidiDevice(newValue);
             case "outputMidiDevice" -> device.setOutputMidiDevice(newValue);
             case "dawMidiDevice" -> device.setDawMidiDevice(newValue);
@@ -264,13 +492,102 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         deviceList.refresh();
     }
 
+    private boolean confirmBrandFolderCreation(String brand) {
+        if (brand == null || brand.isBlank()) {
+            return true;
+        }
+        var cfg = configurationService.getProjectConfiguration();
+        File libraryFolder = cfg.getMidiDeviceLibrary()
+                .getLibraryFolder();
+        if (libraryFolder == null) {
+            libraryFolder = com.hypercube.mpm.config.MpmFolders.getDeviceLibraryFolder();
+        }
+        if (DevicePortsYaml.brandFolderExists(libraryFolder, brand)) {
+            return true;
+        }
+        String folderName = DevicePortsYaml.sanitizeFolderName(brand);
+        return GenericDialogController.ask("New brand folder", """
+                The brand "%s" does not have a folder in the device library yet.
+                Create the folder "%s"?""".formatted(brand, folderName));
+    }
+
+    private void bindEditorWidth(Region editor, TableCell<?, ?> cell) {
+        if (editor == null) {
+            return;
+        }
+        editor.prefWidthProperty()
+                .unbind();
+        editor.prefWidthProperty()
+                .bind(cell.widthProperty());
+        editor.setMinWidth(0);
+        editor.setMaxWidth(Double.MAX_VALUE);
+    }
+
+    private void configureEditorCell(TableCell<?, ?> cell) {
+        cell.editingProperty()
+                .addListener((observable, wasEditing, isEditing) -> cell.setPadding(isEditing
+                        ? Insets.EMPTY
+                        : new Insets(4, 6, 4, 6)));
+    }
+
+    private void setUpUserOnlyTextEditing(TableColumn<MidiDeviceDefinition, String> column) {
+        column.setCellFactory(col -> new TextFieldTableCell<>(new DefaultStringConverter()) {
+            {
+                configureEditorCell(this);
+            }
+
+            @Override
+            public void startEdit() {
+                if (getTableRow() != null
+                        && getTableRow().getItem() instanceof MidiDeviceDefinition device
+                        && DeviceControllersYaml.isUserOnlyDevice(device)) {
+                    super.startEdit();
+                    if (getGraphic() instanceof Region editor) {
+                        bindEditorWidth(editor, this);
+                    }
+                }
+            }
+
+            @Override
+            protected void layoutChildren() {
+                super.layoutChildren();
+                if (isEditing() && getGraphic() instanceof Region editor) {
+                    setPadding(Insets.EMPTY);
+                    editor.resizeRelocate(0, 0, getWidth(), getHeight());
+                }
+            }
+        });
+        column.setOnEditCommit(this::onColumnEditCommit);
+    }
+
     private void setUpColumn(TableColumn<MidiDeviceDefinition, String> column, List<String> values, Function<MidiDeviceDefinition, String> getter) {
         column.setCellValueFactory(cellData -> new SimpleStringProperty(getter.apply(cellData.getValue())));
         if (values != null) {
             ArrayList<String> viewValues = new ArrayList<>(values);
             viewValues.add(0, "<EMPTY>");
             ObservableList<String> observableValues = FXCollections.observableArrayList(viewValues);
-            column.setCellFactory(ComboBoxTableCell.forTableColumn(observableValues));
+            column.setCellFactory(col -> new ComboBoxTableCell<>(observableValues) {
+                {
+                    configureEditorCell(this);
+                }
+
+                @Override
+                public void startEdit() {
+                    super.startEdit();
+                    if (getGraphic() instanceof Region editor) {
+                        bindEditorWidth(editor, this);
+                    }
+                }
+
+                @Override
+                protected void layoutChildren() {
+                    super.layoutChildren();
+                    if (isEditing() && getGraphic() instanceof Region editor) {
+                        setPadding(Insets.EMPTY);
+                        editor.resizeRelocate(0, 0, getWidth(), getHeight());
+                    }
+                }
+            });
             column.setOnEditCommit(this::onColumnEditCommit);
         }
     }

@@ -20,7 +20,7 @@ public class ModulationMatrixViewModel {
     private List<ModulationTargetViewModel> targets = new ArrayList<>();
     private boolean dirty;
     private boolean savable;
-    private boolean filterBySelectedSource;
+    private String learnStatus = "";
 
     public Optional<ModulationTargetViewModel> findTargetForSource(ModulationParameterViewModel source) {
         if (source == null) {

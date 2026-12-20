@@ -1,4 +1,67 @@
-#deviceList {
-    -fx-border-color: white;
-    -fx-border-width: 1;
+/*
+ * The device table uses the shared .matrixTable style from DialogCommon.css.
+ * The inline editors are scoped to this dialog only: they fill the cell without changing
+ * the row height and must not affect the modulation matrix data grids.
+ */
+#deviceList .table-cell .combo-box,
+#deviceList .table-cell .text-field {
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-width: 0;
+    -fx-font-size: 12px;
+    -fx-min-height: 24px;
+    -fx-pref-height: 24px;
+    -fx-max-height: 24px;
+    -fx-alignment: CENTER;
+}
+
+#deviceList .table-cell .combo-box,
+#deviceList .table-cell .combo-box-base {
+    -fx-background-color: derive(-theme-color, 20%);
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-width: 0;
+}
+
+#deviceList .table-cell .combo-box:hover,
+#deviceList .table-cell .combo-box-base:hover,
+#deviceList .table-cell .combo-box:showing,
+#deviceList .table-cell .combo-box-base:showing {
+    -fx-background-color: rgba(0, 145, 175, 0.35);
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+}
+
+#deviceList .table-cell .text-field {
+    -fx-background-color: derive(-theme-color, 20%);
+    -fx-text-fill: white;
+    -fx-prompt-text-fill: white;
+}
+
+/*
+ * ">" targets only the button cell of the combo box. The popup list is a CSS descendant
+ * of the combo box too (through its styleable parent): a descendant selector here would
+ * override the global popup highlight from MainWindow.css and remove the hover overlay.
+ */
+#deviceList .table-cell .combo-box > .list-cell {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-alignment: CENTER;
+}
+
+#deviceList .table-cell .combo-box .arrow-button {
+    -fx-padding: 0 4 0 4;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+
+#deviceList .table-cell .combo-box:hover .arrow-button {
+    -fx-background-color: transparent;
+}
+
+#deviceList .table-cell .combo-box .arrow-button .arrow {
+    -fx-background-color: white;
 }

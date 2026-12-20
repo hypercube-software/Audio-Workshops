@@ -15,6 +15,7 @@ public class ModulationParameterViewModel {
     private String controllerName;
     private String label;
     private String detail;
+    private String currentValue = "";
     @NotObservable
     private MidiDeviceController controller;
 }

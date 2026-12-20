@@ -10,6 +10,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProjectConfigurationTest {
 
@@ -30,6 +31,41 @@ class ProjectConfigurationTest {
         assertEquals(List.of("master"), parsed.getSelectedInputs());
         assertEquals(List.of("DAW"), parsed.getSelectedSecondaryOutputs());
         assertEquals(List.of("editor"), parsed.getSelectedDevicePassThroughOutputs());
+    }
+
+    @Test
+    void renameDeviceUpdatesEveryProjectReference() {
+        ProjectConfiguration configuration = new ProjectConfiguration();
+        configuration.setSelectedOutput("Old");
+        configuration.setSelectedInputs(List.of("Old", "Other"));
+        configuration.setSelectedSecondaryOutputs(List.of("Old"));
+        configuration.setSelectedDevicePassThroughOutputs(List.of("Old"));
+        Patch patch = new Patch(null, "Old", "Voice", "Bank", "Patch", "Category", "01", null, 0, 0);
+        configuration.setSelectedPatches(new java.util.ArrayList<>(List.of(patch)));
+        configuration.setModulationMatrices(new java.util.ArrayList<>(List.of(
+                new ModulationMatrix("Old", "Other", List.of(java.util.Map.of("A", "B"))),
+                new ModulationMatrix("Other", "Old", List.of(java.util.Map.of("C", "D"))))));
+
+        configuration.renameDevice("Old", "New");
+
+        assertEquals("New", configuration.getSelectedOutput());
+        assertEquals(List.of("New", "Other"), configuration.getSelectedInputs());
+        assertEquals(List.of("New"), configuration.getSelectedSecondaryOutputs());
+        assertEquals(List.of("New"), configuration.getSelectedDevicePassThroughOutputs());
+        assertEquals("New", configuration.getSelectedPatches()
+                .getFirst()
+                .getDevice());
+        assertEquals("New", configuration.getModulationMatrices()
+                .get(0)
+                .getSourceDevice());
+        assertEquals("New", configuration.getModulationMatrices()
+                .get(1)
+                .getTargetDevice());
+        // The YAML serializer uses the shared list indentation.
+        String yaml = MpmYaml.builder()
+                .build()
+                .writeValueAsString(configuration);
+        assertTrue(yaml.contains("selectedInputs:\n  - \"New\""));
     }
 
     @Test

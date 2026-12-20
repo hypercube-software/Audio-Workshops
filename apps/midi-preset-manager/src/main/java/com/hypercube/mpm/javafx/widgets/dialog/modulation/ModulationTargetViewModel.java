@@ -19,6 +19,7 @@ public class ModulationTargetViewModel {
     private String controllerName;
     private String label;
     private String detail;
+    private String currentValue = "";
     @NotObservable
     private MidiDeviceController controller;
     private List<ModulationBindingViewModel> bindings = new ArrayList<>();

@@ -12,6 +12,10 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -72,13 +76,20 @@ public abstract class MidiPortGroup<T extends AbstractMidiDevice> {
                     .forEach(closeCallback);
         }
         synchronized (portListGuardian) {
-            for (T midiPort : midiPorts) {
-                try {
-                    log.info("Close {} port: '{}'", groupName, midiPort.getName());
-                    midiPort.close();
-                } catch (MidiError e) {
-                    log.warn("Unable to close {} port: '{}'", groupName, midiPort.getName());
-                }
+            List<T> portsToClose = new ArrayList<>(midiPorts);
+            // Closing a Java Sound input can block, so release independent ports concurrently.
+            try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+                var futures = portsToClose.stream()
+                        .map(midiPort -> executor.submit(() -> {
+                            try {
+                                log.info("Close {} port: '{}'", groupName, midiPort.getName());
+                                midiPort.close();
+                            } catch (MidiError e) {
+                                log.warn("Unable to close {} port: '{}'", groupName, midiPort.getName());
+                            }
+                        }))
+                        .toList();
+                awaitAll(futures, "close");
             }
             midiPorts.clear();
         }
@@ -106,9 +117,44 @@ public abstract class MidiPortGroup<T extends AbstractMidiDevice> {
                 if (openCallback != null) {
                     openCallback.accept(midiPort);
                 }
-                midiPort.open();
+            }
+            openPortsConcurrently(midiPorts);
+        }
+    }
+
+    private void openPortsConcurrently(List<T> ports) {
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var futures = ports.stream()
+                    .map(midiPort -> executor.submit(midiPort::open))
+                    .toList();
+            RuntimeException failure = awaitAll(futures, "open");
+            if (failure != null) {
+                throw failure;
             }
         }
+    }
+
+    private RuntimeException awaitAll(List<? extends Future<?>> futures, String operation) {
+        RuntimeException failure = null;
+        for (Future<?> future : futures) {
+            try {
+                future.get();
+            } catch (InterruptedException e) {
+                Thread.currentThread()
+                        .interrupt();
+                if (failure == null) {
+                    failure = new MidiError("Interrupted while trying to " + operation + " " + groupName + " ports", e);
+                }
+            } catch (ExecutionException e) {
+                Throwable cause = e.getCause();
+                if (failure == null) {
+                    failure = cause instanceof RuntimeException runtime
+                            ? runtime
+                            : new MidiError("Unable to " + operation + " " + groupName + " ports", cause);
+                }
+            }
+        }
+        return failure;
     }
 
     private List<String> resolvePortNames(ProjectConfiguration cfg) {

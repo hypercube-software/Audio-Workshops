@@ -114,13 +114,13 @@ public abstract class MidiInPort extends AbstractMidiDevice {
             return;
         }
         listenTerminated = new CountDownLatch(1);
-        // Wait the Java MIDI API is ready to receive messages
-        // There is no other way to do this better
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            throw new MidiError(name, e);
-        }
+        // Historical workaround: the Java MIDI API is ready as soon as MidiDevice.open()
+        // returns, so this fixed one-second sleep only delayed every input port opening.
+        // try {
+        //     Thread.sleep(1000);
+        // } catch (InterruptedException e) {
+        //     throw new MidiError(name, e);
+        // }
         isListening = true;
     }
 }

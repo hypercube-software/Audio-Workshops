@@ -43,7 +43,8 @@ class DevicePortsYamlTest {
 
         // THEN: the endpoint is stored without the device name, the input is derived at load
         String content = Files.readString(userFile.toPath());
-        assertTrue(content.contains("inputMidiDevice: null"));
+        assertFalse(content.contains("null"));
+        assertFalse(content.contains("inputMidiDevice"));
         assertTrue(content.contains("outputMidiDevice: \"hypercube.serverpit.com:10192\""));
         assertTrue(content.contains("remotePassword: \"secret\""));
         // the DAW port and the comments are untouched
@@ -70,10 +71,11 @@ class DevicePortsYamlTest {
 
         // THEN
         String content = Files.readString(userFile.toPath());
-        assertTrue(content.contains("inputMidiDevice: null"));
-        assertTrue(content.contains("outputMidiDevice: null"));
-        assertTrue(content.contains("remotePassword: null"));
-        assertTrue(content.contains("dawMidiDevice: null"));
+        assertFalse(content.contains("null"));
+        assertFalse(content.contains("inputMidiDevice"));
+        assertFalse(content.contains("outputMidiDevice"));
+        assertFalse(content.contains("remotePassword"));
+        assertFalse(content.contains("dawMidiDevice"));
         assertFalse(content.contains("secret"));
         assertFalse(content.contains("hypercube.serverpit.com"));
     }
@@ -99,6 +101,147 @@ class DevicePortsYamlTest {
         assertTrue(content.contains("brand: \"Boss\""));
         assertTrue(content.contains("outputMidiDevice: \"hypercube.serverpit.com:10192\""));
         assertTrue(content.contains("remotePassword: \"pa\\\"ss\\\\word\""));
+    }
+
+    @Test
+    void updatesABrandInAUserOnlyDeviceWithoutCreatingADoubleUserFile() throws IOException {
+        // GIVEN: a device whose only definition is its -user.yml (created from a raw input port)
+        File userFile = tempDir.resolve("Raw In-user.yml")
+                .toFile();
+        Files.writeString(userFile.toPath(), """
+                deviceName: "Raw In"
+                brand: ""
+                presetFormat: "NO_BANK_PRG"
+                inputMidiDevice: "Raw In"
+                outputMidiDevice: null
+                dawMidiDevice: null
+
+                controllers:
+                  - "01 | CC 0x01 | CC | 0 | 127"
+                """);
+        MidiDeviceDefinition device = device();
+        device.setDeviceName("Raw Keyboard");
+        device.setBrand("Korg");
+        device.setDefinitionFile(userFile);
+        device.setInputMidiDevice("Raw In");
+
+        // WHEN
+        DevicePortsYaml.save(device, tempDir.toFile());
+
+        // THEN: the same file is updated and moved to the brand folder, controllers are preserved
+        assertFalse(tempDir.resolve("Raw In-user-user.yml")
+                .toFile()
+                .exists());
+        File movedFile = tempDir.resolve("Korg/Raw In-user.yml")
+                .toFile();
+        assertTrue(movedFile.exists());
+        assertFalse(userFile.exists());
+        assertTrue(device.getDefinitionFile()
+                .toPath()
+                .normalize()
+                .equals(movedFile.toPath()
+                        .normalize()));
+        String content = Files.readString(movedFile.toPath());
+        assertFalse(content.contains("null"));
+        assertFalse(content.contains("outputMidiDevice"));
+        assertFalse(content.contains("dawMidiDevice"));
+        assertTrue(content.contains("deviceName: \"Raw Keyboard\""));
+        assertTrue(content.contains("brand: \"Korg\""));
+        assertTrue(content.contains("01 | CC 0x01 | CC | 0 | 127"));
+        assertTrue(content.contains("inputMidiDevice: \"Raw In\""));
+    }
+
+    @Test
+    void movesBrandAndHeaderFieldsToTheirTemplatePositionOnSave() throws IOException {
+        File userFile = tempDir.resolve("Raw In-user.yml")
+                .toFile();
+        Files.writeString(userFile.toPath(), """
+                deviceName: "Raw In"
+                presetFormat: "NO_BANK_PRG"
+                inputMidiDevice: "Raw In"
+                brand: "Korg"
+                controllers:
+                  - "01 | Modulation Wheel | CC | 0 | 127"
+                """);
+        MidiDeviceDefinition device = device();
+        device.setDeviceName("Raw In");
+        device.setBrand("Korg");
+        device.setDefinitionFile(userFile);
+        device.setInputMidiDevice("Raw In");
+
+        DevicePortsYaml.save(device, tempDir.toFile());
+
+        File movedFile = tempDir.resolve("Korg/Raw In-user.yml")
+                .toFile();
+        String content = Files.readString(movedFile.toPath());
+        int deviceNameIndex = content.indexOf("deviceName:");
+        int brandIndex = content.indexOf("brand:");
+        int presetFormatIndex = content.indexOf("presetFormat:");
+        int inputIndex = content.indexOf("inputMidiDevice:");
+        int controllersIndex = content.indexOf("controllers:");
+        assertTrue(deviceNameIndex >= 0 && deviceNameIndex < brandIndex);
+        assertTrue(brandIndex < presetFormatIndex);
+        assertTrue(presetFormatIndex < inputIndex);
+        assertTrue(inputIndex < controllersIndex);
+    }
+
+    @Test
+    void movingToAnotherBrandDeletesTheEmptyOldBrandFolder() throws IOException {
+        File korgFolder = tempDir.resolve("Korg")
+                .toFile();
+        File userFile = tempDir.resolve("Korg/Raw In-user.yml")
+                .toFile();
+        Files.createDirectories(korgFolder.toPath());
+        Files.writeString(userFile.toPath(), """
+                deviceName: "Raw In"
+                brand: "Korg"
+                presetFormat: "NO_BANK_PRG"
+                inputMidiDevice: "Raw In"
+                """);
+        MidiDeviceDefinition device = device();
+        device.setDeviceName("Raw In");
+        device.setBrand("Roland");
+        device.setDefinitionFile(userFile);
+        device.setInputMidiDevice("Raw In");
+
+        DevicePortsYaml.save(device, tempDir.toFile());
+
+        assertTrue(tempDir.resolve("Roland/Raw In-user.yml")
+                .toFile()
+                .exists());
+        assertFalse(korgFolder.exists());
+    }
+
+    @Test
+    void movingToAnotherBrandNeverDeletesANonEmptyOldBrandFolder() throws IOException {
+        File korgFolder = tempDir.resolve("Korg")
+                .toFile();
+        File userFile = tempDir.resolve("Korg/Raw In-user.yml")
+                .toFile();
+        File otherFile = tempDir.resolve("Korg/Other.yml")
+                .toFile();
+        Files.createDirectories(korgFolder.toPath());
+        Files.writeString(userFile.toPath(), """
+                deviceName: "Raw In"
+                brand: "Korg"
+                presetFormat: "NO_BANK_PRG"
+                inputMidiDevice: "Raw In"
+                """);
+        Files.writeString(otherFile.toPath(), "deviceName: \"Other\"");
+        MidiDeviceDefinition device = device();
+        device.setDeviceName("Raw In");
+        device.setBrand("Roland");
+        device.setDefinitionFile(userFile);
+        device.setInputMidiDevice("Raw In");
+
+        DevicePortsYaml.save(device, tempDir.toFile());
+
+        assertTrue(tempDir.resolve("Roland/Raw In-user.yml")
+                .toFile()
+                .exists());
+        assertTrue(korgFolder.isDirectory());
+        assertTrue(otherFile.exists());
+        assertFalse(userFile.exists());
     }
 
     private MidiDeviceDefinition device() {

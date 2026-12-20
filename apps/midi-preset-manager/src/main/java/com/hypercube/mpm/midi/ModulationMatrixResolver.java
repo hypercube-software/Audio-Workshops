@@ -2,6 +2,8 @@ package com.hypercube.mpm.midi;
 
 import com.hypercube.mpm.config.ModulationMatrix;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerKey;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerValueType;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import lombok.experimental.UtilityClass;
@@ -11,9 +13,12 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Resolve the controller mappings between two devices.
@@ -129,14 +134,18 @@ public class ModulationMatrixResolver {
                         sourceName,
                         outputDevice.getDeviceName()));
             }
-            MidiDeviceController source = Optional.ofNullable(inputControllers.get(sourceName))
-                    .orElseThrow(() -> new MidiConfigError("Controller '%s' is not defined on device '%s'".formatted(
-                            sourceName,
-                            inputDevice.getDeviceName())));
-            MidiDeviceController target = Optional.ofNullable(outputControllers.get(targetName))
-                    .orElseThrow(() -> new MidiConfigError("Controller '%s' is not defined on device '%s'".formatted(
-                            targetName,
-                            outputDevice.getDeviceName())));
+            MidiDeviceController source = resolveControllerByNameOrLegacyIdentity(inputControllers, inputDevice, sourceName);
+            if (source == null) {
+                log.warn("Ignoring modulation matrix mapping {} -> {}: source controller '{}' is not defined on device '{}'",
+                        inputDevice.getDeviceName(), outputDevice.getDeviceName(), sourceName, inputDevice.getDeviceName());
+                continue;
+            }
+            MidiDeviceController target = resolveControllerByNameOrLegacyIdentity(outputControllers, outputDevice, targetName);
+            if (target == null) {
+                log.warn("Ignoring modulation matrix mapping {} -> {}: target controller '{}' is not defined on device '{}'",
+                        inputDevice.getDeviceName(), outputDevice.getDeviceName(), targetName, outputDevice.getDeviceName());
+                continue;
+            }
             mappings.add(new MidiControllerMapping(source, target));
         }
         log.info("Configured controller mappings {} => {}: {} mappings",
@@ -144,6 +153,55 @@ public class ModulationMatrixResolver {
                 outputDevice.getDeviceName(),
                 mappings.size());
         return mappings;
+    }
+
+    /**
+     * Resolve a mapping saved with a former auto-generated controller name (for instance
+     * {@code CC 0x14}) to the controller sharing the same MIDI identity after the user renamed it.
+     */
+    private static MidiDeviceController resolveControllerByNameOrLegacyIdentity(Map<String, MidiDeviceController> byName,
+                                                                                 MidiDeviceDefinition device,
+                                                                                 String name) {
+        MidiDeviceController controller = byName.get(name);
+        if (controller != null || name == null) {
+            return controller;
+        }
+        Matcher ccMatcher = Pattern.compile("^CC\\s+0x([0-9A-Fa-f]{1,2})$")
+                .matcher(name.trim());
+        Matcher nrpnMatcher = Pattern.compile("^NRPN\\s+0x([0-9A-Fa-f]{1,4})$")
+                .matcher(name.trim());
+        List<ControllerValueType> candidateTypes = new ArrayList<>();
+        String identity;
+        if (ccMatcher.matches()) {
+            candidateTypes.add(ControllerValueType.CC);
+            identity = ccMatcher.group(1)
+                    .toUpperCase(Locale.ROOT);
+        } else if (nrpnMatcher.matches()) {
+            String hex = nrpnMatcher.group(1);
+            int nrpnId = Integer.parseInt(hex, 16);
+            candidateTypes.add(hex.length() > 2 ? ControllerValueType.NRPN_MSB_LSB : ControllerValueType.NRPN_MSB);
+            if (hex.length() <= 2) {
+                candidateTypes.add(ControllerValueType.NRPN_LSB);
+            }
+            identity = Integer.toHexString(nrpnId)
+                    .toUpperCase(Locale.ROOT);
+        } else {
+            return null;
+        }
+        if (device == null || device.getControllers() == null) {
+            return null;
+        }
+        for (ControllerValueType type : candidateTypes) {
+            ControllerKey targetKey = new ControllerKey(type, identity);
+            List<MidiDeviceController> matches = device.getControllers()
+                    .stream()
+                    .filter(candidate -> candidate != null && targetKey.equals(candidate.getKey()))
+                    .toList();
+            if (matches.size() == 1) {
+                return matches.getFirst();
+            }
+        }
+        return null;
     }
 
     private static Map<String, MidiDeviceController> uniqueControllersByName(MidiDeviceDefinition device,

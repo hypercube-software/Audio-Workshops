@@ -6,6 +6,7 @@ import com.hypercube.mpm.javafx.widgets.button.IconButtonController;
 import com.hypercube.mpm.javafx.widgets.dialog.MpmDialogLayoutController;
 import com.hypercube.mpm.midi.ModulationBinding;
 import com.hypercube.mpm.midi.ModulationMatrixDraft;
+import com.hypercube.mpm.midi.ModulationMatrixKind;
 import com.hypercube.mpm.midi.ModulationParameter;
 import com.hypercube.util.javafx.controller.ControllerHelper;
 import com.hypercube.util.javafx.controller.DialogController;
@@ -46,39 +47,24 @@ class ModulationMatrixDialogTest {
                 List.of(new ModulationBinding(sourceModulation, targetFm)));
 
         ModulationMatrixService service = mock(ModulationMatrixService.class);
-        when(service.loadDraft()).thenReturn(draft);
+        when(service.loadDraft(ModulationMatrixKind.INPUTS)).thenReturn(draft);
 
         runDialog(service, controller -> {
             var model = controller.getModel();
             assertEquals("2 source parameters, 2 target parameters", model.getSummary());
-            assertEquals(2, controller.sourceList.getItems()
+            assertEquals(2, controller.sourceTable.getItems()
                     .size());
-            assertEquals(2, controller.targetList.getItems()
+            assertEquals(2, controller.targetTable.getItems()
                     .size());
             assertFalse(controller.saveButton.isDisabled());
-            assertEquals("Modulation Matrix", controller.getView()
-                    .getTitle());
 
-            // Filtering by the selected source hides every target until a bound source is chosen.
-            controller.onlySelectedSourceCheckBox.setSelected(true);
-            assertEquals(0, controller.targetList.getItems()
-                    .size());
-
-            controller.sourceList.getSelectionModel()
+            controller.sourceTable.getSelectionModel()
                     .select(1);
-            assertEquals(0, controller.targetList.getItems()
+            assertEquals(2, controller.targetTable.getItems()
                     .size());
-
-            controller.sourceList.getSelectionModel()
+            controller.sourceTable.getSelectionModel()
                     .select(0);
-            assertEquals(1, controller.targetList.getItems()
-                    .size());
-            assertEquals("FM 1", controller.targetList.getItems()
-                    .get(0)
-                    .getControllerName());
-
-            controller.onlySelectedSourceCheckBox.setSelected(false);
-            assertEquals(2, controller.targetList.getItems()
+            assertEquals(2, controller.targetTable.getItems()
                     .size());
 
             controller.onSave(null);
@@ -90,15 +76,50 @@ class ModulationMatrixDialogTest {
             assertEquals(2, savedDraft.getValue()
                     .targetParameters()
                     .size());
+            assertEquals(ModulationMatrixKind.INPUTS, savedDraft.getValue()
+                    .kind());
             assertEquals(List.of(new ModulationBinding(sourceModulation, targetFm)), savedDraft.getValue()
                     .bindings());
         });
     }
 
     @Test
+    void configuringTheDawMatrixReloadsTheDawDraft() throws Exception {
+        ModulationParameter dawModulation = parameter("DAW", "Modulation", "01");
+        ModulationParameter targetFm = parameter("Micron", "FM 1", "0009");
+        ModulationMatrixDraft draft = new ModulationMatrixDraft(
+                List.of(dawModulation),
+                List.of(targetFm),
+                List.of(new ModulationBinding(dawModulation, targetFm)),
+                java.util.Set.of("DAW"),
+                java.util.Set.of("Micron"),
+                java.util.Map.of(),
+                ModulationMatrixKind.DAW);
+        ModulationMatrixService service = mock(ModulationMatrixService.class);
+        when(service.loadDraft(ModulationMatrixKind.INPUTS)).thenReturn(draft);
+        when(service.loadDraft(ModulationMatrixKind.DAW)).thenReturn(draft);
+
+        runDialog(service, controller -> {
+            controller.configure(ModulationMatrixKind.DAW);
+            assertEquals("DAW Modulation Matrix", controller.getDialogStage()
+                    .getTitle());
+            assertEquals(1, controller.sourceTable.getItems()
+                    .size());
+            assertEquals("DAW", controller.sourceTable.getItems()
+                    .getFirst()
+                    .getDeviceName());
+            controller.onSave(null);
+            ArgumentCaptor<ModulationMatrixDraft> savedDraft = ArgumentCaptor.forClass(ModulationMatrixDraft.class);
+            verify(service).save(savedDraft.capture());
+            assertEquals(ModulationMatrixKind.DAW, savedDraft.getValue()
+                    .kind());
+        });
+    }
+
+    @Test
     void loadFailuresShowTheErrorAndDisableSave() throws Exception {
         ModulationMatrixService service = mock(ModulationMatrixService.class);
-        when(service.loadDraft()).thenThrow(new IllegalStateException("boom"));
+        when(service.loadDraft(ModulationMatrixKind.INPUTS)).thenThrow(new IllegalStateException("boom"));
 
         runDialog(service, controller -> {
             assertEquals("Unable to load modulation matrix: boom", controller.getModel()

@@ -100,7 +100,7 @@ public class ConfigurationService {
     public void saveConfig() {
         SimpleModule observableModule = new SimpleModule("observableModule");
         observableModule.setSerializerModifier(new ObservableSerializer());
-        var mapper = YAMLMapper.builder()
+        var mapper = MpmYaml.builder()
                 .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
                 .addModule(observableModule)
                 .disable(MapperFeature.DETECT_PARAMETER_NAMES)
@@ -177,7 +177,7 @@ public class ConfigurationService {
         }
         SimpleModule observableModule = new SimpleModule("observableModule");
         observableModule.setSerializerModifier(new ObservableSerializer());
-        var mapper = YAMLMapper.builder()
+        var mapper = MpmYaml.builder()
                 .addModule(observableModule)
                 .disable(MapperFeature.DETECT_PARAMETER_NAMES)
                 .build();

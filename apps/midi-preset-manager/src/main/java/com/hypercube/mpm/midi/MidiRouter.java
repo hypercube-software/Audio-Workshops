@@ -23,6 +23,8 @@ import javax.sound.midi.ShortMessage;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 /**
  * This class is responsible to orchestrate the different MIDI connections inside the application
@@ -80,6 +82,10 @@ public class MidiRouter {
      */
     @Setter
     private MidiTransformerListener controllerMessageListener;
+    /**
+     * Listeners notified with the source and rescaled target values when a controller mapping is active.
+     */
+    private final List<Consumer<MidiControllerValueEvent>> controllerValueListeners = new CopyOnWriteArrayList<>();
 
     /**
      * Output to the synth currently used
@@ -208,6 +214,28 @@ public class MidiRouter {
                     }
                 });
         log.info("------------------------------------------------------------------------");
+    }
+
+    public void addControllerValueListener(Consumer<MidiControllerValueEvent> listener) {
+        if (listener != null) {
+            controllerValueListeners.add(listener);
+        }
+    }
+
+    public void removeControllerValueListener(Consumer<MidiControllerValueEvent> listener) {
+        if (listener != null) {
+            controllerValueListeners.remove(listener);
+        }
+    }
+
+    private void onControllerValue(MidiControllerValueEvent event) {
+        for (Consumer<MidiControllerValueEvent> listener : controllerValueListeners) {
+            try {
+                listener.accept(event);
+            } catch (RuntimeException e) {
+                log.warn("Unable to notify modulation matrix controller value", e);
+            }
+        }
     }
 
     public RoutingSource getRoutingSourceByName(String deviceOrPortName) {
@@ -369,10 +397,42 @@ public class MidiRouter {
                 transformer.getInputDevice(),
                 transformer.getOutputDevice(),
                 controllerMessageListener,
-                ModulationMatrixResolver.resolve(transformer.getInputDevice(), transformer.getOutputDevice(), matrices)));
+                ModulationMatrixResolver.resolve(transformer.getInputDevice(), transformer.getOutputDevice(), matrices),
+                this::onControllerValue));
         sources.values()
                 .forEach(source -> source.refreshSecondaryTransformers(controllerMessageListener, matrices));
+        // A raw input port selected in Inputs has no device at routing installation time. Once a
+        // preview or a saved user device defines it, install its transformer without reopening ports.
+        if (mainDestination != null) {
+            var library = configurationService.getProjectConfiguration()
+                    .getMidiDeviceLibrary();
+            for (RoutingSource source : sources.values()) {
+                String key = source.getPortName();
+                MidiTransformer existing = inputTransformers.get(key);
+                MidiDeviceDefinition inputDevice = existing != null
+                        ? existing.getInputDevice()
+                        : source.getDevice();
+                if (inputDevice == null) {
+                    inputDevice = findDeviceForInputPort(library, key);
+                }
+                if (inputDevice != null && (existing == null || existing.getInputDevice() != inputDevice)) {
+                    inputTransformers.put(key, createTransformer(inputDevice, mainDestination));
+                }
+            }
+        }
         log.info("Modulation matrices refreshed.");
+    }
+
+    private MidiDeviceDefinition findDeviceForInputPort(MidiDeviceLibrary library, String portName) {
+        if (library == null || library.getDevices() == null || portName == null) {
+            return null;
+        }
+        return library.getDevices()
+                .values()
+                .stream()
+                .filter(device -> portName.equals(device.getInputMidiDevice()))
+                .findFirst()
+                .orElse(null);
     }
 
     private MidiTransformer createTransformer(MidiDeviceDefinition inputDevice, MidiDeviceDefinition outputDevice) {
@@ -380,7 +440,8 @@ public class MidiRouter {
                 inputDevice,
                 outputDevice,
                 controllerMessageListener,
-                ModulationMatrixResolver.resolve(inputDevice, outputDevice, currentModulationMatrices()));
+                ModulationMatrixResolver.resolve(inputDevice, outputDevice, currentModulationMatrices()),
+                this::onControllerValue);
     }
 
     private List<ModulationMatrix> currentModulationMatrices() {
@@ -604,6 +665,13 @@ public class MidiRouter {
                         if (src.withDevice()) {
                             inputTransformers.put(src.
                                     getPortName(), createTransformer(src.getDevice(), output));
+                        } else {
+                            var library = configurationService.getProjectConfiguration()
+                                    .getMidiDeviceLibrary();
+                            MidiDeviceDefinition rawDevice = findDeviceForInputPort(library, src.getPortName());
+                            if (rawDevice != null) {
+                                inputTransformers.put(src.getPortName(), createTransformer(rawDevice, output));
+                            }
                         }
                     } catch (MidiError e) {
                         throw new ApplicationError(e);
