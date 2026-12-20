@@ -75,7 +75,7 @@ the parameter on 2 bytes, and `PARAM` adds the value on 2 more:
     (l_purple, [address]), (l_payload, [value]),
   ),
   caption: [The 2 parameter messages],
-)
+) <fig-edit-param>
 
 The address is `pl pm`, low byte first, and the value is `vl vm`, in the 14-bit word encoding of
 #cref(<chap-encodings>).
@@ -126,7 +126,7 @@ screen of each menu:
     (l_payload, [buffer and slot]),
   ),
   caption: [Saving the edit buffer],
-)
+) <fig-edit-save>
 
 - `bt` is the type: `0` preset, `1` stack or hyperpreset, `2` midimap.
 - `dn` is the destination slot, from `0` to the maximum of the type.

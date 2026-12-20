@@ -208,7 +208,8 @@ the alternation continues from one part to the next.
 
 Other useful arguments of `init`: `cover:`, `part-background:`, `banners:`, `image-index:` (explicit
 overrides, ignored when `theme-name` is provided), `copyright:` (`copyright-notice(edition: "..")`),
-`part-style:`, `outline-depth:`.
+`part-style:`, `outline-depth:`, `figure-numbering:` (`"1"`, the default, numbers figures and tables
+continuously across the whole book; `"1.1"` restores per-chapter numbering and resets at each part).
 
 ```typ
 #import "../common/settings.typ": *
