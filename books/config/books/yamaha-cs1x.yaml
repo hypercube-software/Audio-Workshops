@@ -1,0 +1,17 @@
+# Yamaha CS1x Sysex Format Reference
+title: Yamaha CS1x
+subtitle: SysEx Format Reference
+brand: Yamaha
+models:
+  - CS1x
+description: >-
+  A 61-key AWM2 control synthesizer of 1996, built for dance and techno
+  performance with 128 Preset Performances, 128 User Performances, 4 Layers, an
+  arpeggiator and 3 effect units. The book documents its native Performance
+  mode, its early XG implementation and its GS mode (named TG300B by Yamaha),
+  with reusable XG and GS chapters shared with other books.
+theme: cobalt
+root: src/main/typst
+entry: yamaha-cs1x/main.typ
+pdf: yamaha-cs1x-sysex-guide.pdf
+cover: ../site/docs/assets/yamaha-cs1x-sysex-guide-cover.jpg
