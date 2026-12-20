@@ -183,7 +183,8 @@ public class CS2XPresetsHTMLParser {
                 .stream()
                 .sorted()
                 .toList()) {
-            String name = "XG %03d".formatted(bank);
+            String name = xgContainer.lookupBank(StandardBankId.of("0-%d".formatted(bank)))
+                    .name();
             String command = "$%04X".formatted(bank);
             String domain = consolidateZeroBased(domains.get(bank));
             banks.put(name, "%s %s".formatted(command, domain));

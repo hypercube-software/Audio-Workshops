@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 public class CS1XPresetsHTMLParser {
     private static final Pattern BANK_PATTERN = Pattern.compile("^Bank\\s+(\\d+)$");
     private static final Pattern PGM_PATTERN = Pattern.compile("^Pgm$", Pattern.CASE_INSENSITIVE);
+    private static final XGPresetsContainer xgContainer = new XGPresetsContainer();
     /**
      * Hardcoded XG drumkit presets.
      * Each unique (MSB,LSB) pair produces one bank entry with category=16.
@@ -64,7 +65,6 @@ public class CS1XPresetsHTMLParser {
     }
 
     private Map<String, BankSpec> parseDrumKits() {
-        XGPresetsContainer xgContainer = new XGPresetsContainer();
         Map<String, TreeSet<Integer>> groups = new LinkedHashMap<>();
         for (StandardPreset kit : CS1X_KITS) {
             StandardPresetId pid = kit.presetId();
@@ -225,7 +225,8 @@ public class CS1XPresetsHTMLParser {
                 .stream()
                 .sorted()
                 .toList()) {
-            String name = "XG %03d".formatted(bank);
+            String name = xgContainer.lookupBank(StandardBankId.of("0-%d".formatted(bank)))
+                    .name();
             String command = "$%04X".formatted(bank);
             String domain = consolidateZeroBased(domains.get(bank));
             banks.put(name, "%s %s".formatted(command, domain));

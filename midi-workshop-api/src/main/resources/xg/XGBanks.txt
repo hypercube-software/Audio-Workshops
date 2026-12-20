@@ -11,7 +11,7 @@
 0-19 XG 019 (Dark 2)
 0-20 XG 020 (Resonant)
 0-21 XG 021 (LFO Cutoff Freq)
-0-22 XG 021 (Velo Cutoff Freq)
+0-22 XG 022 (Velo Cutoff Freq)
 0-24 XG 024 (Attack)
 0-25 XG 025 (Release)
 0-26 XG 026 (Sweep)
