@@ -31,6 +31,17 @@ A Performance uses 1 MIDI channel and up to 4 Layers, whereas Multi Play uses 16
 channels. In Performance mode, Parts 5 to 16 of the Multi remain available to an external
 sequencer; Parts 1 to 4 belong to the Layers of the Performance.
 
+== Performances and voices
+
+The CS1x has no Voice mode. The instrument selects a Performance, not a voice on its own: the voices
+of the PRE banks belong to a Performance Layer. Playing 1 of them alone requires a Performance with
+1 active Layer, so the user edits and stores 1 Performance for each voice.
+
+The Bank Select and Program Change messages received in Performance mode select a Preset or User
+Performance. A Layer chooses its voice with 3 fields of its own structure: *Voice Bank Number MSB*,
+*Voice Bank Number LSB* and *Voice Number*. The Voice catalogs part lists the values of the
+Performance and Layer fields.
+
 == The protocol families
 
 The CS1x uses 3 protocol families:
