@@ -5,24 +5,27 @@ Cobalt book of `books/`, id `yamaha-cs1x`, theme `cobalt`, text in English, PDF
 
 ## Shared XG chapters
 
-The XG part of this book is not local: it includes `../common/xg/xg-core.typ` after
-`#part("XG")` in `main.typ`. `xg-core.typ` holds the early XG subset implemented by the CS1x:
-frames and commands, XG System, System Information, Effect 1 (Reverb, Chorus, Variation), the base
-Multi Part block, the base Drum Setup block and the XG channel messages. It imports only
-`../common/xg/lib.typ` and `../common/settings.typ`, and its labels start with `chap-xg-`.
+The XG part of this book is not local: it calls `xg-core(xg-profile-cs1x)` from
+`../common/xg/xg-core.typ` after `#part("XG")` in `main.typ`. `xg-core.typ` holds the early XG
+subset implemented by the CS1x: frames and commands, XG System, System Information, Effect 1
+(Reverb, Chorus, Variation), the base Multi Part block, the base Drum Setup block and the XG
+channel messages. The CS1x data (block lists, effect type lists, effect parameter table, defaults)
+lives in `../common/xg/profile-cs1x.typ`. It imports only `../common/xg/lib.typ` and
+`../common/settings.typ`, and its labels start with `chap-xg-`.
 
 The later XG additions live in `../common/xg/xg-v132.typ` (XG Specifications V1.32) and
 `../common/xg/xg-v200.typ` (v2.00). They are not included by this book: the CS1x does not implement
-those features, so the PDF never exposes them. A future book (for instance the CS2x) includes
-`xg-core.typ` and the version files that match its instrument. Never add a >= V1.32 feature to
+those features, so the PDF never exposes them. The CS2x book uses the same `xg-core.typ` with
+`profile-cs2x.typ` and documents its own extension blocks locally. Never add a >= V1.32 feature to
 `xg-core.typ` or to a CS1x chapter.
 
 ## Shared GS chapter
 
-The GS part of this book is shared with other books in `../common/gs/`. The CS1x
-includes `gs-core.typ` only: it documents the GS v1 (SC-55) subset of the
-GS mode (GS Reset, 16 parts, 579 normal voices, 10 drum sets). It does not
-answer GS RQ1 requests, and its Data List documents no GS parameter block.
+The GS part of this book is shared with other books in `../common/gs/`. The CS1x calls
+`gs-core(gs-profile-cs1x)` from `gs-core.typ`: it documents the GS v1 (SC-55) subset of the
+GS mode (GS Reset, 16 parts, 579 normal voices, 10 drum sets). The CS1x data lives in
+`../common/gs/profile-cs1x.typ`. It does not answer GS RQ1 requests, and its Data List documents no
+GS parameter block.
 
 `gs-v1.typ` holds the rest of the GS v1 baseline (RQ1/DT1 parameter map,
 channel messages, Patch Common, Reverb, Chorus, part parameters, drum setup,

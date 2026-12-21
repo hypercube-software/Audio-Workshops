@@ -1,22 +1,25 @@
 // =============================================================================
-// Reusable GS core chapter: the GS v1 (SC-55) subset implemented by the Yamaha
-// CS1x in its GS mode (named TG300B in the Yamaha documentation).
+// Reusable GS core chapter: the GS v1 (SC-55) subset implemented by Yamaha
+// instruments in their GS mode (named TG300B in the Yamaha documentation).
 //
-// The CS1x implements GS v1 (SC-55 map): GS Reset, 16 parts, 579 normal voices
-// and the 10 SC-55 drum sets. It does not answer GS RQ1 requests and its Data
-// List documents no GS parameter block. GS v1 SysEx parameters and channel
-// messages live in gs-v1.typ; the [88] and [Pro] additions live in gs-sc88.typ
-// and gs-sc88pro.typ. Those files are not included by the CS1x book.
+// The CS1x and CS2x implement the same GS v1 baseline: GS Reset, 16 parts,
+// the SC-55 drum sets and the GS normal voice banks. They do not answer GS
+// RQ1 requests and their Data List documents no GS parameter block. The
+// instrument-specific figures (voice count, bank table, entry and exit notes)
+// come from a profile passed to `gs-core(profile)`: profile-cs1x.typ or
+// profile-cs2x.typ. GS v1 SysEx parameters and channel messages live in
+// gs-v1.typ; the [88] and [Pro] additions live in gs-sc88.typ and
+// gs-sc88pro.typ.
 // =============================================================================
 #import "../settings.typ": *
 #import "lib.typ": *
 
+#let gs-core(profile) = [
 #chapter("GS Mode", l: "chap-gs-core")
 
-The *GS mode* of the CS1x is its compatibility mode for *Roland GS*, the
-competing tone-generator format introduced by Roland in 1991. The Yamaha
-documentation names it *TG300B*, after the GM-B mode of the Yamaha TG300. It is
-the GS v1 baseline of the SC-55: 16 parts, 579 normal voices and 10 drum sets.
+The *GS mode* of the #profile.instrument-name is its compatibility mode for *Roland GS*, the
+competing tone-generator format introduced by Roland in 1991. #profile.mode-name-note It is
+the GS v1 baseline of the SC-55: 16 parts, #profile.normal-voice-count normal voices and 10 drum sets.
 Later GS revisions are outside this mode.
 
 == GS Reset
@@ -56,7 +59,7 @@ address `40 00 7F` and data `00`.
   caption: [CMD_GS_ON, the Roland GS Reset],
 )
 
-The *device number* byte is `1n`, where `n` is the device number of the CS1x
+The *device number* byte is `1n`, where `n` is the device number of the #profile.instrument-name
 from `0` to `15`; the example uses `10`. The *checksum* is the Roland 7-bit
 complement over the address and the data, `ck = (0x80 - ((address + data) &
 0x7F)) & 0x7F`. For `40 00 7F` and data `00`, the sum is `0x40 + 0x7F = 0xBF`,
@@ -64,26 +67,20 @@ complement over the address and the data, `ck = (0x80 - ((address + data) &
 12 40 00 7F 00 41 F7`.
 
 The GS standard asks for at least 50 ms between the GS Reset and the next
-message. `CMD_GS_ON` is the Roland GS Reset of the CS1x special messages.
+message. #profile.entry-note
 
-== Scope of the CS1x implementation
+== Scope of the #profile.instrument-name implementation
 
 #figure(
   ptable(
     columns: (auto, auto, 1fr),
-    head([*Feature*], [*CS1x*], [*Detail*]),
-    [GS version], [GS v1 / SC-55], [SC-55 voice map and 10 SC-55 drum sets],
-    [Parts], [16], [16 MIDI channels in Multi mode],
-    [Normal voices], [579], [GS variation banks],
-    [Drum sets], [10], [PC 1 to 128, SC-55 map],
-    [`CMD_GS_ON`], [accepted], [Enters GS mode],
-    [GS RQ1 request], [no answer], [The CS1x sends no DT1 answer],
-    [GS parameter blocks], [not documented], [The Data List gives GS Reset, Bank Select and the voice lists],
+    head([*Feature*], [#profile.instrument-name], [*Detail*]),
+    ..profile.scope-rows.flatten(),
   ),
-  caption: [The GS v1 subset of the CS1x],
+  caption: [The GS v1 subset of the #profile.instrument-name],
 )
 
-The CS1x leaves GS mode with:
+The #profile.instrument-name leaves GS mode with:
 
 - `CMD_XG_ON` or `CMD_GM_ON`, to enter XG mode;
 - a `CMD_PARAM` at `0x500006`, with data `01` for XG mode or `03` for Performance mode;
@@ -93,48 +90,24 @@ The CS1x leaves GS mode with:
 
 In GS mode, Bank Select LSB is fixed to `00` and Bank Select MSB selects
 the voice bank (the GS variation number). Program Change selects the voice
-inside the bank, from 0 to 127. The CS1x holds 579 normal voices across the
+inside the bank, from 0 to 127. The #profile.instrument-name holds #profile.normal-voice-count normal voices across the
 banks below.
 
 #figure(
   ptable(
     columns: (auto, auto, auto),
     head([*Bank MSB*], [*Voices*], [*Content*]),
-    [`00`], [128], [Basic GS bank],
-    [`01`], [50], [Variation bank],
-    [`02`], [23], [Variation bank],
-    [`03`], [15], [Variation bank],
-    [`04`], [11], [Variation bank],
-    [`05`], [9], [Variation bank],
-    [`06`], [7], [Variation bank],
-    [`07`], [3], [Variation bank],
-    [`08`], [57], [Variation bank],
-    [`09`], [17], [Variation bank],
-    [`0A`], [5], [Variation bank],
-    [`0B`], [2], [Variation bank],
-    [`10`], [25], [Variation bank],
-    [`11`], [5], [Variation bank],
-    [`12`], [3], [Variation bank],
-    [`13`], [2], [Variation bank],
-    [`18`], [11], [Variation bank],
-    [`19`], [2], [Variation bank],
-    [`1A`], [1], [Variation bank],
-    [`20`], [8], [Variation bank],
-    [`21`], [1], [Variation bank],
-    [`28`], [2], [Variation bank],
-    [`7E`], [64], [Programs 1 to 64; programs 65 to 128 are No Sound],
-    [`7F`], [128], [Basic GS bank],
+    ..profile.bank-rows.flatten(),
   ),
   caption: [The GS normal voice banks],
 )
 
-The names and programs of the banks are in the CS1x Data List, pages 10 and
-11. A new Bank Select takes effect at the next Program Change.
+#profile.bank-note
 
 == Drum sets
 
 A drum part selects its drum set with Program Change; the bank is fixed. The
-CS1x has the 10 SC-55 drum sets.
+#profile.instrument-name has the 10 SC-55 drum sets.
 
 #figure(
   ptable(
@@ -154,12 +127,9 @@ CS1x has the 10 SC-55 drum sets.
   caption: [The GS drum sets],
 )
 
-The note assignments of the 10 kits are in the CS1x Data List, page 16. The
-C/M Kit is the MT-32/CM-64 compatibility set of the SC-55 map.
+#profile.drum-note
 
 == Channel messages
 
-GS mode uses the MIDI channel messages of the CS1x MIDI Implementation
-Chart. Bank Select MSB carries the GS variation number and Bank Select LSB is
-fixed to `00`; Program Change selects the normal voice or the drum set. The CC,
-NRPN and RPN messages of the instrument are listed in the Owner's Manual.
+#profile.channel-note
+]

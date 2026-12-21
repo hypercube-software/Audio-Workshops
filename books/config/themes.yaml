@@ -160,3 +160,13 @@ themes:
     line: "#0b3555"
     accent: "#1d7fc4"
     spark: "#8fd8ff"
+
+  # Steel - Yamaha CS2x
+  steel:
+    name: Steel
+    seed: 601
+    base: "#1b2633"
+    deep: "#2c3f55"
+    line: "#334b64"
+    accent: "#5b8db8"
+    spark: "#d0e8ff"
