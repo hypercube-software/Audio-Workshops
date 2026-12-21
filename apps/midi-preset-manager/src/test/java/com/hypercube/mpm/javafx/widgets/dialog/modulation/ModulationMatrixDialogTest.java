@@ -214,6 +214,17 @@ class ModulationMatrixDialogTest {
     }
 
     @Test
+    void rightButtonDragUsesAFinerResolution() {
+        // 50 pixels sweep about 25 units on the normal 0..127 mapping, but only 2 units in fine mode.
+        assertEquals(89, ModulationMatrixDialogController.valueFromDrag(64, 100, 50, 0, 127));
+        assertEquals(66, ModulationMatrixDialogController.valueFromDrag(64, 100, 50, 0, 127, true));
+        assertEquals(64, ModulationMatrixDialogController.valueFromDrag(64, 100, 90, 0, 127, true));
+        assertEquals(65, ModulationMatrixDialogController.valueFromDrag(64, 100, 89, 0, 127, true));
+        assertEquals(127, ModulationMatrixDialogController.valueFromDrag(120, 100, -10_000, 0, 127, true));
+        assertEquals(0, ModulationMatrixDialogController.valueFromDrag(10, 100, 10_000, 0, 127, true));
+    }
+
+    @Test
     void keepsDuplicateTargetNamesDistinctByType() throws Exception {
         ModulationParameter sourceModulation = parameter("MPK-261", "Modulation", "01");
         MidiDeviceController ccCutoff = new MidiDeviceController(ControllerValueType.CC, "Filter Cutoff", "4A", 0, 127);

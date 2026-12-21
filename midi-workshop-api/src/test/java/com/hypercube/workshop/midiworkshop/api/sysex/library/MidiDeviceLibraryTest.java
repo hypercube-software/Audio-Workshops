@@ -101,6 +101,7 @@ class MidiDeviceLibraryTest {
 
         // THEN
         assertEquals(DEVICE_NAME, midiDeviceDefinition.getDeviceName());
+        assertEquals(2500, midiDeviceDefinition.getOutputBandWidth());
         assertEquals(21, midiDeviceDefinition.getMacros()
                 .size());
     }

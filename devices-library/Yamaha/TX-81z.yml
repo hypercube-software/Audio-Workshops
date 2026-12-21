@@ -3,6 +3,7 @@
 #
 deviceName: "TX-81z"
 brand: "Yamaha"
+outputBandWidth: 300
 presetFormat: NO_BANK_PRG
 presetNaming: STANDARD
 macros:
@@ -24,6 +25,8 @@ macros:
   # Parameter changes (8 bytes): group byte 12 = VCED, 13 = ACED and remote switch, 10 = PCED.
   - "VCEDParam(param,value)            : F0 43 10 12 param value F7"
   - "ACEDParam(param,value)            : F0 43 10 13 param value F7"
+  # Combined frequency ratio: the controller value is an index in the sorted TX-81z ratio table
+  - "RatioParam(crsParam,finParam,coarse,fine) : F0 43 10 12 crsParam coarse F7 ; F0 43 10 13 finParam fine F7"
   - "PCEDParam(param,value)            : F0 43 10 10 param value F7"
   - "RemoteSwitch(param,value)         : F0 43 10 13 param value F7"
   - "OP1_FREQ(v)                       : F0 43 10 12 32 v F7" # CRS, value in the range [0-63]
@@ -167,6 +170,14 @@ controllers:
   - "VCEDParam($18,lsb) | OP3 Coarse Ratio           | SYSEX | 0 | 63"
   - "VCEDParam($25,lsb) | OP2 Coarse Ratio           | SYSEX | 0 | 63"
   - "VCEDParam($32,lsb) | OP1 Coarse Ratio           | SYSEX | 0 | 63"
+  - "ACEDParam($02,lsb) | OP4 Fine Ratio             | SYSEX | 0 | 15"
+  - "ACEDParam($07,lsb) | OP3 Fine Ratio             | SYSEX | 0 | 15"
+  - "ACEDParam($0C,lsb) | OP2 Fine Ratio             | SYSEX | 0 | 15"
+  - "ACEDParam($11,lsb) | OP1 Fine Ratio             | SYSEX | 0 | 15"
+  - "RatioParam($0B,$02,msb,lsb) | OP4 Frequency Ratio | SYSEX | 0 | 991 | Tx81zRatioMapper"
+  - "RatioParam($18,$07,msb,lsb) | OP3 Frequency Ratio | SYSEX | 0 | 991 | Tx81zRatioMapper"
+  - "RatioParam($25,$0C,msb,lsb) | OP2 Frequency Ratio | SYSEX | 0 | 991 | Tx81zRatioMapper"
+  - "RatioParam($32,$11,msb,lsb) | OP1 Frequency Ratio | SYSEX | 0 | 991 | Tx81zRatioMapper"
   # VCED common parameters
   - "VCEDParam($34,lsb) | Algorithm                  | SYSEX | 0 | 7"
   - "VCEDParam($35,lsb) | Feedback                   | SYSEX | 0 | 7"

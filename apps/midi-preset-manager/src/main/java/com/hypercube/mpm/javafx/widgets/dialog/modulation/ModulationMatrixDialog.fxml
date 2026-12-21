@@ -21,7 +21,7 @@
     <HBox alignment="CENTER_LEFT" spacing="12.0" GridPane.rowIndex="0">
         <Label styleClass="matrixSummary" text="${controller.model.summary}"/>
         <Label maxWidth="Infinity" styleClass="matrixHint" wrapText="true" HBox.hgrow="ALWAYS"
-               text="Drag a source parameter onto a target to create a binding. Drag a target Current value to edit and send it."/>
+               text="Drag a source parameter onto a target to create a binding. Drag a target Current value to edit and send it, right-drag for fine tuning."/>
         <Label fx:id="midiLearnStatus" styleClass="matrixSummary" text="${controller.model.learnStatus}"/>
     </HBox>
     <HBox spacing="16.0" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS">

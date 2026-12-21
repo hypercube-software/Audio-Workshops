@@ -51,4 +51,28 @@ class SysExTemplateTest {
         assertThrows(MidiConfigError.class,
                 () -> SysExTemplate.of(new MidiRequest("Invalid Cutoff", "F0 43 10 29 02 00 00 8B 00 2E F7", null)));
     }
+
+    @Test
+    void forgesArbitraryBitFields() {
+        SysExTemplate coarse = SysExTemplate.of(new MidiRequest("Coarse", "F0 43 10 12 0B v4w6 F7", null));
+        SysExTemplate fine = SysExTemplate.of(new MidiRequest("Fine", "F0 43 10 13 02 v0w4 F7", null));
+        MidiControllerValue value = MidiControllerValue.from32BitsSignedValue(933); // 0x3A5: coarse 0x3A, fine 0x5
+
+        assertEquals("F0 43 10 12 0B 3A F7", hex(coarse.forgePayload(value)));
+        assertEquals("F0 43 10 13 02 05 F7", hex(fine.forgePayload(value)));
+    }
+
+    @Test
+    void rejectsInvalidBitFields() {
+        assertThrows(MidiConfigError.class,
+                () -> SysExTemplate.of(new MidiRequest("TooWide", "F0 43 10 12 0B v4w8 F7", null)));
+        assertThrows(MidiConfigError.class,
+                () -> SysExTemplate.of(new MidiRequest("TooHigh", "F0 43 10 12 0B v12w4 F7", null)));
+    }
+
+    private static String hex(byte[] bytes) {
+        return IntStream.range(0, bytes.length)
+                .mapToObj(i -> String.format("%02X", bytes[i]))
+                .collect(Collectors.joining(" "));
+    }
 }
