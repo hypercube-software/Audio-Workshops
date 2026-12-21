@@ -4,6 +4,7 @@ import com.hypercube.mpm.app.ModulationMatrixService;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.mpm.javafx.widgets.button.IconButtonController;
 import com.hypercube.mpm.javafx.widgets.dialog.MpmDialogLayoutController;
+import com.hypercube.mpm.javafx.widgets.filter.FilterTextInputController;
 import com.hypercube.mpm.midi.MidiRouter;
 import com.hypercube.mpm.midi.ModulationBinding;
 import com.hypercube.mpm.midi.ModulationMatrixDraft;
@@ -94,6 +95,59 @@ class ModulationMatrixDialogTest {
                     .kind());
             assertEquals(List.of(new ModulationBinding(sourceModulation, targetFm)), savedDraft.getValue()
                     .bindings());
+        });
+    }
+
+    @Test
+    void filtersTargetParametersByLabelWithoutDroppingThemFromTheSavedDraft() throws Exception {
+        ModulationParameter sourceModulation = parameter("MPK-261", "Modulation", "01");
+        ModulationParameter targetFm = parameter("Micron", "FM 1", "0009");
+        ModulationParameter targetAttack = parameter("Micron", "VCA Attack", "0042");
+        ModulationParameter targetCutoff = parameter("Micron", "Filter Cutoff", "0043");
+        ModulationMatrixDraft draft = new ModulationMatrixDraft(
+                List.of(sourceModulation),
+                List.of(targetFm, targetAttack, targetCutoff),
+                List.of(new ModulationBinding(sourceModulation, targetAttack)));
+
+        ModulationMatrixService service = mock(ModulationMatrixService.class);
+        when(service.loadDraft(ModulationMatrixKind.INPUTS)).thenReturn(draft);
+
+        runDialog(service, controller -> {
+            assertEquals(3, controller.targetTable.getItems()
+                    .size());
+
+            controller.targetFilter.setText("attack");
+            assertEquals(1, controller.targetTable.getItems()
+                    .size());
+            assertEquals("VCA Attack", controller.targetTable.getItems()
+                    .getFirst()
+                    .getLabel());
+
+            // Selecting a source whose bound target is hidden by the filter must not fail.
+            controller.sourceTable.getSelectionModel()
+                    .select(0);
+
+            controller.targetFilter.setText("filter");
+            assertEquals(1, controller.targetTable.getItems()
+                    .size());
+            assertEquals("Filter Cutoff", controller.targetTable.getItems()
+                    .getFirst()
+                    .getLabel());
+
+            controller.targetFilter.setText("");
+            assertEquals(3, controller.targetTable.getItems()
+                    .size());
+
+            controller.targetFilter.setText("unknown");
+            assertTrue(controller.targetTable.getItems()
+                    .isEmpty());
+
+            controller.onSave(null);
+            ArgumentCaptor<ModulationMatrixDraft> savedDraft = ArgumentCaptor.forClass(ModulationMatrixDraft.class);
+            verify(service).save(savedDraft.capture());
+            assertEquals(3, savedDraft.getValue()
+                    .targetParameters()
+                    .size());
         });
     }
 
@@ -280,6 +334,7 @@ class ModulationMatrixDialogTest {
         when(springContext.getBean(ModulationMatrixDialogController.class)).thenReturn(dialogController);
         when(springContext.getBean(MpmDialogLayoutController.class)).thenAnswer(invocation -> new MpmDialogLayoutController());
         when(springContext.getBean(IconButtonController.class)).thenAnswer(invocation -> new IconButtonController());
+        when(springContext.getBean(FilterTextInputController.class)).thenAnswer(invocation -> new FilterTextInputController());
 
         boolean previousLaunchMode = ControllerHelper.isNonSceneBuilderLaunch();
         ConfigurableApplicationContext previousContext = ControllerHelper.getSpringContext();

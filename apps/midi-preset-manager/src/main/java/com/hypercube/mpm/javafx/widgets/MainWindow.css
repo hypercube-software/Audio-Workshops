@@ -14,22 +14,6 @@
     -fx-font-weight: bold;
     -fx-text-fill: white;
 }
-.patch-search-clear {
-    -fx-padding: 3px;
-    -fx-background-color: transparent;
-}
-.patch-search-clear .icon-cancel {
-    -fx-background-color: black;
-    -fx-min-width: 10px;
-    -fx-min-height: 10px;
-    -fx-pref-width: 10px;
-    -fx-pref-height: 10px;
-    -fx-max-width: 10px;
-    -fx-max-height: 10px;
-}
-.patch-search-clear:hover .icon-cancel {
-    -fx-background-color: #444444;
-}
 .attributeSelectorHeader .patch-action-button {
     -fx-padding: 4px;
 }

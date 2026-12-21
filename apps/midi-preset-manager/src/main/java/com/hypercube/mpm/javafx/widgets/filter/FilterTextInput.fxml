@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<fx:root xmlns:fx="http://javafx.com/fxml/1" styleClass="filterTextInput" type="StackPane"
+         stylesheets="@FilterTextInput.css"
+         fx:controller="com.hypercube.mpm.javafx.widgets.filter.FilterTextInputController"
+         xmlns="http://javafx.com/javafx/17.0.12">
+    <!-- DEFINE PROPERTY text -->
+    <!-- DEFINE PROPERTY String:promptText -->
+    <!-- DEFINE PROPERTY String:clearTooltipText -->
+    <TextField fx:id="textField" onAction="#onAction">
+        <opaqueInsets>
+            <Insets bottom="1.0" left="1.0" right="1.0" top="1.0"/>
+        </opaqueInsets>
+    </TextField>
+    <IconButton fx:id="clearButton" iconClass="icon-cancel" onAction="#onClear"
+                styleClass="small-icon-button, filter-clear"
+                tooltipText="Clear filter" StackPane.alignment="CENTER_RIGHT"
+                visible="false">
+        <StackPane.margin>
+            <Insets right="4.0"/>
+        </StackPane.margin>
+    </IconButton>
+</fx:root>

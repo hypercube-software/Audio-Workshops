@@ -3,6 +3,7 @@ package com.hypercube.mpm.javafx.widgets.patch;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.mpm.javafx.event.SelectionChangedEvent;
 import com.hypercube.mpm.javafx.widgets.WidgetIdentifiers;
+import com.hypercube.mpm.javafx.widgets.button.IconButton;
 import com.hypercube.mpm.model.DeviceState;
 import com.hypercube.mpm.model.DeviceStateId;
 import com.hypercube.mpm.model.MainModel;
@@ -195,14 +196,19 @@ class PatchSelectorTest {
                 stage.setScene(new Scene(selector, 600, 400));
                 try {
                     stage.show();
+                    selector.applyCss();
+                    selector.layout();
                     PatchSelectorController controller = selector.getCtrl();
-                    controller.searchBox.setText("first");
-                    assertEquals(true, controller.clearSearchButton.isVisible());
+                    controller.searchFilter.setText("first");
+                    assertEquals("first", model.getCurrentPatchNameFilter());
+                    IconButton clearButton = (IconButton) controller.searchFilter.lookup(".filter-clear");
+                    assertEquals(true, clearButton.isVisible());
 
-                    controller.clearSearchButton.fire();
+                    clearButton.fire();
 
-                    assertEquals("", controller.searchBox.getText());
-                    assertEquals(false, controller.clearSearchButton.isVisible());
+                    assertEquals("", controller.searchFilter.getText());
+                    assertEquals("", model.getCurrentPatchNameFilter());
+                    assertEquals(false, clearButton.isVisible());
                 } finally {
                     stage.close();
                 }

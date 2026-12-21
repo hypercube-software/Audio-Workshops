@@ -3,6 +3,7 @@ package com.hypercube.mpm.javafx.widgets.dialog.modulation;
 import com.hypercube.mpm.app.ModulationMatrixService;
 import com.hypercube.mpm.javafx.widgets.button.IconButton;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
+import com.hypercube.mpm.javafx.widgets.filter.FilterTextInput;
 import com.hypercube.mpm.midi.MidiControllerValueEvent;
 import com.hypercube.mpm.midi.MidiLearnService;
 import com.hypercube.mpm.midi.MidiRouter;
@@ -21,6 +22,7 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceCo
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -55,6 +57,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -106,6 +109,8 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
     @FXML
     TableColumn<ModulationTargetViewModel, String> targetBindingsColumn;
     @FXML
+    FilterTextInput targetFilter;
+    @FXML
     Label sourceTitle;
     @FXML
     IconButton saveButton;
@@ -119,6 +124,8 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
     MidiRouter midiRouter;
 
     private String highlightedSourceKey;
+    private FilteredList<ModulationTargetViewModel> filteredTargets;
+    private String targetFilterText = "";
     private ModulationMatrixKind matrixKind = ModulationMatrixKind.INPUTS;
     private Set<String> sourceDeviceNames = new LinkedHashSet<>();
     private Set<String> targetDeviceNames = new LinkedHashSet<>();
@@ -147,7 +154,8 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         configureSourceTable();
         configureTargetTable();
         sourceTable.setItems(sourceItems());
-        targetTable.setItems(targetItems());
+        refreshTargetTableItems();
+        configureTargetFilter();
         PropertiesHelper.onChange(sourceTable.getSelectionModel()
                 .selectedItemProperty(), (oldValue, newValue) -> onSourceSelected(newValue));
         ContextMenu sourceMenu = new ContextMenu();
@@ -373,6 +381,39 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         });
     }
 
+    private void configureTargetFilter() {
+        String initialFilter = targetFilter.getText();
+        targetFilterText = initialFilter == null ? "" : initialFilter;
+        applyTargetFilter();
+        PropertiesHelper.onChange(targetFilter.textProperty(), (oldValue, newValue) -> {
+            targetFilterText = newValue == null ? "" : newValue;
+            applyTargetFilter();
+        });
+    }
+
+    private void refreshTargetTableItems() {
+        filteredTargets = new FilteredList<>(targetItems(), this::matchesTargetFilter);
+        targetTable.setItems(filteredTargets);
+    }
+
+    private void applyTargetFilter() {
+        if (filteredTargets != null) {
+            filteredTargets.setPredicate(this::matchesTargetFilter);
+        }
+    }
+
+    private boolean matchesTargetFilter(ModulationTargetViewModel target) {
+        if (target == null || targetFilterText == null || targetFilterText.isEmpty()) {
+            return true;
+        }
+        String label = target.getLabel();
+        if (label == null) {
+            return false;
+        }
+        return label.toLowerCase(Locale.ROOT)
+                .contains(targetFilterText.toLowerCase(Locale.ROOT));
+    }
+
     private void onControllerValue(MidiControllerValueEvent event) {
         runLaterOnJavaFXThread(() -> {
             if (getModel() == null || event == null) {
@@ -408,6 +449,9 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         stopMidiLearn();
         matrixKind = kind == null ? ModulationMatrixKind.INPUTS : kind;
         loadModel();
+        if (targetTable != null) {
+            refreshTargetTableItems();
+        }
         updateTitle();
         startMidiLearn();
     }
