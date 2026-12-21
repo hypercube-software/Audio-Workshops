@@ -35,6 +35,10 @@
 //   typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-cs1x/main.typ target/yamaha-cs1x-sysex-guide.pdf
 // =============================================================================
 #import "../common/settings.typ": *
+#import "../common/xg/xg-core.typ": xg-core
+#import "../common/xg/profile-cs1x.typ": xg-profile-cs1x
+#import "../common/gs/gs-core.typ": gs-core
+#import "../common/gs/profile-cs1x.typ": gs-profile-cs1x
 #import "@preview/codly:1.3.0": codly
 
 #let book-theme = sys.inputs.at("book-theme", default: "cobalt")
@@ -74,10 +78,10 @@
 #include "part2-layers.typ"
 
 #part("XG")
-#include "../common/xg/xg-core.typ"
+#xg-core(xg-profile-cs1x)
 
 #part("GS mode")
-#include "../common/gs/gs-core.typ"
+#gs-core(gs-profile-cs1x)
 
 #part("Transfers and examples")
 #include "part5-examples.typ"

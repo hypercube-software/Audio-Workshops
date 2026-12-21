@@ -1,0 +1,18 @@
+# Yamaha CS2x Sysex Format Reference
+title: Yamaha CS2x
+subtitle: SysEx Format Reference
+brand: Yamaha
+models:
+  - CS2x
+description: >-
+  A 61-key AWM2 control synthesizer of 1998 and successor of the CS1x, with
+  64-note polyphony, 16 MB of wave ROM, 256 Preset and 256 User Performances,
+  4 Layers and 3 effect units. The book documents its native Performance mode,
+  its XG implementation with Multi Part and Drum Setup extensions, its GS mode
+  and its compatibility with CS1x bulk data, with reusable XG and GS chapters
+  shared with other books.
+theme: steel
+root: src/main/typst
+entry: yamaha-cs2x/main.typ
+pdf: yamaha-cs2x-sysex-guide.pdf
+cover: ../site/docs/assets/yamaha-cs2x-sysex-guide-cover.jpg
