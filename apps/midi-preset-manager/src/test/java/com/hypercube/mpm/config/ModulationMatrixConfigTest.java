@@ -55,4 +55,24 @@ class ModulationMatrixConfigTest {
         assertEquals(new ArrayList<>(expected.entrySet()), new ArrayList<>(matrix.asMap()
                 .entrySet()));
     }
+
+    @Test
+    void writesAndReadsOneToSeveralMappings() {
+        ProjectConfiguration configuration = new ProjectConfiguration();
+        configuration.setModulationMatrices(List.of(
+                new ModulationMatrix("MPK-261", "Micron", List.of(
+                        Map.of("Modulation", "FM 1"),
+                        Map.of("Modulation", "VCA Attack")))));
+
+        YAMLMapper mapper = YAMLMapper.builder()
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
+        String yaml = mapper.writeValueAsString(configuration);
+
+        ProjectConfiguration parsed = mapper.readValue(yaml, ProjectConfiguration.class);
+        ModulationMatrix matrix = parsed.getModulationMatrices()
+                .getFirst();
+        assertEquals(List.of(Map.of("Modulation", "FM 1"), Map.of("Modulation", "VCA Attack")),
+                matrix.getMappings());
+    }
 }

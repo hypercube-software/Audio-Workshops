@@ -18,7 +18,10 @@ import java.util.Map;
  *     targetDevice: "Micron"
  *     mappings:
  *       - "Modulation": "FM 1"
+ *       - "Modulation": "VCA Attack"
  * </pre>
+ * <p>A source controller may appear in several entries to drive several target parameters (1 to N
+ * mapping).</p>
  */
 @Getter
 @Setter
@@ -38,7 +41,9 @@ public class ModulationMatrix {
     }
 
     /**
-     * @return the mappings as an ordered source controller name to target controller name map
+     * @return the mappings as an ordered source controller name to target controller name map.
+     * This view collapses 1-to-N mappings: when a source appears several times, only its last
+     * target is kept. Use {@link #getMappings()} when every binding must be preserved.
      */
     public Map<String, String> asMap() {
         Map<String, String> result = new LinkedHashMap<>();

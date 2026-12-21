@@ -9,7 +9,7 @@
          fx:controller="com.hypercube.mpm.javafx.widgets.dialog.modulation.ModulationMatrixDialogController"
          stylesheets="@ModulationMatrixDialog.css"
          xmlns="http://javafx.com/javafx/17.0.12"
-         title="Modulation Matrix" vgap="12.0" prefWidth="1072.0" prefHeight="640.0" minWidth="852.0">
+         title="Modulation matrix" vgap="12.0" prefWidth="1072.0" prefHeight="640.0" minWidth="852.0">
     <columnConstraints>
         <ColumnConstraints hgrow="ALWAYS"/>
     </columnConstraints>
@@ -21,12 +21,12 @@
     <HBox alignment="CENTER_LEFT" spacing="12.0" GridPane.rowIndex="0">
         <Label styleClass="matrixSummary" text="${controller.model.summary}"/>
         <Label maxWidth="Infinity" styleClass="matrixHint" wrapText="true" HBox.hgrow="ALWAYS"
-               text="Drag a source parameter onto a target to create a binding"/>
+               text="Drag a source parameter onto a target to create a binding. Drag a target Current value to edit and send it."/>
         <Label fx:id="midiLearnStatus" styleClass="matrixSummary" text="${controller.model.learnStatus}"/>
     </HBox>
     <HBox spacing="16.0" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS">
         <VBox minWidth="320.0" prefWidth="360.0" spacing="6.0" HBox.hgrow="NEVER">
-            <Label styleClass="matrixColumnHeader" text="Source"/>
+            <Label fx:id="sourceTitle" styleClass="matrixColumnHeader" text="Source"/>
             <TableView fx:id="sourceTable" styleClass="matrixTable" VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn fx:id="sourceAssignedColumn" text="" minWidth="28.0" prefWidth="28.0"
@@ -63,6 +63,8 @@
             <Label styleClass="typeLegend,typeCc14" text="CC 14 bits"/>
             <Label styleClass="typeLegend,typeNrpn" text="NRPN 7 bits"/>
             <Label styleClass="typeLegend,typeNrpn14" text="NRPN 14 bits"/>
+            <Label styleClass="typeLegend,typeRpn" text="RPN 7 bits"/>
+            <Label styleClass="typeLegend,typeRpn14" text="RPN 14 bits"/>
             <Label styleClass="typeLegend,typeSysex" text="System Exclusive"/>
         </HBox>
         <Region HBox.hgrow="ALWAYS"/>

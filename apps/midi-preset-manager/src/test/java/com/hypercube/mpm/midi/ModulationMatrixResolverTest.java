@@ -94,6 +94,38 @@ class ModulationMatrixResolverTest {
     }
 
     @Test
+    void oneSourceControllerCanDriveSeveralTargets() throws InvalidMidiDataException {
+        MidiDeviceDefinition source = device("MPK-261", controller("Modulation", "01", 0, 127));
+        MidiDeviceDefinition target = device("Micron",
+                controller("FM 1", "4A", 0, 127),
+                controller("VCA Attack", "4B", 0, 127));
+        ModulationMatrix matrix = new ModulationMatrix("MPK-261", "Micron",
+                List.of(Map.of("Modulation", "FM 1"), Map.of("Modulation", "VCA Attack")));
+
+        List<MidiControllerMapping> mappings = ModulationMatrixResolver.resolve(source, target, List.of(matrix));
+        assertEquals(2, mappings.size());
+        MidiTransformer transformer = new MidiTransformer(source, target, null, mappings);
+
+        List<CustomMidiEvent> output = transformer.transform(0,
+                new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, 0, 0x01, 100)));
+
+        assertEquals(List.of("B04A64", "B04B64"),
+                output.stream().map(CustomMidiEvent::getHexValues).toList());
+    }
+
+    @Test
+    void duplicateExactMappingsAreIgnored() {
+        MidiDeviceDefinition source = device("MPK-261", controller("Modulation", "01", 0, 127));
+        MidiDeviceDefinition target = device("Micron", controller("FM 1", "4A", 0, 127));
+        ModulationMatrix matrix = new ModulationMatrix("MPK-261", "Micron",
+                List.of(Map.of("Modulation", "FM 1"), Map.of("Modulation", "FM 1")));
+
+        List<MidiControllerMapping> mappings = ModulationMatrixResolver.resolve(source, target, List.of(matrix));
+
+        assertEquals(1, mappings.size());
+    }
+
+    @Test
     void resolvesALegacyGeneratedCcNameAfterTheControllerWasRenamed() {
         MidiDeviceDefinition source = device("MPK-261", controller("Fader 1", "14", 0, 127));
         MidiDeviceDefinition target = device("JV-880", controller("Modulation", "01", 0, 127));
@@ -133,6 +165,71 @@ class ModulationMatrixResolverTest {
         assertEquals("VCA Attack", mappings.getFirst()
                 .getDst()
                 .getName());
+    }
+
+    @Test
+    void sameNameWithDifferentTypesIsAllowedAndResolvedByType() throws InvalidMidiDataException {
+        MidiDeviceDefinition source = device("Summit",
+                new MidiDeviceController(ControllerValueType.CC_MSB_LSB, "Filter Cutoff", "1D3D", 0, 16320));
+        MidiDeviceController ccCutoff = new MidiDeviceController(ControllerValueType.CC, "Filter Cutoff", "4A", 0, 127);
+        MidiDeviceController sysexCutoff = new MidiDeviceController(ControllerValueType.SYSEX,
+                "Filter Cutoff", "NormalVoiceParam($01,$0B,$00,lsb)", 0, 127);
+        MidiDeviceDefinition target = device("TG-500", ccCutoff, sysexCutoff);
+
+        ModulationMatrixResolver.validateUniqueControllerNames(source);
+        ModulationMatrixResolver.validateUniqueControllerNames(target);
+
+        List<MidiControllerMapping> automatic = ModulationMatrixResolver.autoMappings(source, target);
+        assertEquals(1, automatic.size());
+        assertEquals(ControllerValueType.CC, automatic.getFirst()
+                .getDst()
+                .getType());
+        assertEquals(0x4A, automatic.getFirst()
+                .getDst()
+                .getId());
+
+        ModulationMatrix byCategory = new ModulationMatrix("Summit", "TG-500",
+                List.of(Map.of("Filter Cutoff", "Filter Cutoff")));
+        List<MidiControllerMapping> categoryMappings = ModulationMatrixResolver.resolve(source, target, List.of(byCategory));
+        assertEquals(1, categoryMappings.size());
+        assertEquals(ControllerValueType.CC, categoryMappings.getFirst()
+                .getDst()
+                .getType());
+
+        ModulationMatrix byType = new ModulationMatrix("Summit", "TG-500",
+                List.of(Map.of("Filter Cutoff", "Filter Cutoff [SYSEX]")));
+        List<MidiControllerMapping> typeMappings = ModulationMatrixResolver.resolve(source, target, List.of(byType));
+        assertEquals(1, typeMappings.size());
+        assertEquals(ControllerValueType.SYSEX, typeMappings.getFirst()
+                .getDst()
+                .getType());
+
+        ModulationMatrix legacyNames = new ModulationMatrix("Summit", "TG-500",
+                List.of(Map.of("Filter Freq", "Brightness")));
+        List<MidiControllerMapping> legacyMappings = ModulationMatrixResolver.resolve(source, target, List.of(legacyNames));
+        assertEquals(1, legacyMappings.size());
+        assertEquals(ControllerValueType.CC, legacyMappings.getFirst()
+                .getDst()
+                .getType());
+    }
+
+    @Test
+    void duplicateSourceNamesAreDisambiguatedByTypeSuffix() {
+        MidiDeviceController ccCutoff = new MidiDeviceController(ControllerValueType.CC, "Filter Cutoff", "4A", 0, 127);
+        MidiDeviceController sysexCutoff = new MidiDeviceController(ControllerValueType.SYSEX,
+                "Filter Cutoff", "NormalVoiceParam($01,$0B,$00,lsb)", 0, 127);
+        MidiDeviceDefinition source = device("TG-500", ccCutoff, sysexCutoff);
+        MidiDeviceDefinition target = device("JV-880",
+                new MidiDeviceController(ControllerValueType.SYSEX, "Filter Cutoff", "setPatchParam($4A,lsb)", 0, 127));
+        ModulationMatrix matrix = new ModulationMatrix("TG-500", "JV-880",
+                List.of(Map.of("Filter Cutoff [SYSEX]", "Filter Cutoff")));
+
+        List<MidiControllerMapping> mappings = ModulationMatrixResolver.resolve(source, target, List.of(matrix));
+
+        assertEquals(1, mappings.size());
+        assertEquals(ControllerValueType.SYSEX, mappings.getFirst()
+                .getSrc()
+                .getType());
     }
 
     @Test

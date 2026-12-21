@@ -97,9 +97,19 @@
     -fx-background-color: #6A4FC0;
 }
 
+.matrixTable .table-cell.indicatorCell.typeRpn,
+.mpmDialog .label.typeLegend.typeRpn {
+    -fx-background-color: #1F8A8A;
+}
+
+.matrixTable .table-cell.indicatorCell.typeRpn14,
+.mpmDialog .label.typeLegend.typeRpn14 {
+    -fx-background-color: #2E86AB;
+}
+
 .matrixTable .table-cell.indicatorCell.typeSysex,
 .mpmDialog .label.typeLegend.typeSysex {
-    -fx-background-color: #C0392B;
+    -fx-background-color: #8E3B32;
 }
 
 .mpmDialog .label.typeLegend {
@@ -128,6 +138,11 @@
     -fx-background-color: derive(-theme-color, 25%);
     -fx-border-color: -accent-color;
     -fx-border-width: 1px;
+}
+
+.matrixTable .table-cell.targetValueCell:capturing {
+    -fx-background-color: -accent-color;
+    -fx-text-fill: black;
 }
 
 .matrixTable .scroll-bar {

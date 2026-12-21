@@ -25,7 +25,7 @@ macros:
   - "PerformanceName()        : Performance Edit Buffer() : YamahaMapper"
   - # TG500 Data parameter change is in chapter 3.1.1 in the manual
   - "ParameterChange(grp,sgrp,msb,lsb,vmsb,vlsb)    : F0 43 10 29 grp sgrp msb lsb vmsb vlsb F7"
-  - "NormalVoiceParam(msb,lsb,vmsb,vlsb)            : ParameterChange(2,0,msb,lsb,vmsb,vlsb)"
+  - "NormalVoiceParam(addrmsb,addrlsb,vmsb,vlsb)    : ParameterChange($02,$00,addrmsb,addrlsb,vmsb,vlsb)"
   -
   # Categories found in manual page 24
 categories:
@@ -192,4 +192,4 @@ patchOverrides:
         value: CK701 # Checksum
 
 controllers:
-  - "NormalVoiceParam(B3,8B,0,lsb) | Filter Freq | SYSEX | 0 | 127"
+  - "NormalVoiceParam($01,$0B,$00,lsb) | Filter Cutoff | SYSEX | 0 | 127"

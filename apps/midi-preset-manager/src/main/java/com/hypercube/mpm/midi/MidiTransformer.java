@@ -59,9 +59,10 @@ public class MidiTransformer {
      */
     private final Map<Integer, Integer> ccMSBtoValue = new HashMap<>();
     /**
-     * Which mapping must be applied given an incoming controller event
+     * Which mappings must be applied given an incoming controller event. A source controller can
+     * be mapped to several target parameters (1 to N).
      */
-    private final Map<MidiControllerId, MidiControllerMapping> mappings = new HashMap<>();
+    private final Map<MidiControllerId, List<MidiControllerMapping>> mappings = new HashMap<>();
     /**
      * Try to not create an empty list on each call :-)
      */
@@ -93,7 +94,8 @@ public class MidiTransformer {
         var src = mapping.getSrc();
         var dst = mapping.getDst();
         log.info("\tcontroller mapping: {} => {}", src.toString(), dst.toString());
-        mappings.put(mapping.getId(), mapping);
+        mappings.computeIfAbsent(mapping.getId(), id -> new ArrayList<>())
+                .add(mapping);
         if (src.getType() == ControllerValueType.CC_MSB_LSB) {
             ccLSBtoMSB.put(src.getLSB(), src.getMSB());
             ccMSB.add(src.getMSB());
@@ -126,15 +128,23 @@ public class MidiTransformer {
         try {
             if (command == ShortMessage.CONTROL_CHANGE) {
                 if (data1 == 0x63) { // NRPN MSB PARAM
+                    midiTransformerState.selectNRPN();
                     midiTransformerState.nrpnMSBParam = data2;
                 } else if (data1 == 0x62) {  // NRPN LSB PARAM
+                    midiTransformerState.selectNRPN();
                     midiTransformerState.nrpnLSBParam = data2;
-                } else if (data1 == 0x06) {  // NRPN MSB VALUE
-                    midiTransformerState.nrpnMSBValue = data2;
-                    return onNRPNValue(outputChannel);
-                } else if (data1 == 0x26) {  // NRPN LSB VALUE
-                    midiTransformerState.nrpnLSBValue = data2;
-                    return onNRPNValue(outputChannel);
+                } else if (data1 == 0x65) { // RPN MSB PARAM
+                    midiTransformerState.selectRPN();
+                    midiTransformerState.rpnMSBParam = data2;
+                } else if (data1 == 0x64) { // RPN LSB PARAM
+                    midiTransformerState.selectRPN();
+                    midiTransformerState.rpnLSBParam = data2;
+                } else if (data1 == 0x06) {  // Data Entry MSB
+                    midiTransformerState.setActiveMsbValue(data2);
+                    return onParamValue(outputChannel);
+                } else if (data1 == 0x26) {  // Data Entry LSB
+                    midiTransformerState.setActiveLsbValue(data2);
+                    return onParamValue(outputChannel);
                 } else {
                     int ccId = data1; // MSB or LSB, we don't know yet
                     int ccValue7Bits = data2;
@@ -209,15 +219,17 @@ public class MidiTransformer {
      * Called when a 7 bits CC is detected
      */
     private List<CustomMidiEvent> onSingleCC(int outputChannel, int ccId, int lsbValue) throws InvalidMidiDataException {
-        var mapping = mappings.get(new MidiControllerId(ControllerValueType.CC, ccId));
-        String name = mapping != null
-                ? mapping.getSrc()
+        List<MidiControllerMapping> activeMappings = mappings.get(new MidiControllerId(ControllerValueType.CC, ccId));
+        boolean hasMapping = activeMappings != null && !activeMappings.isEmpty();
+        String name = hasMapping
+                ? activeMappings.getFirst()
+                        .getSrc()
                         .getName()
                 : inputControllerName(ControllerValueType.CC, ccId, MidiControlNames.nameOrFallback(ccId));
         notifyListener("%s = %d".formatted(name, lsbValue));
-        return Optional.ofNullable(mapping)
-                .map(m -> mapAndRescaleControllerValue(outputChannel, m, new MidiControllerValue(0, lsbValue)))
-                .orElse(empty);
+        return hasMapping
+                ? mapAndRescaleControllerValues(outputChannel, activeMappings, new MidiControllerValue(0, lsbValue))
+                : empty;
     }
 
     /**
@@ -227,72 +239,94 @@ public class MidiTransformer {
         int msbValue = ccMSBtoValue.get(msbId); // retrieve the first CC
         int value14bits = (msbValue << 7) + lsbValue; // merge it with the second CC
         int ccId = msbId << 8 | lsbId;
-        var mapping = mappings.get(new MidiControllerId(ControllerValueType.CC_MSB_LSB, ccId));
-        String name = mapping != null
-                ? mapping.getSrc()
+        List<MidiControllerMapping> activeMappings = mappings.get(new MidiControllerId(ControllerValueType.CC_MSB_LSB, ccId));
+        boolean hasMapping = activeMappings != null && !activeMappings.isEmpty();
+        String name = hasMapping
+                ? activeMappings.getFirst()
+                        .getSrc()
                         .getName()
                 : inputControllerName(ControllerValueType.CC_MSB_LSB, ccId,
                         MidiControlNames.nameOrFallback(msbId));
         notifyListener("%s = %d".formatted(name, value14bits));
-        return Optional.ofNullable(mapping)
-                .map(m -> mapAndRescaleControllerValue(outputChannel, m, new MidiControllerValue(msbValue, lsbValue)))
-                .orElse(empty);
+        return hasMapping
+                ? mapAndRescaleControllerValues(outputChannel, activeMappings, new MidiControllerValue(msbValue, lsbValue))
+                : empty;
     }
 
     /**
-     * Called when a 14 bits or 7 bits NRPN is detected
-     * <p>
-     * It is important to understand that some devices don't send NRPN id for each NRPN values
-     * <p>they just send the id one time because it is just enough
-     * <p>Also some devices just send the MSB value, some just the LSB value, some both (14 bits values)
+     * Called when a 7 or 14 bits NRPN or RPN value is detected.
+     * <p>Some devices don't send the parameter id for each value, they send the id one time
+     * because it is enough. Also some devices send only the MSB value, only the LSB value, or
+     * both (14 bits values).</p>
      * <ul>
-     *     <li>MSB value is known to be coarse value</li>
-     *     <li>LSB value is known to be fine value</li>
+     *     <li>MSB value is the coarse value</li>
+     *     <li>LSB value is the fine value</li>
      * </ul>
      */
-    private List<CustomMidiEvent> onNRPNValue(int outputChannel) throws InvalidMidiDataException {
-        int nrpnId = midiTransformerState.getNrpnId();
+    private List<CustomMidiEvent> onParamValue(int outputChannel) throws InvalidMidiDataException {
+        boolean rpn = midiTransformerState.isRpnSelected();
+        ControllerValueType msbLsbType = rpn ? ControllerValueType.RPN_MSB_LSB : ControllerValueType.NRPN_MSB_LSB;
+        ControllerValueType msbType = rpn ? ControllerValueType.RPN_MSB : ControllerValueType.NRPN_MSB;
+        ControllerValueType lsbType = rpn ? ControllerValueType.RPN_LSB : ControllerValueType.NRPN_LSB;
+        String prefix = rpn ? "RPN" : "NRPN";
+        int paramId = midiTransformerState.getActiveParamId();
         int value7bits = midiTransformerState.getValue7Bits();
         int value = midiTransformerState.value14BitReady() ? midiTransformerState.getValue14Bits() : value7bits;
 
-        if (nrpnId != -1) {
-            if (midiTransformerState.is14BitsNrpnId()) {
-                String name = inputControllerName(ControllerValueType.NRPN_MSB_LSB, nrpnId,
-                        inputControllerName(ControllerValueType.NRPN_MSB, nrpnId,
-                                "NRPN 0x%04X".formatted(midiTransformerState.getRealNrpnId())));
+        if (paramId != -1) {
+            if (midiTransformerState.isActiveParamId14Bits()) {
+                String name = inputControllerName(msbLsbType, paramId,
+                        inputControllerName(msbType, paramId,
+                                "%s 0x%04X".formatted(prefix, midiTransformerState.getActiveRealParamId())));
                 notifyListener("%s = %d".formatted(name, value));
             } else {
-                ControllerValueType nrpnType = midiTransformerState.nrpnMSBParam != -1
-                        ? ControllerValueType.NRPN_MSB
-                        : ControllerValueType.NRPN_LSB;
-                String name = inputControllerName(nrpnType, nrpnId,
-                        "NRPN 0x%02X".formatted(midiTransformerState.getRealNrpnId()));
+                ControllerValueType paramType = midiTransformerState.hasActiveMsbParam() ? msbType : lsbType;
+                String name = inputControllerName(paramType, paramId,
+                        "%s 0x%02X".formatted(prefix, midiTransformerState.getActiveRealParamId()));
                 notifyListener("%s = %d".formatted(name, value));
             }
         }
         if (midiTransformerState.value14BitReady()) {
-            var mapping = mappings.get(new MidiControllerId(ControllerValueType.NRPN_MSB_LSB, nrpnId));
-            return Optional.ofNullable(mapping)
-                    .map(m -> {
-                        int msbValue = midiTransformerState.nrpnMSBValue;
-                        int lsbValue = midiTransformerState.nrpnLSBValue;
-                        midiTransformerState.consumeNRPNValue();
-                        return mapAndRescaleControllerValue(outputChannel, m, new MidiControllerValue(msbValue, lsbValue));
-                    })
-                    .orElse(empty);
-        } else {
-            var mapping = mappings.get(new MidiControllerId(ControllerValueType.NRPN_MSB, nrpnId));
-            if (mapping == null) {
-                mapping = mappings.get(new MidiControllerId(ControllerValueType.NRPN_LSB, nrpnId));
+            List<MidiControllerMapping> activeMappings = mappings.get(new MidiControllerId(msbLsbType, paramId));
+            if (activeMappings == null || activeMappings.isEmpty()) {
+                return empty;
             }
-            return Optional.ofNullable(mapping)
-                    .map(m -> {
-                        midiTransformerState.consumeNRPNValue();
-                        return mapAndRescaleControllerValue(outputChannel, m, new MidiControllerValue(0, value));
-                    })
-                    .orElse(empty);
+            int msbValue = midiTransformerState.getActiveMsbValue();
+            int lsbValue = midiTransformerState.getActiveLsbValue();
+            midiTransformerState.consumeParamValue();
+            return mapAndRescaleControllerValues(outputChannel, activeMappings,
+                    new MidiControllerValue(msbValue, lsbValue));
+        } else {
+            List<MidiControllerMapping> activeMappings = mappings.get(new MidiControllerId(msbType, paramId));
+            if (activeMappings == null || activeMappings.isEmpty()) {
+                activeMappings = mappings.get(new MidiControllerId(lsbType, paramId));
+            }
+            if (activeMappings == null || activeMappings.isEmpty()) {
+                return empty;
+            }
+            midiTransformerState.consumeParamValue();
+            return mapAndRescaleControllerValues(outputChannel, activeMappings, new MidiControllerValue(0, value));
         }
 
+    }
+
+    /**
+     * Apply every mapping attached to the same source controller (1 to N mapping).
+     */
+    private List<CustomMidiEvent> mapAndRescaleControllerValues(int outputChannel,
+                                                                List<MidiControllerMapping> activeMappings,
+                                                                MidiControllerValue inputValue) {
+        if (activeMappings == null || activeMappings.isEmpty()) {
+            return empty;
+        }
+        if (activeMappings.size() == 1) {
+            return mapAndRescaleControllerValue(outputChannel, activeMappings.getFirst(), inputValue);
+        }
+        List<CustomMidiEvent> result = new ArrayList<>();
+        for (MidiControllerMapping mapping : activeMappings) {
+            result.addAll(mapAndRescaleControllerValue(outputChannel, mapping, inputValue));
+        }
+        return result;
     }
 
     /**
@@ -303,21 +337,31 @@ public class MidiTransformer {
                 .getId();
         var value = mapping.rescaleValue(inputValue);
         notifyControllerValue(mapping, inputValue, value);
-        boolean sameNRPN = midiTransformerState.currentOutputNRPN == controllerId;
-        if (!sameNRPN && mapping.getDst()
-                .isNRPN()) {
-            midiTransformerState.currentOutputNRPN = controllerId;
+        ControllerValueType dstType = mapping.getDst()
+                .getType();
+        boolean isParameterChange = mapping.getDst()
+                .isNRPN() || mapping.getDst()
+                .isRPN();
+        boolean sameParam = midiTransformerState.currentOutputParamId == controllerId
+                && midiTransformerState.currentOutputParamType == dstType;
+        if (!sameParam && isParameterChange) {
+            midiTransformerState.currentOutputParamId = controllerId;
+            midiTransformerState.currentOutputParamType = dstType;
         }
-        return switch (mapping.getDst()
-                .getType()) {
+        return switch (dstType) {
             case CC -> MidiControllerFactory.forge7BitsCC(outputChannel, controllerId, value);
             case CC_MSB_LSB -> MidiControllerFactory.forge14BitsCC(outputChannel, controllerId, value);
             case NRPN_MSB ->
-                    MidiControllerFactory.forge7bitsNRPN(outputChannel, sameNRPN, controllerId, value, ControllerValueType.NRPN_MSB);
+                    MidiControllerFactory.forge7bitsNRPN(outputChannel, sameParam, controllerId, value, ControllerValueType.NRPN_MSB);
             case NRPN_LSB ->
-                    MidiControllerFactory.forge7bitsNRPN(outputChannel, sameNRPN, controllerId, value, ControllerValueType.NRPN_LSB);
-            case NRPN_MSB_LSB -> MidiControllerFactory.forge14bitsNRPN(outputChannel, sameNRPN, controllerId, value);
-            case SYSEX -> MidiControllerFactory.forgeSYSEX(outputChannel, sameNRPN, mapping.getDst(), value);
+                    MidiControllerFactory.forge7bitsNRPN(outputChannel, sameParam, controllerId, value, ControllerValueType.NRPN_LSB);
+            case NRPN_MSB_LSB -> MidiControllerFactory.forge14bitsNRPN(outputChannel, sameParam, controllerId, value);
+            case RPN_MSB ->
+                    MidiControllerFactory.forge7bitsRPN(outputChannel, sameParam, controllerId, value, ControllerValueType.RPN_MSB);
+            case RPN_LSB ->
+                    MidiControllerFactory.forge7bitsRPN(outputChannel, sameParam, controllerId, value, ControllerValueType.RPN_LSB);
+            case RPN_MSB_LSB -> MidiControllerFactory.forge14bitsRPN(outputChannel, sameParam, controllerId, value);
+            case SYSEX -> MidiControllerFactory.forgeSYSEX(outputChannel, sameParam, mapping.getDst(), value);
         };
 
     }

@@ -201,7 +201,7 @@ controllers:
   - "SetPresetParam($4D,$41,lsb,msb) | VCF Sustain  | SYSEX | 0 | 99"
   - "SetPresetParam($4E,$41,lsb,msb) | VCF Release  | SYSEX | 0 | 99"
   - "SetPresetParam($4F,$41,lsb,msb) | VCF Amount   | SYSEX | -128 | 127"
-  - "SetPresetParam($6F,$41,lsb,msb) | Filter Freq  | SYSEX | 0 | 255"
+  - "SetPresetParam($6F,$41,lsb,msb) | Filter Cutoff  | SYSEX | 0 | 255"
   - "SetPresetParam($5E,$40,lsb,msb) | LFO 1 Rate   | SYSEX | 0 | 127"
   - "SetPresetParam($63,$40,lsb,msb) | LFO 2 Rate   | SYSEX | 0 | 127"
 

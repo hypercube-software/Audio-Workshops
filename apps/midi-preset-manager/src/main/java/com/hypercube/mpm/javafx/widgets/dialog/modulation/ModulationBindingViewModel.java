@@ -23,4 +23,20 @@ public class ModulationBindingViewModel {
                 && sourceDeviceName.equals(deviceName)
                 && sourceControllerName.equals(controllerName);
     }
+
+    /**
+     * Compare the full controller identity (type and MIDI id), not only its display name, so two
+     * controllers sharing a name but with different types remain distinct.
+     */
+    public boolean matchesSource(String deviceName, MidiDeviceController controller) {
+        if (sourceDeviceName == null || controller == null || !sourceDeviceName.equals(deviceName)) {
+            return false;
+        }
+        if (sourceController != null) {
+            return sourceController.getKey()
+                    .equals(controller.getKey());
+        }
+        return sourceControllerName != null
+                && sourceControllerName.equals(controller.getName());
+    }
 }

@@ -35,13 +35,25 @@ public class MidiControllerFactory {
     }
 
     static List<CustomMidiEvent> forge14bitsNRPN(int outputChannel, boolean includeParamId, int nrpnId, MidiControllerValue value) {
-        int nrpnMsbId = nrpnId >> 8;
-        int nrpnLsbId = nrpnId & 0xFF;
+        return forge14bitsParam(outputChannel, includeParamId,
+                CustomMidiEvent.NRPN_MSB_PARAM, CustomMidiEvent.NRPN_LSB_PARAM, nrpnId, value);
+    }
+
+    static List<CustomMidiEvent> forge14bitsRPN(int outputChannel, boolean includeParamId, int rpnId, MidiControllerValue value) {
+        return forge14bitsParam(outputChannel, includeParamId,
+                CustomMidiEvent.RPN_MSB_PARAM, CustomMidiEvent.RPN_LSB_PARAM, rpnId, value);
+    }
+
+    private static List<CustomMidiEvent> forge14bitsParam(int outputChannel, boolean includeParamId,
+                                                          int msbParamCc, int lsbParamCc, int paramId,
+                                                          MidiControllerValue value) {
+        int paramMsbId = paramId >> 8;
+        int paramLsbId = paramId & 0xFF;
         try {
             if (!includeParamId) {
                 return List.of(
-                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, CustomMidiEvent.NRPN_MSB_PARAM, nrpnMsbId)),
-                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, CustomMidiEvent.NRPN_LSB_PARAM, nrpnLsbId)),
+                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, msbParamCc, paramMsbId)),
+                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, lsbParamCc, paramLsbId)),
                         new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, CustomMidiEvent.NRPN_MSB_VALUE, value.msb())),
                         new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, CustomMidiEvent.NRPN_LSB_VALUE, value.lsb()))
                 );
@@ -58,23 +70,35 @@ public class MidiControllerFactory {
     }
 
     static List<CustomMidiEvent> forge7bitsNRPN(int outputChannel, boolean includeParamId, int nrpnId, MidiControllerValue value, ControllerValueType type) {
-        int nrpnMsbId = nrpnId >> 8;
-        int nrpnLsbId = nrpnId & 0xFF;
-        int nrpnValueType = switch (type) {
-            case NRPN_MSB -> CustomMidiEvent.NRPN_MSB_VALUE;
-            case NRPN_LSB -> CustomMidiEvent.NRPN_LSB_VALUE;
-            case CC, CC_MSB_LSB, NRPN_MSB_LSB, SYSEX -> throw new IllegalArgumentException();
+        return forge7bitsParam(outputChannel, includeParamId,
+                CustomMidiEvent.NRPN_MSB_PARAM, CustomMidiEvent.NRPN_LSB_PARAM, nrpnId, value, type);
+    }
+
+    static List<CustomMidiEvent> forge7bitsRPN(int outputChannel, boolean includeParamId, int rpnId, MidiControllerValue value, ControllerValueType type) {
+        return forge7bitsParam(outputChannel, includeParamId,
+                CustomMidiEvent.RPN_MSB_PARAM, CustomMidiEvent.RPN_LSB_PARAM, rpnId, value, type);
+    }
+
+    private static List<CustomMidiEvent> forge7bitsParam(int outputChannel, boolean includeParamId,
+                                                         int msbParamCc, int lsbParamCc, int paramId,
+                                                         MidiControllerValue value, ControllerValueType type) {
+        int paramMsbId = paramId >> 8;
+        int paramLsbId = paramId & 0xFF;
+        int valueCc = switch (type) {
+            case NRPN_MSB, RPN_MSB -> CustomMidiEvent.NRPN_MSB_VALUE;
+            case NRPN_LSB, RPN_LSB -> CustomMidiEvent.NRPN_LSB_VALUE;
+            case CC, CC_MSB_LSB, NRPN_MSB_LSB, RPN_MSB_LSB, SYSEX -> throw new IllegalArgumentException();
         };
         try {
             if (!includeParamId) {
                 return List.of(
-                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, CustomMidiEvent.NRPN_MSB_PARAM, nrpnMsbId)),
-                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, CustomMidiEvent.NRPN_LSB_PARAM, nrpnLsbId)),
-                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, nrpnValueType, value.to7bitsSignedValue()))
+                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, msbParamCc, paramMsbId)),
+                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, lsbParamCc, paramLsbId)),
+                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, valueCc, value.to7bitsSignedValue()))
                 );
             } else {
                 return List.of(
-                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, nrpnValueType, value.to7bitsSignedValue()))
+                        new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, outputChannel, valueCc, value.to7bitsSignedValue()))
                 );
             }
         } catch (InvalidMidiDataException e) {

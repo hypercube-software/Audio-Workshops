@@ -46,6 +46,10 @@ The same message with the table `01`, the sub-group `01` and the parameter 2 wri
 1 of a performance; with the table `00` and the sub-group `00`, the parameter 1 writes the effect mode
 of a multi.
 
+The filter cutoff frequency is parameter 139. Its address is split over 2 bytes of 7 bits, `01 0B`
+(139 = 1 × 128 + 11), and the value 46 is `00 2E`. Setting the cutoff to 46 is
+`F0 43 10 29 02 00 01 0B 00 2E F7`.
+
 == CMD_MASTER
 
 #figure(

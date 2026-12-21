@@ -1,5 +1,6 @@
 package com.hypercube.mpm.javafx.widgets.dialog.modulation;
 
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -26,38 +27,31 @@ public class ModulationMatrixViewModel {
         if (source == null) {
             return Optional.empty();
         }
-        return findTargetForSource(source.getDeviceName(), source.getControllerName());
+        return findTargetForSource(source.getDeviceName(), source.getController());
     }
 
-    public Optional<ModulationTargetViewModel> findTargetForSource(String deviceName, String controllerName) {
+    public Optional<ModulationTargetViewModel> findTargetForSource(String deviceName, MidiDeviceController controller) {
         return getTargets()
                 .stream()
-                .filter(target -> target.findBindingFrom(deviceName, controllerName)
+                .filter(target -> target.findBindingFrom(deviceName, controller)
                         .isPresent())
                 .findFirst();
     }
 
     /**
-     * Remove the source binding from the target rows of the same target device before assigning it
-     * to a new target parameter. The same source can map to different target devices.
+     * Add a binding from a source controller to a target parameter. The same source controller
+     * may drive several target parameters (1 to N mapping); only an exact duplicate on the same
+     * target is ignored.
      */
-    public boolean removeBindingFromTargetDevice(String targetDeviceName, String deviceName, String controllerName) {
-        boolean removed = false;
-        for (ModulationTargetViewModel target : getTargets()) {
-            if (targetDeviceName.equals(target.getDeviceName())) {
-                boolean targetChanged = target.getBindings()
-                        .removeIf(binding -> binding.matchesSource(deviceName, controllerName));
-                removed |= targetChanged;
-            }
-        }
-        if (removed) {
-            setDirty(true);
-        }
-        return removed;
-    }
-
     public void addBinding(ModulationTargetViewModel target, ModulationBindingViewModel binding) {
-        removeBindingFromTargetDevice(target.getDeviceName(), binding.getSourceDeviceName(), binding.getSourceControllerName());
+        boolean alreadyBound = target.getBindings()
+                .stream()
+                .anyMatch(existing -> binding.getSourceController() != null
+                        ? existing.matchesSource(binding.getSourceDeviceName(), binding.getSourceController())
+                        : existing.matchesSource(binding.getSourceDeviceName(), binding.getSourceControllerName()));
+        if (alreadyBound) {
+            return;
+        }
         target.getBindings()
                 .add(binding);
         setDirty(true);

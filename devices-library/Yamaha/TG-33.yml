@@ -12,9 +12,14 @@ macros:
   - "Voice Internal()    : 092FF : F0 43 20 7E 'LM  0012VC' F7"
   - "Voice Edit Buffer() : 0025D : F0 43 20 7E 'LM  0012VE' F7"
   - "Everything()        : System Data();Multi Internal();Multi Edit Buffer();Voice Internal();Voice Edit Buffer()"
+  # WPARAM: F0 43 1n 26 gg ST b F1 F2 B1 B2 V1 V2 F7
+  - "WParam(gg,st,elem,f1,f2,sub1,sub2,v1,v2) : F0 43 10 26 gg st elem f1 f2 sub1 sub2 v1 v2 F7"
+  - "ToneParam(element,st,f1,f2,b1,b2,value) : WParam($02,st,element,f1,f2,b1,b2,$00,value)"
+  - "EgParam(element,st,f1,f2,b1,b2,value)   : WParam($03,st,element,f1,f2,b1,b2,$00,value)"
   - "setRemote(code)     : F0 43 10 26 07 code F7"
   - "setVoiceMode()      : setRemote($06)"
   - "setMultiMode()      : setRemote($07)"
+  - "setVectorMode(mode) : F0 43 10 26 08 mode F7"
   - "getVoiceName()      : Voice Edit Buffer() : YamahaVoiceMapper"
   - "getMultiName()      : Multi Edit Buffer() : YamahaMultiMapper"
 
@@ -78,9 +83,10 @@ mappers:
         size: 8
   YamahaMultiMapper:
     fields:
+      # The multi name starts at stream address 00D (voice name starts at 00C).
       name:
         type: STRING
-        offset: $1C
+        offset: $1D
         size: 8
 
 patchOverrides:
@@ -96,6 +102,68 @@ patchOverrides:
 
 
 controllers:
-  - "01   | Modulation  | CC           | 0 | 127"
-  - "0B   | Expression  | CC           | 0 | 127"
-  - "40   | Sustain     | CC           | 0 | 127"        
+  # Standard MIDI channel messages, with the 2 vector controllers named after the panel
+  - "01   | Modulation                 | CC    | 0 | 127"
+  - "02   | Breath Controller          | CC    | 0 | 127"
+  - "04   | Foot Controller            | CC    | 0 | 127"
+  - "05   | Portamento Time            | CC    | 0 | 127"
+  - "06   | Data Entry MSB             | CC    | 0 | 127"
+  - "07   | Volume                     | CC    | 0 | 127"
+  - "08   | Balance                    | CC    | 0 | 127"
+  - "0A   | Pan                        | CC    | 0 | 127"
+  - "0B   | Expression                 | CC    | 0 | 127"
+  - "0C   | Effect Control 1           | CC    | 0 | 127"
+  - "0D   | Effect Control 2           | CC    | 0 | 127"
+  - "10   | Vector X                   | CC    | 0 | 127"
+  - "11   | Vector Y                   | CC    | 0 | 127"
+  - "12   | General Purpose 3          | CC    | 0 | 127"
+  - "13   | General Purpose 4          | CC    | 0 | 127"
+  - "26   | Data Entry LSB             | CC    | 0 | 127"
+  - "40   | Sustain                    | CC    | 0 | 127"
+  - "41   | Portamento Switch          | CC    | 0 | 127"
+  - "42   | Sostenuto                  | CC    | 0 | 127"
+  - "43   | Soft Pedal                 | CC    | 0 | 127"
+  - "44   | Legato Footswitch          | CC    | 0 | 127"
+  - "45   | Hold 2                     | CC    | 0 | 127"
+  - "46   | Sound Variation            | CC    | 0 | 127"
+  - "47   | Filter Resonance           | CC    | 0 | 127"
+  - "48   | Release Time               | CC    | 0 | 127"
+  - "49   | Attack Time                | CC    | 0 | 127"
+  - "4A   | Filter Cutoff                 | CC    | 0 | 127"
+  - "4B   | Sound Control 6            | CC    | 0 | 127"
+  - "4C   | Sound Control 7            | CC    | 0 | 127"
+  - "4D   | Sound Control 8            | CC    | 0 | 127"
+  - "4E   | Sound Control 9            | CC    | 0 | 127"
+  - "4F   | Sound Control 10           | CC    | 0 | 127"
+  - "50   | General Purpose 5          | CC    | 0 | 127"
+  - "51   | General Purpose 6          | CC    | 0 | 127"
+  - "52   | General Purpose 7          | CC    | 0 | 127"
+  - "53   | General Purpose 8          | CC    | 0 | 127"
+  - "54   | Portamento Control         | CC    | 0 | 127"
+  - "5B   | Reverb Send                | CC    | 0 | 127"
+  - "5C   | Tremolo Depth              | CC    | 0 | 127"
+  - "5D   | Chorus Send                | CC    | 0 | 127"
+  - "5E   | Variation Send             | CC    | 0 | 127"
+  - "5F   | Phaser Depth               | CC    | 0 | 127"
+  - "60   | Data Increment             | CC    | 0 | 127"
+  - "61   | Data Decrement             | CC    | 0 | 127"
+  # Voice common (group 00)
+  - "WParam($00,$01,$00,$00,$01,$01,$7F,$00,lsb) | Effect Type         | SYSEX | 0 | 15"
+  - "WParam($00,$02,$00,$00,$02,$01,$7F,$00,lsb) | Effect Balance      | SYSEX | 0 | 127"
+  # Vector (group 01)
+  - "WParam($01,$00,$00,$00,$00,$01,$7F,$00,lsb) | Vector Level Speed  | SYSEX | 0 | 15"
+  - "WParam($01,$03,$00,$00,$01,$01,$7F,$00,lsb) | Vector Detune Speed | SYSEX | 0 | 15"
+  # Element A tone and EG (groups 02 and 03, element 00)
+  - "ToneParam($00,$09,$00,$03,$01,$60,lsb) | Element A LFO Speed     | SYSEX | 0 | 31"
+  - "ToneParam($00,$08,$00,$04,$01,$7F,lsb) | Element A LFO Delay     | SYSEX | 0 | 127"
+  - "EgParam($00,$03,$00,$0C,$01,$40,lsb)   | Element A Attack Rate   | SYSEX | 0 | 99"
+  - "EgParam($00,$04,$00,$0D,$01,$40,lsb)   | Element A Decay 1 Rate  | SYSEX | 0 | 99"
+  - "EgParam($00,$05,$00,$0E,$01,$40,lsb)   | Element A Decay 2 Rate  | SYSEX | 0 | 99"
+  - "EgParam($00,$06,$00,$0F,$01,$40,lsb)   | Element A Release Rate  | SYSEX | 0 | 99"
+  # Element B FM tone (element 01)
+  - "ToneParam($01,$06,$00,$1F,$01,$78,lsb) | Element B Feedback      | SYSEX | 0 | 7"
+  # Multi common (group 04)
+  - "WParam($04,$08,$00,$00,$00,$01,$7F,$00,lsb) | Multi Effect Type   | SYSEX | 0 | 15"
+  - "WParam($04,$09,$00,$00,$01,$01,$7F,$00,lsb) | Multi Effect Balance| SYSEX | 0 | 127"
+  # System (group 05)
+  - "WParam($05,$02,$00,$00,$01,$01,$77,$00,lsb) | Controller Reset    | SYSEX | 0 | 8"

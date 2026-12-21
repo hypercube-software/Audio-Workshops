@@ -69,6 +69,29 @@ class ProjectConfigurationTest {
     }
 
     @Test
+    void mergeDevicePreservesOneToSeveralMappings() {
+        ProjectConfiguration configuration = new ProjectConfiguration();
+        configuration.setModulationMatrices(new java.util.ArrayList<>(List.of(
+                new ModulationMatrix("Old", "Target", List.of(
+                        java.util.Map.of("OldCtl", "T1"),
+                        java.util.Map.of("OldCtl", "T2"))),
+                new ModulationMatrix("New", "Target", List.of(
+                        java.util.Map.of("OtherCtl", "T3"))))));
+
+        configuration.mergeDevice("Old", "New", java.util.Map.of("OldCtl", "Renamed"));
+
+        assertEquals(1, configuration.getModulationMatrices()
+                .size());
+        ModulationMatrix merged = configuration.getModulationMatrices()
+                .getFirst();
+        assertEquals("New", merged.getSourceDevice());
+        assertEquals(List.of(java.util.Map.of("Renamed", "T1"),
+                        java.util.Map.of("Renamed", "T2"),
+                        java.util.Map.of("OtherCtl", "T3")),
+                merged.getMappings());
+    }
+
+    @Test
     void selectingPatchInAnotherModeReplacesPatchFromPreviousMode() {
         ProjectConfiguration configuration = new ProjectConfiguration();
         Patch performance = new Patch(null, "TG-500", "Performance", "Bank", "ME Mars", "Category", "00", null, 0, 0);

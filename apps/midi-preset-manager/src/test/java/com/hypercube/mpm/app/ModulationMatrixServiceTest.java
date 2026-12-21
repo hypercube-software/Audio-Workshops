@@ -99,6 +99,31 @@ class ModulationMatrixServiceTest {
     }
 
     @Test
+    void saveDisambiguatesDuplicateTargetNamesByType() {
+        MidiDeviceController ccCutoff = new MidiDeviceController(ControllerValueType.CC, "Filter Cutoff", "4A", 0, 127);
+        MidiDeviceController sysexCutoff = new MidiDeviceController(ControllerValueType.SYSEX,
+                "Filter Cutoff", "NormalVoiceParam($01,$0B,$00,lsb)", 0, 127);
+        targetDevice.setControllers(List.of(ccCutoff, sysexCutoff));
+        MidiDeviceController source = ModulationMatrixResolver.findControllerByName(sourceDevice, "Modulation");
+        ModulationParameter sourceParameter = new ModulationParameter("MPK-261", source);
+        ModulationParameter ccParameter = new ModulationParameter("Micron", ccCutoff);
+        ModulationParameter sysexParameter = new ModulationParameter("Micron", sysexCutoff);
+        ModulationMatrixDraft draft = new ModulationMatrixDraft(
+                List.of(sourceParameter),
+                List.of(ccParameter, sysexParameter),
+                List.of(new ModulationBinding(sourceParameter, sysexParameter)));
+
+        service.save(draft);
+
+        assertEquals(1, configuration.getModulationMatrices()
+                .size());
+        ModulationMatrix matrix = configuration.getModulationMatrices()
+                .getFirst();
+        assertEquals(List.of(Map.of("Modulation", "Filter Cutoff [SYSEX]")),
+                matrix.getMappings());
+    }
+
+    @Test
     void failedDiskSaveRestoresThePreviousMatrixAndSkipsRefresh() {
         ModulationMatrix previous = new ModulationMatrix("MPK-261", "Micron", List.of(Map.of("Modulation", "VCA Attack")));
         configuration.setModulationMatrices(List.of(previous));
@@ -131,6 +156,64 @@ class ModulationMatrixServiceTest {
                         new ModulationBinding(sourceParameter, targetParameter)));
 
         assertThrows(MidiConfigError.class, () -> service.save(draft));
+    }
+
+    @Test
+    void saveAllowsOneSourceToDriveSeveralTargets() {
+        MidiDeviceController source = ModulationMatrixResolver.findControllerByName(sourceDevice, "Modulation");
+        MidiDeviceController fm = ModulationMatrixResolver.findControllerByName(targetDevice, "FM 1");
+        MidiDeviceController attack = ModulationMatrixResolver.findControllerByName(targetDevice, "VCA Attack");
+        ModulationParameter sourceParameter = new ModulationParameter("MPK-261", source);
+        ModulationParameter fmParameter = new ModulationParameter("Micron", fm);
+        ModulationParameter attackParameter = new ModulationParameter("Micron", attack);
+        ModulationMatrixDraft draft = new ModulationMatrixDraft(
+                List.of(sourceParameter),
+                List.of(fmParameter, attackParameter),
+                List.of(new ModulationBinding(sourceParameter, fmParameter),
+                        new ModulationBinding(sourceParameter, attackParameter)));
+
+        service.save(draft);
+
+        assertEquals(1, configuration.getModulationMatrices()
+                .size());
+        ModulationMatrix matrix = configuration.getModulationMatrices()
+                .getFirst();
+        assertEquals(List.of(Map.of("Modulation", "FM 1"), Map.of("Modulation", "VCA Attack")),
+                matrix.getMappings());
+    }
+
+    @Test
+    void previewKeepsOneSourceMappedToSeveralTargets() {
+        sourceDevice.setInputMidiDevice("In MPK");
+        targetDevice.setInputMidiDevice("In Micron");
+        when(library.getDevice("MPK-261")).thenReturn(Optional.of(sourceDevice));
+        when(library.getDevice("Micron")).thenReturn(Optional.of(targetDevice));
+        when(library.getDevices()).thenReturn(Map.of("MPK-261", sourceDevice, "Micron", targetDevice));
+        configuration.setSelectedInputs(List.of("MPK-261"));
+        configuration.setSelectedOutput("Micron");
+        MidiDeviceController source = ModulationMatrixResolver.findControllerByName(sourceDevice, "Modulation");
+        MidiDeviceController fm = ModulationMatrixResolver.findControllerByName(targetDevice, "FM 1");
+        MidiDeviceController attack = ModulationMatrixResolver.findControllerByName(targetDevice, "VCA Attack");
+        ModulationParameter sourceParameter = new ModulationParameter("MPK-261", source);
+        ModulationParameter fmParameter = new ModulationParameter("Micron", fm);
+        ModulationParameter attackParameter = new ModulationParameter("Micron", attack);
+        ModulationMatrixDraft draft = new ModulationMatrixDraft(
+                List.of(sourceParameter),
+                List.of(fmParameter, attackParameter),
+                List.of(new ModulationBinding(sourceParameter, fmParameter),
+                        new ModulationBinding(sourceParameter, attackParameter)),
+                java.util.Set.of("MPK-261"), java.util.Set.of("Micron"), Map.of());
+
+        service.preview(draft);
+
+        ModulationMatrix matrix = configuration.getModulationMatrices()
+                .stream()
+                .filter(candidate -> candidate.getSourceDevice()
+                        .equals("MPK-261"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(List.of(Map.of("Modulation", "FM 1"), Map.of("Modulation", "VCA Attack")),
+                matrix.getMappings());
     }
 
     @Test

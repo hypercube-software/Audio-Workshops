@@ -4,6 +4,7 @@ import com.hypercube.mpm.app.ModulationMatrixService;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.mpm.javafx.widgets.button.IconButtonController;
 import com.hypercube.mpm.javafx.widgets.dialog.MpmDialogLayoutController;
+import com.hypercube.mpm.midi.MidiRouter;
 import com.hypercube.mpm.midi.ModulationBinding;
 import com.hypercube.mpm.midi.ModulationMatrixDraft;
 import com.hypercube.mpm.midi.ModulationMatrixKind;
@@ -52,10 +53,23 @@ class ModulationMatrixDialogTest {
         runDialog(service, controller -> {
             var model = controller.getModel();
             assertEquals("2 source parameters, 2 target parameters", model.getSummary());
+            assertEquals("Source: MPK-261", controller.sourceTitle.getText());
             assertEquals(2, controller.sourceTable.getItems()
                     .size());
+            assertEquals("Modulation", controller.sourceTable.getItems()
+                    .get(0)
+                    .getLabel());
+            assertEquals("Expression", controller.sourceTable.getItems()
+                    .get(1)
+                    .getLabel());
             assertEquals(2, controller.targetTable.getItems()
                     .size());
+            assertEquals("FM 1", controller.targetTable.getItems()
+                    .get(0)
+                    .getLabel());
+            assertEquals("VCA Attack", controller.targetTable.getItems()
+                    .get(1)
+                    .getLabel());
             assertFalse(controller.saveButton.isDisabled());
 
             controller.sourceTable.getSelectionModel()
@@ -101,8 +115,9 @@ class ModulationMatrixDialogTest {
 
         runDialog(service, controller -> {
             controller.configure(ModulationMatrixKind.DAW);
-            assertEquals("DAW Modulation Matrix", controller.getDialogStage()
+            assertEquals("DAW modulation matrix", controller.getDialogStage()
                     .getTitle());
+            assertEquals("Source: DAW", controller.sourceTitle.getText());
             assertEquals(1, controller.sourceTable.getItems()
                     .size());
             assertEquals("DAW", controller.sourceTable.getItems()
@@ -113,6 +128,124 @@ class ModulationMatrixDialogTest {
             verify(service).save(savedDraft.capture());
             assertEquals(ModulationMatrixKind.DAW, savedDraft.getValue()
                     .kind());
+        });
+    }
+
+    @Test
+    void usesTargetDeviceNameInTitleAndSendsEditedCurrentValues() throws Exception {
+        ModulationParameter sourceModulation = parameter("MPK-261", "Modulation", "01");
+        ModulationParameter targetFm = new ModulationParameter("Micron",
+                new MidiDeviceController(ControllerValueType.NRPN_MSB_LSB, "FM 1", "0009", 0, 1000));
+        ModulationMatrixDraft draft = new ModulationMatrixDraft(
+                List.of(sourceModulation),
+                List.of(targetFm),
+                List.of(),
+                java.util.Set.of("MPK-261"),
+                java.util.Set.of("Micron"),
+                java.util.Map.of(),
+                ModulationMatrixKind.INPUTS);
+        ModulationMatrixService service = mock(ModulationMatrixService.class);
+        when(service.loadDraft(ModulationMatrixKind.INPUTS)).thenReturn(draft);
+        MidiRouter midiRouter = mock(MidiRouter.class);
+
+        runDialog(service, controller -> {
+            controller.midiRouter = midiRouter;
+            controller.configure(ModulationMatrixKind.INPUTS);
+            assertEquals("Micron modulation matrix", controller.getDialogStage()
+                    .getTitle());
+            var target = controller.targetTable.getItems()
+                    .getFirst();
+            controller.sendTargetValue(target, 500);
+            verify(midiRouter).sendControllerValueToMainDestination(target.getController(), 500);
+            assertEquals("500", target.getCurrentValue());
+
+            controller.sendTargetValue(target, 5000);
+            verify(midiRouter).sendControllerValueToMainDestination(target.getController(), 1000);
+            assertEquals("1000", target.getCurrentValue());
+        });
+    }
+
+    @Test
+    void keepsTheSameSourceBoundToSeveralTargets() throws Exception {
+        ModulationParameter sourceModulation = parameter("MPK-261", "Modulation", "01");
+        ModulationParameter targetFm = parameter("Micron", "FM 1", "0009");
+        ModulationParameter targetAttack = parameter("Micron", "VCA Attack", "0042");
+        ModulationMatrixDraft draft = new ModulationMatrixDraft(
+                List.of(sourceModulation),
+                List.of(targetFm, targetAttack),
+                List.of(new ModulationBinding(sourceModulation, targetFm)));
+        ModulationMatrixService service = mock(ModulationMatrixService.class);
+        when(service.loadDraft(ModulationMatrixKind.INPUTS)).thenReturn(draft);
+
+        runDialog(service, controller -> {
+            var source = controller.sourceTable.getItems()
+                    .getFirst();
+            var secondTarget = controller.targetTable.getItems()
+                    .stream()
+                    .filter(target -> "VCA Attack".equals(target.getLabel()))
+                    .findFirst()
+                    .orElseThrow();
+            ModulationBindingViewModel binding = new ModulationBindingViewModel();
+            binding.setSourceDeviceName(source.getDeviceName());
+            binding.setSourceControllerName(source.getControllerName());
+            binding.setSourceLabel(source.getLabel());
+            binding.setSourceController(source.getController());
+            controller.getModel()
+                    .addBinding(secondTarget, binding);
+            // Adding the same source to the same target again is a no-op.
+            controller.getModel()
+                    .addBinding(secondTarget, binding);
+
+            controller.onSave(null);
+            ArgumentCaptor<ModulationMatrixDraft> savedDraft = ArgumentCaptor.forClass(ModulationMatrixDraft.class);
+            verify(service).save(savedDraft.capture());
+            assertEquals(2, savedDraft.getValue()
+                    .bindings()
+                    .size());
+        });
+    }
+
+    @Test
+    void mapsVerticalMouseDragToTheTargetValueRange() {
+        assertTrue(ModulationMatrixDialogController.valueFromDrag(64, 100, 0, 0, 127) > 64);
+        assertTrue(ModulationMatrixDialogController.valueFromDrag(64, 100, 200, 0, 127) < 64);
+        assertEquals(0, ModulationMatrixDialogController.valueFromDrag(10, 100, 10_000, 0, 127));
+        assertEquals(127, ModulationMatrixDialogController.valueFromDrag(120, 100, -10_000, 0, 127));
+    }
+
+    @Test
+    void keepsDuplicateTargetNamesDistinctByType() throws Exception {
+        ModulationParameter sourceModulation = parameter("MPK-261", "Modulation", "01");
+        MidiDeviceController ccCutoff = new MidiDeviceController(ControllerValueType.CC, "Filter Cutoff", "4A", 0, 127);
+        MidiDeviceController sysexCutoff = new MidiDeviceController(ControllerValueType.SYSEX,
+                "Filter Cutoff", "NormalVoiceParam($01,$0B,$00,lsb)", 0, 127);
+        ModulationParameter targetCc = new ModulationParameter("Micron", ccCutoff);
+        ModulationParameter targetSysex = new ModulationParameter("Micron", sysexCutoff);
+        ModulationMatrixDraft draft = new ModulationMatrixDraft(
+                List.of(sourceModulation),
+                List.of(targetCc, targetSysex),
+                List.of(new ModulationBinding(sourceModulation, targetSysex)));
+
+        ModulationMatrixService service = mock(ModulationMatrixService.class);
+        when(service.loadDraft(ModulationMatrixKind.INPUTS)).thenReturn(draft);
+
+        runDialog(service, controller -> {
+            var rows = controller.targetTable.getItems();
+            assertEquals(2, rows.size());
+            var sysexRow = rows.stream()
+                    .filter(row -> row.getController()
+                            .getType() == ControllerValueType.SYSEX)
+                    .findFirst()
+                    .orElseThrow();
+            var ccRow = rows.stream()
+                    .filter(row -> row.getController()
+                            .getType() == ControllerValueType.CC)
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals(1, sysexRow.getBindings()
+                    .size());
+            assertEquals(0, ccRow.getBindings()
+                    .size());
         });
     }
 

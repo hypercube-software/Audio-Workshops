@@ -62,6 +62,19 @@ public final class MidiDeviceController {
             this.id = (int) crc.getValue();
         } else {
             this.id = Integer.parseInt(identity, 16);
+            if (identity.length() == 4) {
+                validate7Bits(identity.substring(0, 2), "MSB");
+                validate7Bits(identity.substring(2, 4), "LSB");
+            } else {
+                validate7Bits(identity, "controller number");
+            }
+        }
+    }
+
+    private void validate7Bits(String hex, String label) {
+        int value = Integer.parseInt(hex, 16);
+        if (value > 0x7F) {
+            throw new MidiConfigError("Invalid controller \"%s\" (%s): %s 0x%s exceeds 7 bits".formatted(name, type, label, hex.toUpperCase()));
         }
     }
 
@@ -122,8 +135,15 @@ public final class MidiDeviceController {
 
     public boolean isNRPN() {
         return switch (type) {
-            case CC, CC_MSB_LSB, SYSEX -> false;
+            case CC, CC_MSB_LSB, SYSEX, RPN_MSB, RPN_LSB, RPN_MSB_LSB -> false;
             case NRPN_MSB, NRPN_LSB, NRPN_MSB_LSB -> true;
+        };
+    }
+
+    public boolean isRPN() {
+        return switch (type) {
+            case CC, CC_MSB_LSB, SYSEX, NRPN_MSB, NRPN_LSB, NRPN_MSB_LSB -> false;
+            case RPN_MSB, RPN_LSB, RPN_MSB_LSB -> true;
         };
     }
 

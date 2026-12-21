@@ -416,6 +416,9 @@ public class MidiLearnService {
         private final List<MidiDeviceController> cc14Controllers = new ArrayList<>();
         private int nrpnMsbParam = -1;
         private int nrpnLsbParam = -1;
+        private int rpnMsbParam = -1;
+        private int rpnLsbParam = -1;
+        private boolean rpnSelected;
         private int pendingCc14Msb = -1;
         private int pendingCc14Value = -1;
         private int pendingFabricatedCc = -1;
@@ -445,17 +448,31 @@ public class MidiLearnService {
         private synchronized LearnedController decode(int data1, int data2) {
             if (data1 == CustomMidiEvent.NRPN_MSB_PARAM) {
                 flushPendingFabricated();
+                rpnSelected = false;
                 nrpnMsbParam = data2;
                 return null;
             }
             if (data1 == CustomMidiEvent.NRPN_LSB_PARAM) {
                 flushPendingFabricated();
+                rpnSelected = false;
                 nrpnLsbParam = data2;
+                return null;
+            }
+            if (data1 == CustomMidiEvent.RPN_MSB_PARAM) {
+                flushPendingFabricated();
+                rpnSelected = true;
+                rpnMsbParam = data2;
+                return null;
+            }
+            if (data1 == CustomMidiEvent.RPN_LSB_PARAM) {
+                flushPendingFabricated();
+                rpnSelected = true;
+                rpnLsbParam = data2;
                 return null;
             }
             if (data1 == CustomMidiEvent.NRPN_MSB_VALUE || data1 == CustomMidiEvent.NRPN_LSB_VALUE) {
                 flushPendingFabricated();
-                return decodeNrpn(data2);
+                return decodeParameter(rpnSelected, data2);
             }
             return decodeCc(data1, data2);
         }
@@ -561,27 +578,32 @@ public class MidiLearnService {
             pendingCc14Msb = -1;
         }
 
-        private LearnedController decodeNrpn(int value) {
-            boolean hasMsbParam = nrpnMsbParam != -1;
-            boolean hasLsbParam = nrpnLsbParam != -1;
+        private LearnedController decodeParameter(boolean rpn, int value) {
+            int msbParam = rpn ? rpnMsbParam : nrpnMsbParam;
+            int lsbParam = rpn ? rpnLsbParam : nrpnLsbParam;
+            boolean hasMsbParam = msbParam != -1;
+            boolean hasLsbParam = lsbParam != -1;
             if (!hasMsbParam && !hasLsbParam) {
                 return null;
             }
             boolean both = hasMsbParam && hasLsbParam;
-            int nrpnId = both ? (nrpnMsbParam << 8) | nrpnLsbParam
-                    : (hasMsbParam ? nrpnMsbParam : nrpnLsbParam);
+            int paramId = both ? (msbParam << 8) | lsbParam
+                    : (hasMsbParam ? msbParam : lsbParam);
+            ControllerValueType type14 = rpn ? ControllerValueType.RPN_MSB_LSB : ControllerValueType.NRPN_MSB_LSB;
+            ControllerValueType typeMsb = rpn ? ControllerValueType.RPN_MSB : ControllerValueType.NRPN_MSB;
+            ControllerValueType typeLsb = rpn ? ControllerValueType.RPN_LSB : ControllerValueType.NRPN_LSB;
             MidiDeviceController controller = null;
             if (both) {
-                controller = byKey.get(key(ControllerValueType.NRPN_MSB_LSB, nrpnId));
+                controller = byKey.get(key(type14, paramId));
             }
             if (controller == null) {
-                controller = byKey.get(key(ControllerValueType.NRPN_MSB, nrpnId));
+                controller = byKey.get(key(typeMsb, paramId));
             }
             if (controller == null) {
-                controller = byKey.get(key(ControllerValueType.NRPN_LSB, nrpnId));
+                controller = byKey.get(key(typeLsb, paramId));
             }
             if (controller == null) {
-                controller = fabricateNrpn(both, hasMsbParam, nrpnId);
+                controller = fabricateParameter(rpn, both, hasMsbParam, paramId);
             }
             return emit(controller, value);
         }
@@ -605,15 +627,18 @@ public class MidiLearnService {
             return new MidiDeviceController(ControllerValueType.CC, name, identity, 0, 16383);
         }
 
-        private MidiDeviceController fabricateNrpn(boolean both, boolean hasMsbParam, int nrpnId) {
+        private MidiDeviceController fabricateParameter(boolean rpn, boolean both, boolean hasMsbParam, int paramId) {
+            String prefix = rpn ? "RPN" : "NRPN";
             if (both) {
-                String identity = hex(nrpnId, 4);
-                return new MidiDeviceController(ControllerValueType.NRPN_MSB_LSB,
-                        "NRPN 0x" + identity, identity, 0, 16383);
+                String identity = hex(paramId, 4);
+                ControllerValueType type = rpn ? ControllerValueType.RPN_MSB_LSB : ControllerValueType.NRPN_MSB_LSB;
+                return new MidiDeviceController(type, prefix + " 0x" + identity, identity, 0, 16383);
             }
-            ControllerValueType type = hasMsbParam ? ControllerValueType.NRPN_MSB : ControllerValueType.NRPN_LSB;
-            String identity = hex(nrpnId, 2);
-            return new MidiDeviceController(type, "NRPN 0x" + identity, identity, 0, 127);
+            ControllerValueType type = rpn
+                    ? (hasMsbParam ? ControllerValueType.RPN_MSB : ControllerValueType.RPN_LSB)
+                    : (hasMsbParam ? ControllerValueType.NRPN_MSB : ControllerValueType.NRPN_LSB);
+            String identity = hex(paramId, 2);
+            return new MidiDeviceController(type, prefix + " 0x" + identity, identity, 0, 127);
         }
 
         private static ControllerKey key(ControllerValueType type, int id) {
