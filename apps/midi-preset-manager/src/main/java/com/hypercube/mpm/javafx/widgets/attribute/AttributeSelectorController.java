@@ -24,6 +24,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.layout.Region;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
@@ -40,6 +41,9 @@ import java.util.stream.Collectors;
 public class AttributeSelectorController extends Controller<AttributeSelector, MainModel> {
     @FXML
     Label label;
+
+    @FXML
+    Region icon;
 
     @FXML
     ListView<Object> attributes;
@@ -97,6 +101,16 @@ public class AttributeSelectorController extends Controller<AttributeSelector, M
 
     public void onTitleChange(String oldValue, String newValue) {
         label.setText(newValue);
+    }
+
+    public void onIconClassChange(String oldValue, String newValue) {
+        icon.getStyleClass().setAll("header-icon");
+        boolean hasIcon = newValue != null && !newValue.isBlank();
+        if (hasIcon) {
+            icon.getStyleClass().addAll(newValue.split(","));
+        }
+        icon.setVisible(hasIcon);
+        icon.setManaged(hasIcon);
     }
 
     public void onAllowDropChange(String oldValue, String newValue) {

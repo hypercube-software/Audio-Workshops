@@ -24,11 +24,17 @@
     <!-- DEFINE PROPERTY acceptedFileTypes -->
     <!-- DEFINE PROPERTY Boolean:editButtons -->
     <!-- DEFINE PROPERTY javafx.event.EventHandler<javafx.event.ActionEvent>:onEditButtonClick -->
+    <!-- DEFINE PROPERTY String:iconClass -->
     <opaqueInsets>
         <Insets bottom="2.0"/>
     </opaqueInsets>
     <HBox alignment="CENTER_LEFT" prefHeight="35.0" styleClass="attributeSelectorHeader" GridPane.hgrow="ALWAYS" GridPane.rowIndex="0"
           GridPane.valignment="TOP" GridPane.vgrow="NEVER">
+        <Region fx:id="icon" managed="false" styleClass="header-icon" visible="false">
+            <HBox.margin>
+                <Insets right="8.0"/>
+            </HBox.margin>
+        </Region>
         <IconButton fx:id="addButton" iconClass="icon-add" styleClass="small-icon-button"
                     tooltipText="Add..."
                     onAction="#onEditButtonClick"

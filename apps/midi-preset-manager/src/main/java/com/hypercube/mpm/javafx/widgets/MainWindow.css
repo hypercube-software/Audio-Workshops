@@ -50,6 +50,33 @@
     -fx-font-weight: bold;
     -fx-text-fill: white;
 }
+.header-icon {
+    -fx-min-width: 16px;
+    -fx-min-height: 16px;
+    -fx-pref-width: 16px;
+    -fx-pref-height: 16px;
+    -fx-max-width: 16px;
+    -fx-max-height: 16px;
+}
+/* Material Design: login (MIDI entering MPM) */
+.icon-midi-in {
+    -fx-shape: "M11 7l-1.41 1.41L12.17 11H2v2h10.17l-2.58 2.58L11 17l5-5-5-5zm9 12h-8v2h8c1.11 0 2-.89 2-2V5c0-1.11-.89-2-2-2h-8v2h8v14z";
+}
+/* Material Design: logout (MIDI leaving MPM, device and pass-through outputs) */
+.icon-midi-out {
+    -fx-shape: "M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z";
+}
+/* MIDI DIN-5 connector: ring, key notch and five pins */
+.icon-midi-channel {
+    -fx-shape: "M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 Z M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 Z M10.8 1 L10.8 4.5 L13.2 4.5 L13.2 1 Z M12 17 A1 1 0 1 1 12 19 A1 1 0 1 1 12 17 Z M16 15 A1 1 0 1 1 16 17 A1 1 0 1 1 16 15 Z M18 11 A1 1 0 1 1 18 13 A1 1 0 1 1 18 11 Z M6 11 A1 1 0 1 1 6 13 A1 1 0 1 1 6 11 Z M8 15 A1 1 0 1 1 8 17 A1 1 0 1 1 8 15 Z";
+}
+/* Material Design Icons: piano (playing mode) */
+.icon-midi-mode {
+    -fx-shape: "M20 2H4c-1.1 0-2 .9-2 2v16a2 2 0 0 0 2 2h16c1.11 0 2-.89 2-2V4a2 2 0 0 0-2-2m-5.26 12H15v6H9v-6h.31c.55 0 .99-.44.99-1V4h3.45v9c0 .56.44 1 .99 1M4 4h2.8v9c0 .56.44 1 .99 1H8v6H4zm16 16h-4v-6h.26c.55 0 .99-.44.99-1V4H20z";
+}
+.icon-midi-in, .icon-midi-out, .icon-midi-channel, .icon-midi-mode {
+    -fx-background-color: white;
+}
 
 /**
  * Tables,Combo and scrollbars

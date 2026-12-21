@@ -8,6 +8,8 @@ import com.hypercube.mpm.model.DeviceStateId;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.mpm.model.Patch;
 import com.hypercube.util.javafx.model.ModelHelper;
+import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
+import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceMode;
@@ -28,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -36,9 +39,11 @@ class DeviceStateManagerTest {
     private PatchesManager patchesManager;
     private MidiDeviceSyncService midiDeviceSyncService;
     private MidiDeviceLibrary library;
+    private MidiPortsManager portsManager;
     private ProjectConfiguration configuration;
     private DeviceStateManager manager;
     private MainModel model;
+    private MidiDeviceDefinition device;
 
     @BeforeAll
     static void startJavaFX() throws Exception {
@@ -61,10 +66,15 @@ class DeviceStateManagerTest {
         patchesManager = mock(PatchesManager.class);
         midiDeviceSyncService = mock(MidiDeviceSyncService.class);
         library = mock(MidiDeviceLibrary.class);
+        portsManager = mock(MidiPortsManager.class);
         configuration = new ProjectConfiguration();
         configuration.setMidiDeviceLibrary(library);
-        MidiDeviceDefinition device = forgeDevice();
+        configuration.setMidiPortsManager(portsManager);
+        device = forgeDevice();
         when(library.getDevice("TestSynth")).thenReturn(Optional.of(device));
+        when(library.getDevices()).thenReturn(Map.of("TestSynth", device));
+        when(portsManager.getInputs()).thenReturn(List.of());
+        when(portsManager.getOutputs()).thenReturn(List.of());
         when(configurationService.getProjectConfiguration()).thenReturn(configuration);
         manager = new DeviceStateManager(configurationService, patchesManager, midiDeviceSyncService);
     }
@@ -185,6 +195,77 @@ class DeviceStateManagerTest {
             assertTrue(state.isLastUsed());
         });
         verifyNoInteractions(midiDeviceSyncService, patchesManager);
+    }
+
+    @Test
+    void portsScanOpensTheOutputPortOfADeviceThatWasUnpluggedAtStartup() throws Exception {
+        device.setOutputMidiDevice("Out");
+        MidiOutPort outputPort = mock(MidiOutPort.class);
+        when(outputPort.getName()).thenReturn("Out");
+        when(portsManager.getOutput("Out")).thenReturn(Optional.of(outputPort));
+        DeviceState state = ModelHelper.forgeMMVM(new DeviceState());
+        state.setId(new DeviceStateId("TestSynth", "A", 0));
+        JavaFxTestSupport.runOnFxThread(() -> {
+            model.getDeviceStates()
+                    .put(state.getId(), state);
+        });
+
+        manager.refreshAfterPortsScan();
+
+        JavaFxTestSupport.runOnFxThread(() -> {
+            assertEquals(List.of("TestSynth"), model.getDevices());
+            assertSame(outputPort, state.getMidiOutPort());
+        });
+        verify(outputPort).open();
+    }
+
+    @Test
+    void portsScanClearsTheOutputPortOfAnUnpluggedDevice() throws Exception {
+        device.setOutputMidiDevice("Out");
+        MidiOutPort oldPort = mock(MidiOutPort.class);
+        DeviceState state = ModelHelper.forgeMMVM(new DeviceState());
+        state.setId(new DeviceStateId("TestSynth", "A", 0));
+        state.setMidiOutPort(oldPort);
+        JavaFxTestSupport.runOnFxThread(() -> {
+            model.getDeviceStates()
+                    .put(state.getId(), state);
+        });
+
+        manager.refreshAfterPortsScan();
+
+        assertNull(state.getMidiOutPort());
+        assertTrue(model.getDevices()
+                .isEmpty());
+    }
+
+    @Test
+    void portsScanClearsTheSelectionWhenTheCurrentDeviceDisappears() throws Exception {
+        device.setOutputMidiDevice("Out");
+        MidiOutPort oldPort = mock(MidiOutPort.class);
+        DeviceState state = ModelHelper.forgeMMVM(new DeviceState());
+        state.setId(new DeviceStateId("TestSynth", "A", 0));
+        state.setMidiOutPort(oldPort);
+        state.setCurrentSearchOutput(List.of(new Patch(null, "TestSynth", "A", "Bank", "Patch", "Category", "05", null, 0, 0)));
+        JavaFxTestSupport.runOnFxThread(() -> {
+            model.getDeviceStates()
+                    .put(state.getId(), state);
+            model.setCurrentDeviceState(state);
+            model.setSelectedDevice("TestSynth");
+        });
+        when(portsManager.getOutput("Out")).thenReturn(Optional.empty());
+
+        boolean selectionCleared = manager.refreshAfterPortsScan();
+
+        assertTrue(selectionCleared);
+        assertFalse(manager.refreshAfterPortsScan());
+        JavaFxTestSupport.runOnFxThread(() -> {
+            assertNull(model.getCurrentDeviceState());
+            assertNull(model.getSelectedDevice());
+            assertTrue(model.getDeviceModes()
+                    .isEmpty());
+            assertTrue(state.getCurrentSearchOutput()
+                    .isEmpty());
+        });
     }
 
     private MidiDeviceDefinition forgeDevice() {

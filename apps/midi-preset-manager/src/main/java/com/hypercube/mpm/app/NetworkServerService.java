@@ -60,6 +60,15 @@ public class NetworkServerService {
         return networkServer.isListening();
     }
 
+    /**
+     * Rebind the active network sessions after the MIDI ports or the device library changed.
+     */
+    public void refreshActiveSessions() {
+        if (networkServer.isListening()) {
+            networkServer.refreshSessions();
+        }
+    }
+
     @PreDestroy
     void shutdown() {
         stop();

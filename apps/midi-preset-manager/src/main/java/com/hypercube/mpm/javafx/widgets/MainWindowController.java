@@ -249,7 +249,9 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
                             .filter(selectedInputs::contains)
                             .toList();
                     getModel().setSelectedInputPorts(inputPorts);
-                    midiRouter.changeMasterInputs(inputPorts);
+                    // Keep the configured inputs that are currently unavailable: the router
+                    // retries them automatically on the next MIDI port scan.
+                    midiRouter.changeMasterInputs(selectedInputs);
                 });
         Optional.ofNullable(cfg.getSelectedSecondaryOutputs())
                 .ifPresent(selectedSecondaryOutputPorts -> {

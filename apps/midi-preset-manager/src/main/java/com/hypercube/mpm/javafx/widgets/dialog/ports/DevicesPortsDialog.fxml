@@ -34,6 +34,8 @@
         </columns>
     </TableView>
     <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.rowIndex="1">
+        <IconButton iconClass="button-icon,icon-reload" minWidth="130.0" onAction="#onRescanPorts"
+                    text="Rescan ports" tooltipText="Rescan MIDI ports"/>
         <IconButton iconClass="button-icon,icon-remote" minWidth="150.0" onAction="#onConfigureRemote"
                     text="Remote access..." tooltipText="Remote access..."/>
         <IconButton iconClass="button-icon,icon-remove" minWidth="150.0" onAction="#onRemoveRemote"

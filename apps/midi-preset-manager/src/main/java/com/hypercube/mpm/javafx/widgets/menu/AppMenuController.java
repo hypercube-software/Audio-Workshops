@@ -3,8 +3,10 @@ package com.hypercube.mpm.javafx.widgets.menu;
 import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.app.DeviceToolBox;
 import com.hypercube.mpm.app.FolderOpener;
+import com.hypercube.mpm.app.MidiPortsRefreshService;
 import com.hypercube.mpm.app.NetworkServerService;
 import com.hypercube.mpm.app.PatchesManager;
+import com.hypercube.mpm.app.WindowsMidiCache;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.mpm.config.ProjectConfiguration;
@@ -70,11 +72,14 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     @Autowired
     DeviceStateManager deviceStateManager;
     @Autowired
+    MidiPortsRefreshService midiPortsRefreshService;
+    @Autowired
     NetworkServerService networkServerService;
 
     private LogDialogController logDialogController;
     private ModulationMatrixDialogController modulationMatrixDialog;
     private ModulationMatrixKind modulationMatrixKind;
+    private boolean windowsMidiCacheWarningShown;
 
     @PostConstruct
     public void init() {
@@ -101,10 +106,23 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
 
     @FXML
     public void onMenuScanMidiPorts(ActionEvent event) {
-        configurationService.getProjectConfiguration()
-                .getMidiPortsManager()
-                .collectHardwareDevices();
-        deviceStateManager.initModel();
+        runLongTask(new LongWork<Void>("rescanMidiPorts", () -> {
+            midiPortsRefreshService.refresh();
+            runLaterOnJavaFXThread(this::showWindowsMidiCacheWarning);
+            return null;
+        }));
+    }
+
+    private void showWindowsMidiCacheWarning() {
+        if (windowsMidiCacheWarningShown || !WindowsMidiCache.requiresRestartForHotplug()) {
+            return;
+        }
+        windowsMidiCacheWarningShown = true;
+        GenericDialogController.warn("MIDI device rescan", """
+                Windows 10 cannot detect MIDI devices plugged in after the application starts,
+                and there is no solution for this limitation. You must restart MIDI Preset Manager
+                to use a device connected after launch. However, this has been fixed in Windows 11.
+                """);
     }
 
     @FXML

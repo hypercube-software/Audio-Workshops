@@ -274,13 +274,42 @@ public class DeviceStateManager {
     public void reloadMidiDeviceLibrary() {
         configurationService.forceLoadMidiDeviceLibrary();
         initModel();
-        // Update the output midi ports in case they have changed
-        model.getDeviceStates()
-                .forEach((deviceStateId, state) -> {
-                    if (state.getMidiOutPort() != null) {
-                        updateDeviceStateOutputMidiPort(getMidiDeviceDefinition(deviceStateId), state);
-                    }
-                });
+        refreshDeviceStateOutputMidiPorts();
+    }
+
+    /**
+     * Refresh the port-dependent state after a MIDI port scan or a device library edit, without
+     * reloading the device library.
+     *
+     * @return true when the currently selected device disappeared and the selection was cleared
+     */
+    public boolean refreshAfterPortsScan() {
+        initModel();
+        refreshDeviceStateOutputMidiPorts();
+        return clearSelectionIfCurrentDeviceUnavailable();
+    }
+
+    private boolean clearSelectionIfCurrentDeviceUnavailable() {
+        String currentDeviceName = Optional.ofNullable(model.getCurrentDeviceState())
+                .map(state -> state.getId()
+                        .getName())
+                .orElseGet(model::getSelectedDevice);
+        if (currentDeviceName == null || currentDeviceName.isBlank()
+                || buildDeviceList().contains(currentDeviceName)) {
+            return false;
+        }
+        log.info("Selected device '{}' is no longer available, clearing selection", currentDeviceName);
+        DeviceState currentState = model.getCurrentDeviceState();
+        if (currentState != null) {
+            currentState.setCurrentSearchOutput(List.of());
+        }
+        model.setSelectedDevice(null);
+        model.setCurrentDeviceState(null);
+        model.setDeviceModes(List.of());
+        model.setModeBanks(List.of());
+        model.setModeCategories(List.of());
+        model.setModeChannels(List.of());
+        return true;
     }
 
     @PostConstruct
@@ -532,15 +561,54 @@ public class DeviceStateManager {
     }
 
     public void updateDeviceStateOutputMidiPort(MidiDeviceDefinition device, DeviceState deviceState) {
-        if (device.getOutputMidiDevice() != null) {
-            try {
-                deviceState.setMidiOutPort(configurationService.getProjectConfiguration()
-                        .getMidiPortsManager()
-                        .openOutput(device.getOutputMidiDevice()));
-            } catch (MidiError e) {
-                log.error("Unable to open device {}", device.getOutputMidiDevice(), e);
-            }
+        String outputPortName = device.getOutputMidiDevice();
+        if (outputPortName == null || outputPortName.isBlank()) {
+            deviceState.setMidiOutPort(null);
+            return;
         }
+        var portsManager = configurationService.getProjectConfiguration()
+                .getMidiPortsManager();
+        var port = portsManager.getOutput(outputPortName)
+                .orElse(null);
+        if (port == null) {
+            // The device is currently unplugged: drop the stale or missing port reference.
+            deviceState.setMidiOutPort(null);
+            return;
+        }
+        try {
+            if (deviceState.getMidiOutPort() != port || !port.isOpen()) {
+                port.open();
+            }
+            deviceState.setMidiOutPort(port);
+        } catch (MidiError e) {
+            log.error("Unable to open device {}", outputPortName, e);
+            deviceState.setMidiOutPort(null);
+        }
+    }
+
+    /**
+     * Rebind the output port cached by every device state to the current port instances.
+     * A device that was unplugged at startup gets its port when it appears in a later scan;
+     * a device that disappeared loses its stale port reference.
+     */
+    public void refreshDeviceStateOutputMidiPorts() {
+        if (model.getDeviceStates()
+                .isEmpty()) {
+            return;
+        }
+        var library = configurationService.getProjectConfiguration()
+                .getMidiDeviceLibrary();
+        model.getDeviceStates()
+                .forEach((deviceStateId, state) -> {
+                    var device = library.getDevice(deviceStateId.getName())
+                            .orElse(null);
+                    if (device == null) {
+                        log.warn("No device definition found for state '{}'", deviceStateId);
+                        state.setMidiOutPort(null);
+                    } else {
+                        updateDeviceStateOutputMidiPort(device, state);
+                    }
+                });
     }
 
     private MidiDeviceDefinition getMidiDeviceDefinition(DeviceStateId id) {
