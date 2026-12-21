@@ -41,7 +41,7 @@ outside `gs-core.typ` to the CS1x PDF.
 | `part1-hardware.typ` | Chapter 3: AWM2 hardware, mainboard, controls, memories |
 | `part1-midi-protocol.typ` | Chapter 4: CS1x native frames, commands, universal messages |
 | `part1-encodings.typ` | Chapter 5: 7-bit constraint, nibbles, Detune and Master Tune |
-| `part1-modes.typ` | Chapter 6: modes, Bank Select, GM reset values, voice domains |
+| `part1-modes.typ` | Chapter 6: modes, Bank Select, GM reset values, selection domains |
 | `part2-addressing.typ` | Part II, chapter 1: Performance memory map and edit buffer / User destinations |
 | `part2-system.typ` | Chapter 2: CS1x System block at `0x500000` |
 | `part2-common.typ` | Chapter 3: Performance Common structure and arpeggiator |
@@ -50,6 +50,7 @@ outside `gs-core.typ` to the CS1x PDF.
 | `part2-layers.typ` | Chapter 6: Performance Layer structure |
 | `part5-examples.typ` | Part V, chapter 1: complete messages |
 | `part5-cautions.typ` | Chapter 2: cautions and size discrepancies |
+| `part6-voice-catalogs.typ` | Part VI, chapter 1: Performances; chapter 2: Layer voices; chapter 3: Drum maps |
 | `assets/cs1x-front.jpg` | Front view in Overview, cropped from Audiofanzine |
 | `assets/gert-drogemueller.jpg` | Portrait of Gert Drögemüller in History, from YouTube |
 | `assets/cs1x-side-logo.jpg` | CS1x left side in History |
@@ -64,6 +65,7 @@ outside `gs-core.typ` to the CS1x PDF.
 | III. XG | Shared chapters from `common/xg/xg-core.typ` (XG Protocol, XG System, XG System Information, XG Effects, XG Multi Part, XG Drum Setup, XG Channel Messages) |
 | IV. GS mode | Shared chapter from `common/gs/gs-core.typ` (GS Mode) |
 | V. Transfers and examples | 1 Complete messages, 2 Cautions |
+| VI. Voice catalogs | 1 Performances, 2 Layer voices, 3 Drum maps |
 
 ## Vocabulary
 
@@ -79,6 +81,10 @@ outside `gs-core.typ` to the CS1x PDF.
 
 - The CS1x native blocks and the XG blocks are both documented; keep the address spaces on their
   own chapters. The XG part is shared and stays in `common/xg/`.
+- The CS1x has no Voice mode: the PRE voices are selected only inside the 3 fields of a Performance
+  Layer. The Performance tables give real Bank Select and Program Change messages; the Layer voice
+  tables give the internal Layer bytes `Voice Bank Number MSB`, `Voice Bank Number LSB` and
+  `Voice Number`.
 - The CS1x System defaults are the values read back from the instrument (reserved bytes `40`, `01`,
   `00`, `01`; FV CC11; Knob 1–6 CC73/72/17/74/71/18), not the conflicting Data List column.
 - The Velocity Curve has 6 values `00` to `05`; larger values read back `05`.

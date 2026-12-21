@@ -97,24 +97,28 @@ The whole XG bank map remains available. The active bank returns to `00/00`, so 
 select the 128 Bank 0 Capital tones in the GM program layout, and channel 10 returns to the
 standard drum kit. A later Bank Select selects the XG variation banks again.
 
-== The voice domains
+== The selection domains
+
+The *Performance domain* holds 2 banks of 128 Performances: the Preset Performances at
+Bank Select MSB `3F`, LSB `40`, and the User Performances at Bank Select MSB `3F`, LSB `41`.
+The other rows give the voice domains of the Performance Layers, XG and GS.
 
 #figure(
   ptable(
-    columns: (auto, auto, auto, auto, auto),
-    head([*Mode*], [*Group*], [*Bank MSB*], [*Bank LSB*], [*Program Change*]),
-    [Performance], [Preset Performance], [`3F`], [`40`], [0–127],
-    [Performance], [User Performance], [`3F`], [`41`], [0–127],
-    [Performance], [PRE0 to PRE11], [`3F`], [`00` to `0B`], [0–127],
-    [Performance], [PRE12 drum kits], [`3F`], [`0C`], [0–5],
-    [XG], [Normal voices], [`00`], [`00` to `65`], [listed programs],
-    [XG], [SFX], [`40`], [`00`], [listed programs],
-    [XG], [Drum kits], [`7F`], [`00`], [0, 1, 8, 16, 24, 25, 32, 40, 48],
-    [XG], [SFX kits], [`7E`], [`00`], [0, 1],
-    [GS], [Normal voices], [`00` to `28`, `7E`, `7F`], [`00`], [0–127],
-    [GS], [Drum voices], [fixed], [fixed], [0, 8, 16, 24, 25, 32, 40, 48, 56, 127],
+    columns: (auto, auto, auto, auto, auto, auto),
+    head([*Mode*], [*Group*], [*Bank MSB*], [*Bank LSB*], [*Program Change*], [*Count*]),
+    [Performance], [Preset Performance], [`3F`], [`40`], [0–127], [128],
+    [Performance], [User Performance], [`3F`], [`41`], [0–127], [128],
+    [Performance], [PRE0 to PRE11], [`3F`], [`00` to `0B`], [0–127], [909],
+    [Performance], [PRE12 drum kits], [`3F`], [`0C`], [0–5], [6],
+    [XG], [Normal voices], [`00`], [`00` to `65`], [listed programs], [438],
+    [XG], [SFX], [`40`], [`00`], [listed programs], [42],
+    [XG], [Drum kits], [`7F`], [`00`], [0, 1, 8, 16, 24, 25, 32, 40, 48], [9],
+    [XG], [SFX kits], [`7E`], [`00`], [0, 1], [2],
+    [GS], [Normal voices], [`00` to `28`, `7E`, `7F`], [`00`], [0–127], [579],
+    [GS], [Drum voices], [fixed], [fixed], [0, 8, 16, 24, 25, 32, 40, 48, 56, 127], [10],
   ),
-  caption: [The voice domains of the CS1x],
+  caption: [The selection domains of the CS1x],
 )
 
 The XG normal voice banks use Bank Select MSB `00` and LSB `000` to `101`, with the SFX bank at MSB
@@ -133,14 +137,14 @@ List but lists no voices.
     [`008`], [Slow], [7],
     [`012`], [Fast Decay], [3],
     [`014`], [Double Attack], [2],
-    [`016`], [Bright], [7],
-    [`017`], [Dark], [2],
-    [`018`], [Dark], [13],
-    [`019`], [Dark], [4],
+    [`016`], [Bright 1], [7],
+    [`017`], [Bright 2], [2],
+    [`018`], [Dark 1], [13],
+    [`019`], [Dark 2], [4],
     [`020`], [Resonant], [4],
     [`024`], [Attack], [6],
     [`025`], [Release], [3],
-    [`027`], [Rezo Sweep], [7],
+    [`027`], [Resonant Sweep], [7],
     [`028`], [Muted], [2],
     [`032`], [Detune 1], [18],
     [`033`], [Detune 2], [4],
