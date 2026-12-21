@@ -21,9 +21,11 @@ the instrument precisely enough to implement editors, librarians and backup tool
 The CS1x organises its data in 4 kinds of objects:
 
 - A *Performance* is 1 sound made of up to 4 *Layers*, with common settings, effects and controller
-  assignments. The instrument holds 128 Preset Performances and 128 User Performances.
-- The *current Performance* is the working Performance. It is edited in place and lost at power-off.
-- A *User Performance* is a stored Performance, at 1 of 128 locations.
+  assignments. The instrument holds 128 Preset Performances in read-only ROM and 128 User
+  Performances in read/write battery-backed SRAM.
+- The *current Performance* is the working Performance. It is the edit buffer in volatile RAM: it is
+  edited in place and lost at power-off.
+- A *User Performance* is a stored Performance, at 1 of 128 locations in battery-backed SRAM.
 - A *Layer* is 1 of the 4 voices of a Performance. It carries a bank and program number, a volume, a
   pan, a filter, envelopes, an LFO and effect sends.
 
@@ -38,8 +40,10 @@ of the PRE banks belong to a Performance Layer. Playing 1 of them alone requires
 1 active Layer, so the user edits and stores 1 Performance for each voice.
 
 The Bank Select and Program Change messages received in Performance mode select a Preset or User
-Performance. A Layer chooses its voice with 3 fields of its own structure: *Voice Bank Number MSB*,
-*Voice Bank Number LSB* and *Voice Number*. The Voice catalogs part lists the values of the
+Performance. The Preset Performances are factory data in ROM; the User Performances are stored in
+battery-backed SRAM. Selecting either bank loads the Performance into the current Performance edit
+buffer in RAM. A Layer chooses its voice with 3 fields of its own structure: *Voice Bank Number
+MSB*, *Voice Bank Number LSB* and *Voice Number*. The Voice catalogs part lists the values of the
 Performance and Layer fields.
 
 == The protocol families

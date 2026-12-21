@@ -11,14 +11,14 @@ is global and sits beside them.
 
 The same structures are used at 2 destinations:
 
-- the *Current Performance* is the edit buffer the instrument works with; it lives from `0x600000`
-  to `0x600400`;
-- a *User Performance* is stored in user memory; User Performance `pp` lives from `0x70pp00` to
-  `0x74pp00`, with `pp` from `00` to `7F`.
+- the *Current Performance* is the edit buffer in volatile RAM; it lives from `0x600000` to
+  `0x600400`;
+- a *User Performance* is stored in battery-backed SRAM; User Performance `pp` lives from `0x70pp00`
+  to `0x74pp00`, with `pp` from `00` to `7F`.
 
 A write to a User Performance replaces the stored Performance. The CS1x has no separate edit
-buffer for User Performances. The 128 Preset Performances are read-only factory locations selected
-by Bank Select `3F 40`; the Data List gives no SysEx block address for them.
+buffer for User Performances. The 128 Preset Performances are read-only factory locations in ROM,
+selected by Bank Select `3F 40`; the Data List gives no SysEx block address for them.
 
 #figure(
   ptable(

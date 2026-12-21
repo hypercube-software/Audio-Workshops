@@ -106,11 +106,26 @@ arpeggiates while the upper half plays normally.
 
 == The memories
 
-The CS1x keeps 2 kinds of memory:
+The CS1x separates its data by memory type: working RAM holds the edit buffer, ROM holds the
+factory data, and battery-backed SRAM holds the User Performances and the System settings.
 
-- *User memory* holds the 128 User Performances and the System settings, backed by a lithium
-  battery.
-- *Preset memory* holds the 128 Preset Performances and the XG and GS voice data.
+#figure(
+  ptable(
+    columns: (auto, auto, auto, 1fr),
+    head([*Data*], [*Memory*], [*Persistence*], [*Role*]),
+    [Edit buffer], [Working RAM], [Lost at power-off], [The current Performance, edited in place at `0x600000`; storing copies it to a User Performance],
+    [Preset Performances], [ROM], [Read-only], [The 128 factory Performances in 1 bank of 128, selected by Bank Select `3F 40`],
+    [User Performances], [Battery-backed SRAM], [Retained by the CR2450 battery], [The 128 stored Performances at `0x70pp00` to `0x74pp00`],
+    [System settings], [Battery-backed SRAM], [Retained by the CR2450 battery], [The CS1x System block at `0x500000`],
+    [Factory voices and waveforms], [ROM], [Read-only], [The PRE, XG and GS voice data and the waveform data in the 2 Wave ROMs],
+  ),
+  caption: [The memories of the CS1x],
+)
+
+The edit buffer is the working copy in RAM: it receives the edits of the current Performance and
+disappears at power-off. The User Performances live in the battery-backed SRAM, where a SysEx write
+replaces the stored Performance. The Preset Performances and the factory voices live in ROM and
+accept no write.
 
 The instrument has no card slot and no floppy drive. The backup and restore of the User Performances
-goes through MIDI SysEx in Utility mode.
+goes through MIDI SysEx in Utility mode BULK DUMP, with the `1Perf` or `all` selection.
