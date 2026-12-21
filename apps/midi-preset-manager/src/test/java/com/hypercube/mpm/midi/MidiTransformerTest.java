@@ -103,7 +103,7 @@ class MidiTransformerTest {
 
     public static Stream<Arguments> rescaleProperly() {
         return Stream.of(
-                Arguments.of("4B | SrcName | CC | -32 | 32", "NormalVoiceParam(B3,8B,0,lsb) | Filter Freq | SYSEX | 0 | 127"),
+                Arguments.of("4B | SrcName | CC | -32 | 32", "NormalVoiceParam($01,$0B,$00,lsb) | Filter Cutoff | SYSEX | 0 | 127"),
                 Arguments.of("1D3D | SrcName | CC_MSB_LSB | 30 | 16320", "0009 | DstName | NRPN_MSB_LSB | 0 | 16383"),
                 Arguments.of("4A | SrcName | CC | 30 | 127", "0009 | DstName | NRPN_MSB_LSB | 10 | 1000"),
                 Arguments.of("4A | SrcName | CC | 30 | 127", "4B | SrcName | CC | 0 | 64"),
@@ -160,6 +160,23 @@ class MidiTransformerTest {
                         values.add(decodeSigned14Bits(dst.isSigned(), valueMSB, payload[2]));
                     }
                 }
+                case RPN_MSB -> {
+                    if (payload[1] == CustomMidiEvent.NRPN_MSB_VALUE) {
+                        values.add(decode7bits(dst.isSigned(), payload[2]));
+                    }
+                }
+                case RPN_LSB -> {
+                    if (payload[1] == CustomMidiEvent.NRPN_LSB_VALUE) {
+                        values.add(decode7bits(dst.isSigned(), payload[2]));
+                    }
+                }
+                case RPN_MSB_LSB -> {
+                    if (payload[1] == CustomMidiEvent.NRPN_MSB_VALUE) {
+                        valueMSB = decode7bits(dst.isSigned(), payload[2]);
+                    } else if (payload[1] == CustomMidiEvent.NRPN_LSB_VALUE) {
+                        values.add(decodeSigned14Bits(dst.isSigned(), valueMSB, payload[2]));
+                    }
+                }
                 case SYSEX -> {
                     values.add(decodeSigned14Bits(dst.isSigned(), payload[payload.length - 3], payload[payload.length - 2]));
                 }
@@ -193,6 +210,9 @@ class MidiTransformerTest {
             case NRPN_MSB, NRPN_LSB ->
                     MidiControllerFactory.forge7bitsNRPN(0, sameNRPN, ctrl.getId(), v, ctrl.getType());
             case NRPN_MSB_LSB -> MidiControllerFactory.forge14bitsNRPN(0, sameNRPN, ctrl.getId(), v);
+            case RPN_MSB, RPN_LSB ->
+                    MidiControllerFactory.forge7bitsRPN(0, sameNRPN, ctrl.getId(), v, ctrl.getType());
+            case RPN_MSB_LSB -> MidiControllerFactory.forge14bitsRPN(0, sameNRPN, ctrl.getId(), v);
             case SYSEX -> MidiControllerFactory.forgeSYSEX(0, sameNRPN, ctrl, v);
         };
     }
@@ -201,6 +221,36 @@ class MidiTransformerTest {
     void init() {
         MidiTransformerListener listener = (msg -> log.info("\tTransformer notification: {}", msg));
         midiTransformer = new MidiTransformer(null, null, listener);
+    }
+
+    @Test
+    void transformsCcToRpnAndReusesTheSelectedParameter() throws InvalidMidiDataException {
+        MidiDeviceController src = new MidiDeviceController(ControllerValueType.CC, "Control", "01", 0, 127);
+        MidiDeviceController dst = new MidiDeviceController(ControllerValueType.RPN_MSB_LSB, "Fine Tune", "0001", 0, 16383);
+        midiTransformer.addControllerMapping(new MidiControllerMapping(src, dst));
+
+        List<CustomMidiEvent> first = midiTransformer.transform(0,
+                new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, 0, 1, 64)));
+        assertEquals(List.of("B06500", "B06401", "B00640", "B02640"),
+                first.stream().map(CustomMidiEvent::getHexValues).toList());
+
+        List<CustomMidiEvent> second = midiTransformer.transform(0,
+                new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, 0, 1, 0)));
+        assertEquals(List.of("B00600", "B02600"),
+                second.stream().map(CustomMidiEvent::getHexValues).toList());
+    }
+
+    @Test
+    void decodesAnIncomingRpnToCc() throws InvalidMidiDataException {
+        MidiDeviceController src = new MidiDeviceController(ControllerValueType.RPN_MSB, "Pitch Bend Sensitivity", "0000", 0, 24);
+        MidiDeviceController dst = new MidiDeviceController(ControllerValueType.CC, "Target", "4A", 0, 127);
+        midiTransformer.addControllerMapping(new MidiControllerMapping(src, dst));
+
+        midiTransformer.transform(0, new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, 0, 0x65, 0)));
+        midiTransformer.transform(0, new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, 0, 0x64, 0)));
+        List<CustomMidiEvent> result = midiTransformer.transform(0,
+                new CustomMidiEvent(new ShortMessage(ShortMessage.CONTROL_CHANGE, 0, 0x06, 2)));
+        assertEquals(List.of("B04A0B"), result.stream().map(CustomMidiEvent::getHexValues).toList());
     }
 
     @ParameterizedTest

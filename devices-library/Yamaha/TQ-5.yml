@@ -7,21 +7,29 @@ brand: "Yamaha"
 presetFormat: SYSEX_PRG
 presetNaming: STANDARD
 macros:
-  - "VMEM()   : 1008 : F0 43 20 04 F7"                 # Voice Memory Bulk
-  - "PMEM()   : 0992 : F0 43 20 7E 'LM  8976PM' F7"    # ----
-  - "SCED()   : 008E : F0 43 20 7E 'LM  8976AE' F7"    # ACED + VCED Edit buffer
-  - "ACED2()  : 00AA : F0 43 20 7E 'LM  8023AE' F7"    # ACED2 + ACED + VCED
+  - "VMEM()   : 1008 : F0 43 20 04 F7"                 # Voice Memory Bulk, 32 user voices
+  - "SCED()   : 008E : F0 43 20 7E 'LM  8976AE' F7"    # ACED + VCED edit buffer
+  - "ACED2()  : 00AA : F0 43 20 7E 'LM  8023AE' F7"    # ACED2 + ACED + VCED edit buffer
+  - "EFFECT() : 00BF : F0 43 20 7E 'LM  8036EF' F7"    # EFEDS + ACED2 + ACED + VCED
   - "SYSTEM() : 008B : F0 43 20 7E 'LM  8036S ' F7"    # EFEDS + SYSTEM SETUP
-
-  - "Everything()                      : SYSTEM();VMEM();PMEM();SCED();ACED2();"
+  - "Song Data() : 0038 : F0 43 20 7E 'LM  8036SQ' F7" # Song data, sequencer mode only
+  - "Sequence()  : -    : F0 43 20 7E 'LM  NSEQ' F7"   # NSEQ sequence, variable length
+  - "Voice Edit Buffer() : ACED2()"
+  - "Everything() : SYSTEM();VMEM();SCED();ACED2();EFFECT();Song Data();Sequence()"
 
   - "PatchName()                       : SCED() : YamahaVoiceMapper"
+  - "VoiceParam(param,value)          : F0 43 10 12 param value F7"
+  - "AdditionalVoiceParam(param,value) : F0 43 10 13 param value F7"
+  - "MasterTune(value)                 : F0 43 10 10 7B 00 value F7"
+  - "AllNotesOff()                     : F0 43 10 18 5A 00 F7"
   - "Remote_CTRL(param,value)          : F0 43 10 24 param value F7"
   - "Remote_CTRL_ON(param)             : Remote_CTRL(param,7F)"
   - "Remote_CTRL_OFF(param)            : Remote_CTRL(param,00)"
-  - "Select_Preset()                   : Remote_CTRL_ON(116)"
+  # Switches 116-118 are CARD, USER and PRESET (book chapter System, switch remote).
+  - "Select_Preset()                   : Remote_CTRL_ON(118)"
   - "Select_User()                     : Remote_CTRL_ON(117)"
-  - "Select_Card()                     : Remote_CTRL_ON(118)"
+  - "Select_Card()                     : Remote_CTRL_ON(116)"
+  - "Store()                           : Remote_CTRL_ON(121)"
 
 categories:
   - "Drum"
@@ -39,6 +47,7 @@ categories:
 
 deviceModes:
   Multi:
+    backupCommand: Voice Edit Buffer()
     queryName: PatchName()
     midiChannels: 0-7
     banks:
@@ -56,18 +65,94 @@ deviceModes:
 mappers:
   YamahaVoiceMapper:
     fields:
+      # LM  8976AE returns ACED then VCED; the VCED name starts at parameter 77
+      # (41 bytes of ACED message + 6 wire bytes + 77 = 0x7C).
       name:
         type: STRING
         offset: $7C
         size: 10
-  YamahaPerformanceMapper:
-    fields:
-      name:
-        type: STRING
-        offset: $74
-        size: 10
 
 controllers:
-  - "01   | Modulation  | CC           | 0 | 127"
-  - "0B   | Expression  | CC           | 0 | 127"
-  - "40   | Sustain     | CC           | 0 | 127"       
+  # Standard MIDI channel messages
+  - "01   | Modulation                 | CC    | 0 | 127"
+  - "02   | Breath                     | CC    | 0 | 127"
+  - "04   | Foot Controller            | CC    | 0 | 127"
+  - "05   | Portamento Time            | CC    | 0 | 127"
+  - "06   | Data Entry MSB             | CC    | 0 | 127"
+  - "07   | Volume                     | CC    | 0 | 127"
+  - "08   | Balance                    | CC    | 0 | 127"
+  - "0A   | Pan                        | CC    | 0 | 127"
+  - "0B   | Expression                 | CC    | 0 | 127"
+  - "0C   | Effect Control 1           | CC    | 0 | 127"
+  - "0D   | Effect Control 2           | CC    | 0 | 127"
+  - "10   | General Purpose 1          | CC    | 0 | 127"
+  - "11   | General Purpose 2          | CC    | 0 | 127"
+  - "12   | General Purpose 3          | CC    | 0 | 127"
+  - "13   | General Purpose 4          | CC    | 0 | 127"
+  - "26   | Data Entry LSB             | CC    | 0 | 127"
+  - "40   | Sustain                    | CC    | 0 | 127"
+  - "41   | Portamento Switch          | CC    | 0 | 127"
+  - "42   | Sostenuto                  | CC    | 0 | 127"
+  - "43   | Soft Pedal                 | CC    | 0 | 127"
+  - "44   | Legato Footswitch          | CC    | 0 | 127"
+  - "45   | Hold 2                     | CC    | 0 | 127"
+  - "46   | Sound Variation            | CC    | 0 | 127"
+  - "47   | Filter Resonance           | CC    | 0 | 127"
+  - "48   | Release Time               | CC    | 0 | 127"
+  - "49   | Attack Time                | CC    | 0 | 127"
+  - "4A   | Filter Cutoff                 | CC    | 0 | 127"
+  - "4B   | Sound Control 6            | CC    | 0 | 127"
+  - "4C   | Sound Control 7            | CC    | 0 | 127"
+  - "4D   | Sound Control 8            | CC    | 0 | 127"
+  - "4E   | Sound Control 9            | CC    | 0 | 127"
+  - "4F   | Sound Control 10           | CC    | 0 | 127"
+  - "50   | General Purpose 5          | CC    | 0 | 127"
+  - "51   | General Purpose 6          | CC    | 0 | 127"
+  - "52   | General Purpose 7          | CC    | 0 | 127"
+  - "53   | General Purpose 8          | CC    | 0 | 127"
+  - "54   | Portamento Control         | CC    | 0 | 127"
+  - "5B   | Reverb Send                | CC    | 0 | 127"
+  - "5C   | Tremolo Depth              | CC    | 0 | 127"
+  - "5D   | Chorus Send                | CC    | 0 | 127"
+  - "5E   | Variation Send             | CC    | 0 | 127"
+  - "5F   | Phaser Depth               | CC    | 0 | 127"
+  - "60   | Data Increment             | CC    | 0 | 127"
+  - "61   | Data Decrement             | CC    | 0 | 127"
+  # VOICE operator parameters (OP4, OP2, OP3, OP1)
+  - "VoiceParam($00,lsb) | OP4 Attack Rate            | SYSEX | 1 | 31"
+  - "VoiceParam($0D,lsb) | OP2 Attack Rate            | SYSEX | 1 | 31"
+  - "VoiceParam($1A,lsb) | OP3 Attack Rate            | SYSEX | 1 | 31"
+  - "VoiceParam($27,lsb) | OP1 Attack Rate            | SYSEX | 1 | 31"
+  - "VoiceParam($0A,lsb) | OP4 Output Level           | SYSEX | 0 | 99"
+  - "VoiceParam($17,lsb) | OP2 Output Level           | SYSEX | 0 | 99"
+  - "VoiceParam($24,lsb) | OP3 Output Level           | SYSEX | 0 | 99"
+  - "VoiceParam($31,lsb) | OP1 Output Level           | SYSEX | 0 | 99"
+  - "VoiceParam($0B,lsb) | OP4 Coarse Ratio           | SYSEX | 0 | 63"
+  - "VoiceParam($18,lsb) | OP2 Coarse Ratio           | SYSEX | 0 | 63"
+  - "VoiceParam($25,lsb) | OP3 Coarse Ratio           | SYSEX | 0 | 63"
+  - "VoiceParam($32,lsb) | OP1 Coarse Ratio           | SYSEX | 0 | 63"
+  # VOICE common parameters
+  - "VoiceParam($34,lsb) | Algorithm                  | SYSEX | 0 | 7"
+  - "VoiceParam($35,lsb) | Feedback                   | SYSEX | 0 | 7"
+  - "VoiceParam($36,lsb) | LFO Speed                  | SYSEX | 0 | 99"
+  - "VoiceParam($37,lsb) | LFO Delay                  | SYSEX | 0 | 99"
+  - "VoiceParam($38,lsb) | Pitch Modulation Depth     | SYSEX | 0 | 99"
+  - "VoiceParam($39,lsb) | Amplitude Modulation Depth | SYSEX | 0 | 99"
+  - "VoiceParam($42,lsb) | Voice Portamento Time      | SYSEX | 0 | 99"
+  - "VoiceParam($43,lsb) | Foot Controller Volume     | SYSEX | 0 | 99"
+  - "VoiceParam($47,lsb) | Mod Wheel Pitch            | SYSEX | 0 | 99"
+  - "VoiceParam($48,lsb) | Mod Wheel Amplitude        | SYSEX | 0 | 99"
+  - "VoiceParam($49,lsb) | Breath Control Pitch       | SYSEX | 0 | 99"
+  - "VoiceParam($4A,lsb) | Breath Control Amplitude   | SYSEX | 0 | 99"
+  - "VoiceParam($4B,lsb) | Breath Control Pitch Bias  | SYSEX | 0 | 100"
+  - "VoiceParam($4C,lsb) | Breath Control EG Bias     | SYSEX | 0 | 99"
+  # Parameter 93 (operator on/off) is a 4-bit mask (bit 0 OP1 to bit 3 OP4), not a single switch.
+  # ADDITIONAL VOICE operator parameters (type 13, ACED: OP4, OP2, OP3, OP1)
+  - "AdditionalVoiceParam($03,lsb) | OP4 Waveform               | SYSEX | 0 | 7"
+  - "AdditionalVoiceParam($08,lsb) | OP2 Waveform               | SYSEX | 0 | 7"
+  - "AdditionalVoiceParam($0D,lsb) | OP3 Waveform               | SYSEX | 0 | 7"
+  - "AdditionalVoiceParam($12,lsb) | OP1 Waveform               | SYSEX | 0 | 7"
+  # ADDITIONAL VOICE common parameters (type 13, ACED)
+  - "AdditionalVoiceParam($14,lsb) | Reverb Rate               | SYSEX | 0 | 7"
+  - "AdditionalVoiceParam($15,lsb) | Foot Controller Pitch     | SYSEX | 0 | 99"
+  - "AdditionalVoiceParam($16,lsb) | Foot Controller Amplitude | SYSEX | 0 | 99"

@@ -95,8 +95,9 @@ address* is the 14-bit value carried by CMD_PARAM, written `p` in the tables. Th
 numbering schemes differ, and a table always names the one it uses.
 
 The message bytes are hexadecimal. The ranges and the parameter numbers of the tables are decimal, as
-the manual and the message use them. A 14-bit parameter or value is carried on 2 bytes of 7 bits,
-high bits first.
+the manual and the message use them. A 14-bit parameter address or value is carried on 2 bytes of 7 bits,
+high bits first: parameter 139 is written `01 0B` (139 = 1 × 128 + 11), not `00 8B`, because `8B` is
+not a valid 7-bit MIDI data byte.
 
 A field marked *Off/On* is a byte or a bit, with 1 clear value and 1 set value. A field marked *—* is
 reserved.

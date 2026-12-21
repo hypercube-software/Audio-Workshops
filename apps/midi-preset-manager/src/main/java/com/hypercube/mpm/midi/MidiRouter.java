@@ -10,6 +10,8 @@ import com.hypercube.workshop.midiworkshop.api.listener.MidiListener;
 import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
 import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerValueType;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiControllerValue;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import lombok.Setter;
@@ -488,6 +490,50 @@ public class MidiRouter {
         if (mainDestinationMidiOut != null && !mainDestinationMidiOutMuted) {
             mainDestinationMidiOut.send(outputEvent);
         }
+    }
+
+    /**
+     * Send a controller value directly to the main destination, without going through a source
+     * mapping. Used by the modulation matrix dialog when the user edits or drags a target value.
+     */
+    public void sendControllerValueToMainDestination(MidiDeviceController controller, int value) {
+        if (controller == null) {
+            return;
+        }
+        MidiControllerValue midiValue = MidiControllerValue.from32BitsSignedValue(value);
+        int controllerId = controller.getId();
+        ControllerValueType type = controller.getType();
+        List<CustomMidiEvent> events = switch (type) {
+            case CC -> MidiControllerFactory.forge7BitsCC(outputChannel, controllerId, midiValue);
+            case CC_MSB_LSB -> MidiControllerFactory.forge14BitsCC(outputChannel, controllerId, midiValue);
+            case NRPN_MSB -> MidiControllerFactory.forge7bitsNRPN(outputChannel, false, controllerId, midiValue, type);
+            case NRPN_LSB -> MidiControllerFactory.forge7bitsNRPN(outputChannel, false, controllerId, midiValue, type);
+            case NRPN_MSB_LSB -> MidiControllerFactory.forge14bitsNRPN(outputChannel, false, controllerId, midiValue);
+            case RPN_MSB -> MidiControllerFactory.forge7bitsRPN(outputChannel, false, controllerId, midiValue, type);
+            case RPN_LSB -> MidiControllerFactory.forge7bitsRPN(outputChannel, false, controllerId, midiValue, type);
+            case RPN_MSB_LSB -> MidiControllerFactory.forge14bitsRPN(outputChannel, false, controllerId, midiValue);
+            case SYSEX -> MidiControllerFactory.forgeSYSEX(outputChannel, false, controller, midiValue);
+        };
+        if (mainDestinationMidiOut == null || mainDestinationMidiOutMuted) {
+            log.warn("Cannot send controller '{}' = {}: no active main destination output (device: '{}')",
+                    controller.getName(), value,
+                    mainDestination == null ? "<none>" : mainDestination.getDeviceName());
+        } else {
+            for (CustomMidiEvent event : events) {
+                log.info("Send controller '{}' = {} to device '{}' on MIDI port '{}': {}",
+                        controller.getName(), value,
+                        mainDestination == null ? "<none>" : mainDestination.getDeviceName(),
+                        mainDestinationMidiOut.getName(), event.getHexValuesSpaced());
+                sendToMainDestination(event);
+            }
+        }
+        onControllerValue(new MidiControllerValueEvent(
+                null,
+                null,
+                0,
+                mainDestination == null ? null : mainDestination.getDeviceName(),
+                controller,
+                value));
     }
 
     private void onInputsPassThroughClosed(MidiDeviceDefinition midiDeviceDefinition) {

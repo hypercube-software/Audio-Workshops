@@ -26,7 +26,7 @@ public record ModulationParameter(String deviceName, MidiDeviceController contro
     public boolean sameKey(ModulationParameter other) {
         return other != null
                 && deviceName.equals(other.deviceName)
-                && controller.getName()
-                .equals(other.controller.getName());
+                && controller.getKey()
+                .equals(other.controller.getKey());
     }
 }

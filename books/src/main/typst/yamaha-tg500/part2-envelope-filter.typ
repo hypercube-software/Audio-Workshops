@@ -162,11 +162,14 @@ In the hold mode, the first rate becomes a hold time.
 
 == The filter <sec-filter>
 
+The *Param* column gives the decimal `CMD_PARAM` parameter address. For instance the cutoff frequency
+is parameter 139, carried as `01 0B` (1 × 128 + 11), not as a single `8B` byte.
+
 #figure(
   ptable(
     columns: (auto, auto, auto, auto, auto),
     head([*Offset*], [*Param*], [*Size*], [*Parameter*], [*Range*]),
-    [171], [N/A], [1], [Filter type for quick edit], [0–15],
+    [171], [N/A], [1], [Filter type for quick edit], [0-15],
     [172], [132], [1], [Filter type], list(
       [*0*: THRU.],
       [*1*: LPF, 24 dB/octave.],

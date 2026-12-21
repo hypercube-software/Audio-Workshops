@@ -24,6 +24,18 @@ public enum ControllerValueType {
      */
     NRPN_MSB_LSB,
     /**
+     * 7 bits values via Data Entry MSB only, selected by RPN MSB and LSB
+     */
+    RPN_MSB,
+    /**
+     * 7 bits values via Data Entry LSB only, selected by RPN MSB and LSB
+     */
+    RPN_LSB,
+    /**
+     * 14 bits values via Data Entry MSB and LSB, selected by RPN MSB and LSB
+     */
+    RPN_MSB_LSB,
+    /**
      * Send a SYSEX as controller (rely on a {@link CommandCall})
      */
     SYSEX

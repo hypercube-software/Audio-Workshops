@@ -195,7 +195,7 @@ public class ModulationMatrixService {
         for (MatrixPair scopePair : scopePairs) {
             entriesByPair.putIfAbsent(scopePair, new ArrayList<>());
         }
-        Set<String> seenSources = new HashSet<>();
+        Set<String> seenBindings = new HashSet<>();
         for (ModulationBinding binding : draft.bindings()) {
             if (binding == null || binding.source() == null || binding.target() == null
                     || binding.source().controller() == null || binding.target().controller() == null) {
@@ -208,8 +208,10 @@ public class ModulationMatrixService {
             }
             String sourceKey = sourceDevice + "\u0000" + targetDevice + "\u0000" + binding.source()
                     .controller()
-                    .getName();
-            if (!seenSources.add(sourceKey)) {
+                    .getKey() + "\u0000" + binding.target()
+                            .controller()
+                            .getKey();
+            if (!seenBindings.add(sourceKey)) {
                 continue;
             }
             MatrixPair pair = new MatrixPair(sourceDevice, targetDevice);
@@ -217,7 +219,10 @@ public class ModulationMatrixService {
                     .add(new ModulationMatrixBindingEntry(binding.source().controller(), binding.target().controller()));
         }
         Map<MatrixPair, ModulationMatrix> preserved = preservedMatrices(previewOriginalMatrices, scopePairs, library);
-        cfg.setModulationMatrices(buildMatrices(entriesByPair, preserved));
+        Map<String, List<MidiDeviceController>> previewControllers = new LinkedHashMap<>();
+        collectDraftControllers(draft).forEach((deviceName, controllers) -> previewControllers.put(deviceName,
+                new ArrayList<>(controllers.values())));
+        cfg.setModulationMatrices(buildMatrices(entriesByPair, preserved, previewControllers));
         midiRouter.refreshModulationMatrices();
     }
 
@@ -408,7 +413,7 @@ public class ModulationMatrixService {
             entriesByPair.putIfAbsent(scopePair, new ArrayList<>());
         }
 
-        Set<String> seenSourcesPerPair = new HashSet<>();
+        Set<String> seenBindingsPerPair = new HashSet<>();
         for (ModulationBinding binding : draft.bindings()) {
             ModulationParameter source = binding.source();
             ModulationParameter target = binding.target();
@@ -422,22 +427,22 @@ public class ModulationMatrixService {
             MidiDeviceDefinition targetDevice = requireDevice(library, newDevices, target.deviceName());
             List<MidiDeviceController> sourceControllers = controllersOf(sourceDevice.getDeviceName(), effectiveControllers, sourceDevice);
             List<MidiDeviceController> targetControllers = controllersOf(targetDevice.getDeviceName(), effectiveControllers, targetDevice);
-            MidiDeviceController sourceController = requireController(sourceDevice, sourceControllers, source.controller()
-                    .getName());
-            MidiDeviceController targetController = requireController(targetDevice, targetControllers, target.controller()
-                    .getName());
+            MidiDeviceController sourceController = requireController(sourceDevice, sourceControllers, source.controller());
+            MidiDeviceController targetController = requireController(targetDevice, targetControllers, target.controller());
             MatrixPair pair = new MatrixPair(sourceDevice.getDeviceName(), targetDevice.getDeviceName());
-            String sourceKey = pair.sourceDevice() + "\u0000" + pair.targetDevice() + "\u0000" + sourceController.getName();
-            if (!seenSourcesPerPair.add(sourceKey)) {
-                throw new MidiConfigError("Source controller '%s' is mapped more than once to device '%s'".formatted(
+            String sourceKey = pair.sourceDevice() + "\u0000" + pair.targetDevice() + "\u0000" + sourceController.getKey()
+                    + "\u0000" + targetController.getKey();
+            if (!seenBindingsPerPair.add(sourceKey)) {
+                throw new MidiConfigError("Source controller '%s' is already mapped to target controller '%s' on device '%s'".formatted(
                         source.label(),
+                        targetController.getName(),
                         targetDevice.getDeviceName()));
             }
             entriesByPair.computeIfAbsent(pair, key -> new ArrayList<>())
                     .add(new ModulationMatrixBindingEntry(sourceController, targetController));
         }
 
-        List<ModulationMatrix> updated = buildMatrices(entriesByPair, preserved);
+        List<ModulationMatrix> updated = buildMatrices(entriesByPair, preserved, effectiveControllers);
 
         // Snapshot files we may rewrite so a failure can roll everything back.
         Map<File, byte[]> fileSnapshots = new LinkedHashMap<>();
@@ -481,7 +486,8 @@ public class ModulationMatrixService {
     }
 
     private List<ModulationMatrix> buildMatrices(Map<MatrixPair, List<ModulationMatrixBindingEntry>> entriesByPair,
-                                                 Map<MatrixPair, ModulationMatrix> preserved) {
+                                                 Map<MatrixPair, ModulationMatrix> preserved,
+                                                 Map<String, List<MidiDeviceController>> controllersByDevice) {
         List<ModulationMatrix> updated = new ArrayList<>();
         List<Map.Entry<MatrixPair, List<ModulationMatrixBindingEntry>>> sortedEntries = new ArrayList<>(entriesByPair.entrySet());
         sortedEntries.sort(Comparator.comparing((Map.Entry<MatrixPair, List<ModulationMatrixBindingEntry>> entry) -> entry.getKey()
@@ -489,21 +495,24 @@ public class ModulationMatrixService {
                 .thenComparing(entry -> entry.getKey()
                         .targetDevice(), String.CASE_INSENSITIVE_ORDER));
         for (Map.Entry<MatrixPair, List<ModulationMatrixBindingEntry>> entry : sortedEntries) {
+            String sourceDevice = entry.getKey()
+                    .sourceDevice();
+            String targetDevice = entry.getKey()
+                    .targetDevice();
             List<Map<String, String>> mappings = entry.getValue()
                     .stream()
                     .sorted(Comparator.comparing((ModulationMatrixBindingEntry bindingEntry) -> bindingEntry.sourceController()
-                            .getName(), String.CASE_INSENSITIVE_ORDER))
+                            .getName(), String.CASE_INSENSITIVE_ORDER)
+                            .thenComparing(bindingEntry -> bindingEntry.targetController()
+                                    .getName(), String.CASE_INSENSITIVE_ORDER))
                     .map(bindingEntry -> {
                         Map<String, String> mapping = new LinkedHashMap<>();
-                        mapping.put(bindingEntry.sourceController()
-                                .getName(), bindingEntry.targetController()
-                                .getName());
+                        mapping.put(controllerReference(sourceDevice, bindingEntry.sourceController(), controllersByDevice),
+                                controllerReference(targetDevice, bindingEntry.targetController(), controllersByDevice));
                         return mapping;
                     })
                     .toList();
-            updated.add(new ModulationMatrix(entry.getKey()
-                    .sourceDevice(), entry.getKey()
-                    .targetDevice(), mappings));
+            updated.add(new ModulationMatrix(sourceDevice, targetDevice, mappings));
         }
         if (preserved != null) {
             preserved.values()
@@ -516,6 +525,25 @@ public class ModulationMatrixService {
         updated.sort(Comparator.comparing(ModulationMatrix::getSourceDevice, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ModulationMatrix::getTargetDevice, String.CASE_INSENSITIVE_ORDER));
         return updated;
+    }
+
+    /**
+     * Use the plain controller name when it is unique in its device, and add a type suffix when
+     * another controller of the same device shares the same name, so the saved mapping stays
+     * unambiguous (for instance {@code Filter Cutoff [SYSEX]}).
+     */
+    private String controllerReference(String deviceName,
+                                       MidiDeviceController controller,
+                                       Map<String, List<MidiDeviceController>> controllersByDevice) {
+        List<MidiDeviceController> controllers = controllersByDevice.getOrDefault(deviceName, List.of());
+        long sameName = controllers.stream()
+                .filter(candidate -> candidate != null && Objects.equals(candidate.getName(), controller.getName()))
+                .count();
+        if (sameName > 1) {
+            return controller.getName() + " [" + controller.getType()
+                    .name() + "]";
+        }
+        return controller.getName();
     }
 
     private void snapshot(File file, Map<File, byte[]> snapshots, List<File> createdFiles) {
@@ -619,7 +647,10 @@ public class ModulationMatrixService {
                 }
             }
         }
-        parameters.sort(Comparator.comparing(ModulationParameter::label, String.CASE_INSENSITIVE_ORDER));
+        parameters.sort(Comparator.comparing(ModulationParameter::label, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(parameter -> parameter.controller()
+                        .getKey()
+                        .toString(), String.CASE_INSENSITIVE_ORDER));
         return parameters;
     }
 
@@ -650,22 +681,38 @@ public class ModulationMatrixService {
         Map<String, Integer> counts = new HashMap<>();
         for (MidiDeviceController controller : controllers) {
             if (controller != null && controller.getName() != null) {
-                counts.merge(controller.getName(), 1, Integer::sum);
+                String key = controller.getName() + "\u0000" + controller.getType();
+                counts.merge(key, 1, Integer::sum);
             }
         }
-        counts.forEach((name, count) -> {
+        counts.forEach((key, count) -> {
             if (count > 1) {
-                throw new MidiConfigError("Device '%s' defines %d controllers named '%s'".formatted(
-                        deviceName, count, name));
+                String[] parts = key.split("\u0000", 2);
+                throw new MidiConfigError("Device '%s' defines %d %s controllers named '%s'".formatted(
+                        deviceName, count, parts[1], parts[0]));
             }
         });
     }
 
-    private MidiDeviceController requireController(MidiDeviceDefinition device, List<MidiDeviceController> controllers, String controllerName) {
-        MidiDeviceController controller = controllers.stream()
-                .filter(candidate -> candidate != null && Objects.equals(candidate.getName(), controllerName))
-                .findFirst()
-                .orElse(null);
+    private MidiDeviceController requireController(MidiDeviceDefinition device,
+                                                   List<MidiDeviceController> controllers,
+                                                   MidiDeviceController requested) {
+        String controllerName = requested == null ? null : requested.getName();
+        MidiDeviceController controller = requested == null
+                ? null
+                : controllers.stream()
+                        .filter(candidate -> candidate != null && requested.getKey()
+                                .equals(candidate.getKey()))
+                        .findFirst()
+                        .orElse(null);
+        if (controller == null && controllerName != null) {
+            List<MidiDeviceController> matches = controllers.stream()
+                    .filter(candidate -> candidate != null && Objects.equals(candidate.getName(), controllerName))
+                    .toList();
+            if (matches.size() == 1) {
+                controller = matches.getFirst();
+            }
+        }
         if (controller == null) {
             throw new MidiConfigError("Controller '%s' is not defined on device '%s'".formatted(controllerName, device.getDeviceName()));
         }

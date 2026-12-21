@@ -101,6 +101,10 @@ program, and the parameter is a 14-bit value.
   caption: [A 14-bit value and its 2 MIDI bytes],
 )
 
+The parameter address follows the same rule. The tables give it in decimal: the filter cutoff
+frequency is parameter 139, written `01 0B` on the wire, not `00 8B` (`8B` is not a 7-bit MIDI data
+byte). Values use the same split; for instance 46 is `00 2E`.
+
 #figure(
   ptable(
     columns: (auto, auto, 1fr),

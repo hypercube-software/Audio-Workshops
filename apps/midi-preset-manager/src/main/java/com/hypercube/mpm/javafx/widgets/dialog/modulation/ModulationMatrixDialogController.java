@@ -23,11 +23,14 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -40,6 +43,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -55,7 +59,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Function;
 
 @Slf4j
 @JavaFXSpringController
@@ -64,6 +67,12 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
     private static final String DRAG_SEPARATOR = "\u0000";
     private static final PseudoClass PSEUDO_DROP_TARGET = PseudoClass.getPseudoClass("drop-target");
     private static final PseudoClass PSEUDO_HIGHLIGHTED = PseudoClass.getPseudoClass("highlighted");
+    private static final PseudoClass PSEUDO_CAPTURING = PseudoClass.getPseudoClass("capturing");
+    /**
+     * Vertical mouse travel, in pixels, needed to sweep the full range of a target controller
+     * while its Current value is being edited with a mouse drag.
+     */
+    private static final double TARGET_VALUE_DRAG_PIXELS = 256.0;
 
     @FXML
     TableView<ModulationParameterViewModel> sourceTable;
@@ -92,6 +101,8 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
     @FXML
     TableColumn<ModulationTargetViewModel, String> targetBindingsColumn;
     @FXML
+    Label sourceTitle;
+    @FXML
     IconButton saveButton;
     @FXML
     Label midiLearnStatus;
@@ -110,6 +121,17 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
     private boolean learning;
     private long learnGeneration;
     private Consumer<MidiControllerValueEvent> controllerValueListener;
+    private ModulationTargetViewModel captureTarget;
+    private TargetValueCell captureCell;
+    private double captureStartScreenY;
+    private int captureStartValue;
+    private int captureMinValue;
+    private int captureMaxValue;
+    private int captureLastValue;
+    private Scene captureScene;
+    private EventHandler<MouseEvent> captureMouseDraggedHandler;
+    private EventHandler<MouseEvent> captureMouseReleasedHandler;
+    private Cursor capturePreviousCursor;
 
     @Override
     public void onViewLoaded() {
@@ -160,7 +182,10 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             }
             Dragboard dragboard = sourceTable.startDragAndDrop(TransferMode.COPY);
             ClipboardContent content = new ClipboardContent();
-            content.putString(DRAG_PREFIX + source.getDeviceName() + DRAG_SEPARATOR + source.getControllerName());
+            ControllerKey sourceKey = source.getController()
+                    .getKey();
+            content.putString(DRAG_PREFIX + source.getDeviceName() + DRAG_SEPARATOR + sourceKey.type()
+                    .name() + DRAG_SEPARATOR + sourceKey.identity());
             dragboard.setContent(content);
             event.consume();
         });
@@ -215,6 +240,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
 
     @Override
     public void close() {
+        stopTargetValueCapture();
         stopMidiLearn();
         if (midiRouter != null && controllerValueListener != null) {
             midiRouter.removeControllerValueListener(controllerValueListener);
@@ -242,9 +268,8 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         sourceMaxColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(Integer.toString(cell.getValue()
                 .getController()
                 .getMaxValue())));
-        sourceCurrentColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue()
-                .getCurrentValue() == null ? "" : cell.getValue()
-                        .getCurrentValue()));
+        sourceCurrentColumn.setCellValueFactory(cell -> cell.getValue()
+                .currentValueProperty());
         sourceAssignedColumn.setSortable(false);
         sourceNameColumn.setSortable(false);
         sourceMinColumn.setSortable(false);
@@ -264,6 +289,8 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             case CC_MSB_LSB -> "CC 14b";
             case NRPN_MSB, NRPN_LSB -> "NRPN";
             case NRPN_MSB_LSB -> "NRPN 14b";
+            case RPN_MSB, RPN_LSB -> "RPN";
+            case RPN_MSB_LSB -> "RPN 14b";
             case SYSEX -> "SYS";
         };
     }
@@ -278,6 +305,8 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             case CC_MSB_LSB -> "typeCc14";
             case NRPN_MSB, NRPN_LSB -> "typeNrpn";
             case NRPN_MSB_LSB -> "typeNrpn14";
+            case RPN_MSB, RPN_LSB -> "typeRpn";
+            case RPN_MSB_LSB -> "typeRpn14";
             case SYSEX -> "typeSysex";
         };
     }
@@ -298,9 +327,9 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         targetMaxColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(Integer.toString(cell.getValue()
                 .getController()
                 .getMaxValue())));
-        targetCurrentColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue()
-                .getCurrentValue() == null ? "" : cell.getValue()
-                        .getCurrentValue()));
+        targetCurrentColumn.setCellValueFactory(cell -> cell.getValue()
+                .currentValueProperty());
+        targetCurrentColumn.setCellFactory(column -> new TargetValueCell());
         targetBindingsColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(""));
         targetBindingsColumn.setCellFactory(column -> new TargetBindingsCell());
         targetAssignedColumn.setSortable(false);
@@ -329,9 +358,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
                     Optional<SourceRef> dragged = parseDraggedSource(event.getDragboard());
                     boolean success = dragged.isPresent()
                             && getItem() != null
-                            && onBindingDropped(getItem(), dragged.get()
-                            .deviceName(), dragged.get()
-                            .controllerName());
+                            && onBindingDropped(getItem(), dragged.get());
                     event.setDropCompleted(success);
                     pseudoClassStateChanged(PSEUDO_DROP_TARGET, false);
                     event.consume();
@@ -353,7 +380,6 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
                         source.setCurrentValue(Integer.toString(event.sourceValue()));
                     }
                 }
-                sourceTable.refresh();
             }
             if (event.targetController() != null) {
                 for (ModulationTargetViewModel target : getModel().getTargets()) {
@@ -363,7 +389,6 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
                         target.setCurrentValue(Integer.toString(event.targetValue()));
                     }
                 }
-                targetTable.refresh();
             }
         });
     }
@@ -373,11 +398,47 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
      * Must be called before showing the dialog.
      */
     public void configure(ModulationMatrixKind kind) {
+        stopTargetValueCapture();
         stopMidiLearn();
         matrixKind = kind == null ? ModulationMatrixKind.INPUTS : kind;
-        setTitle(matrixKind == ModulationMatrixKind.DAW ? "DAW Modulation Matrix" : "Modulation Matrix");
         loadModel();
+        updateTitle();
         startMidiLearn();
+    }
+
+    @Override
+    public void show() {
+        updateTitle();
+        super.show();
+    }
+
+    private void updateTitle() {
+        setTitle(dialogTitle());
+    }
+
+    private String dialogTitle() {
+        if (matrixKind == ModulationMatrixKind.DAW) {
+            return "DAW modulation matrix";
+        }
+        String targetDevice = singleTargetDeviceName();
+        return targetDevice == null ? "Modulation matrix" : targetDevice + " modulation matrix";
+    }
+
+    private String singleTargetDeviceName() {
+        if (targetDeviceNames != null && targetDeviceNames.size() == 1) {
+            return targetDeviceNames.iterator()
+                    .next();
+        }
+        LinkedHashSet<String> names = new LinkedHashSet<>();
+        if (getModel() != null && getModel().getTargets() != null) {
+            getModel().getTargets()
+                    .stream()
+                    .map(ModulationTargetViewModel::getDeviceName)
+                    .filter(name -> name != null && !name.isBlank())
+                    .forEach(names::add);
+        }
+        return names.size() == 1 ? names.iterator()
+                .next() : null;
     }
 
     private void loadModel() {
@@ -385,6 +446,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             populateModel(modulationMatrixService.loadDraft(matrixKind));
         } catch (RuntimeException e) {
             log.error("Unable to load modulation matrix", e);
+            targetDeviceNames = new LinkedHashSet<>();
             getModel().setSummary("Unable to load modulation matrix: " + rootCauseMessage(e));
             getModel().setSavable(false);
             saveButton.setDisable(true);
@@ -394,6 +456,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
     private void populateModel(ModulationMatrixDraft draft) {
         sourceDeviceNames = new LinkedHashSet<>(draft.sourceDevices());
         targetDeviceNames = new LinkedHashSet<>(draft.targetDevices());
+        updateSourceTitle(draft);
         rawInputDevices = new LinkedHashMap<>(draft.rawInputDevices());
         Map<String, ModulationTargetViewModel> targetsByKey = new LinkedHashMap<>();
         List<ModulationTargetViewModel> targets = new ArrayList<>();
@@ -402,18 +465,18 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             target.setDeviceName(targetParameter.deviceName());
             target.setControllerName(targetParameter.controller()
                     .getName());
-            target.setLabel(targetParameter.label());
+            // The target device is unique in this dialog, so its name is carried by the title.
+            target.setLabel(targetParameter.controller()
+                    .getName());
             target.setDetail(targetParameter.detail());
             target.setController(targetParameter.controller());
             targets.add(target);
-            targetsByKey.put(parameterKey(targetParameter.deviceName(), targetParameter.controller()
-                    .getName()), target);
+            targetsByKey.put(parameterKey(targetParameter.deviceName(), targetParameter.controller()), target);
         }
         for (ModulationBinding binding : draft.bindings()) {
             String targetKey = parameterKey(binding.target()
                     .deviceName(), binding.target()
-                    .controller()
-                    .getName());
+                    .controller());
             ModulationTargetViewModel target = targetsByKey.get(targetKey);
             if (target == null) {
                 log.warn("Ignoring binding to unknown target parameter {}", binding.target()
@@ -439,6 +502,34 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         highlightedSourceKey = null;
     }
 
+    private void updateSourceTitle(ModulationMatrixDraft draft) {
+        if (sourceTitle == null) {
+            return;
+        }
+        Set<String> names = new LinkedHashSet<>();
+        if (draft.sourceDevices() != null) {
+            draft.sourceDevices()
+                    .stream()
+                    .filter(name -> name != null && !name.isBlank())
+                    .forEach(names::add);
+        }
+        if (names.isEmpty() && draft.sourceParameters() != null) {
+            draft.sourceParameters()
+                    .stream()
+                    .map(ModulationParameter::deviceName)
+                    .filter(name -> name != null && !name.isBlank())
+                    .forEach(names::add);
+        }
+        if (names.isEmpty()) {
+            sourceTitle.setText("Source");
+        } else if (names.size() == 1) {
+            sourceTitle.setText("Source: " + names.iterator()
+                    .next());
+        } else {
+            sourceTitle.setText("Sources: " + String.join(", ", names));
+        }
+    }
+
     private String buildSummary(ModulationMatrixDraft draft, boolean savable) {
         if (savable) {
             return "%d source parameters, %d target parameters".formatted(
@@ -455,7 +546,9 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         viewModel.setDeviceName(parameter.deviceName());
         viewModel.setControllerName(parameter.controller()
                 .getName());
-        viewModel.setLabel(parameter.label());
+        // The source device is unique in this dialog, so its name is carried by the column title.
+        viewModel.setLabel(parameter.controller()
+                .getName());
         viewModel.setDetail(parameter.detail());
         viewModel.setController(parameter.controller());
         return viewModel;
@@ -466,7 +559,8 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         viewModel.setSourceDeviceName(source.deviceName());
         viewModel.setSourceControllerName(source.controller()
                 .getName());
-        viewModel.setSourceLabel(source.label());
+        viewModel.setSourceLabel(source.controller()
+                .getName());
         viewModel.setSourceController(source.controller());
         return viewModel;
     }
@@ -510,7 +604,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         if (selected == null || getModel() == null) {
             return;
         }
-        String key = parameterKey(selected.getDeviceName(), selected.getControllerName());
+        String key = parameterKey(selected.getDeviceName(), selected.getController());
         boolean highlightChanged = !java.util.Objects.equals(highlightedSourceKey, key);
         highlightedSourceKey = key;
         if (highlightChanged) {
@@ -535,14 +629,18 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         });
     }
 
-    private boolean onBindingDropped(ModulationTargetViewModel target, String sourceDevice, String sourceController) {
-        if (target == null) {
+    private boolean onBindingDropped(ModulationTargetViewModel target, SourceRef draggedSource) {
+        if (target == null || draggedSource == null) {
             return false;
         }
         ModulationParameterViewModel source = getModel().getSourceParameters()
                 .stream()
-                .filter(parameter -> sourceDevice.equals(parameter.getDeviceName())
-                        && sourceController.equals(parameter.getControllerName()))
+                .filter(parameter -> draggedSource.deviceName()
+                        .equals(parameter.getDeviceName())
+                        && parameter.getController() != null
+                        && draggedSource.controllerKey()
+                                .equals(parameter.getController()
+                                        .getKey()))
                 .findFirst()
                 .orElse(null);
         if (source == null) {
@@ -578,8 +676,160 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         }
         return getModel().getTargets()
                 .stream()
-                .anyMatch(target -> target.findBindingFrom(source.getDeviceName(), source.getControllerName())
+                .anyMatch(target -> target.findBindingFrom(source.getDeviceName(), source.getController())
                         .isPresent());
+    }
+
+    // ------------------------------------------------------------------
+    // Target Current value editing (left button drag)
+    // ------------------------------------------------------------------
+    static int valueFromDrag(int startValue, double startScreenY, double currentScreenY, int min, int max) {
+        if (max <= min) {
+            return min;
+        }
+        double range = max - min;
+        double delta = (startScreenY - currentScreenY) * range / TARGET_VALUE_DRAG_PIXELS;
+        int value = (int) Math.round(startValue + delta);
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private int initialTargetValue(ModulationTargetViewModel target, int min, int max) {
+        if (target.getCurrentValue() == null || target.getCurrentValue()
+                .isBlank()) {
+            return min;
+        }
+        try {
+            return Math.max(min, Math.min(max, Integer.parseInt(target.getCurrentValue()
+                    .trim())));
+        } catch (NumberFormatException e) {
+            return min;
+        }
+    }
+
+    private void beginTargetValueCapture(TargetValueCell cell, ModulationTargetViewModel target, double screenY) {
+        if (target == null || target.getController() == null) {
+            return;
+        }
+        stopTargetValueCapture();
+        MidiDeviceController controller = target.getController();
+        captureMinValue = controller.getMinValue();
+        captureMaxValue = controller.getMaxValue();
+        captureStartValue = initialTargetValue(target, captureMinValue, captureMaxValue);
+        captureLastValue = captureStartValue;
+        captureStartScreenY = screenY;
+        captureTarget = target;
+        captureCell = cell;
+        cell.setCaptureActive(true);
+        Scene scene = cell.getScene();
+        if (scene == null) {
+            scene = targetTable == null ? null : targetTable.getScene();
+        }
+        if (scene != null) {
+            captureScene = scene;
+            capturePreviousCursor = scene.getCursor();
+            scene.setCursor(Cursor.V_RESIZE);
+            captureMouseDraggedHandler = event -> {
+                if (captureTarget == null) {
+                    return;
+                }
+                // Do not stop here on button flags: JavaFX drag events can report stale flags.
+                // The left-button release is handled by the dedicated filter below.
+                int value = valueFromDrag(captureStartValue, captureStartScreenY, event.getScreenY(),
+                        captureMinValue, captureMaxValue);
+                if (value != captureLastValue) {
+                    captureLastValue = value;
+                    applyTargetValue(captureTarget, value);
+                }
+                event.consume();
+            };
+            captureMouseReleasedHandler = event -> {
+                if (captureTarget != null
+                        && (event.getButton() == MouseButton.PRIMARY || event.getButton() == MouseButton.NONE)) {
+                    stopTargetValueCapture();
+                    event.consume();
+                }
+            };
+            scene.addEventFilter(MouseEvent.MOUSE_DRAGGED, captureMouseDraggedHandler);
+            scene.addEventFilter(MouseEvent.MOUSE_RELEASED, captureMouseReleasedHandler);
+        }
+    }
+
+    private void applyTargetValue(ModulationTargetViewModel target, int value) {
+        target.setCurrentValue(Integer.toString(value));
+        if (midiRouter != null && target.getController() != null) {
+            try {
+                midiRouter.sendControllerValueToMainDestination(target.getController(), value);
+            } catch (RuntimeException e) {
+                log.error("Unable to send value {} to target controller '{}'", value, target.getLabel(), e);
+            }
+        } else {
+            log.warn("Unable to send value {} to target controller '{}': MIDI router unavailable", value, target.getLabel());
+        }
+    }
+
+    /**
+     * Package-private entry point used by tests to simulate editing a target value.
+     */
+    void sendTargetValue(ModulationTargetViewModel target, int value) {
+        if (target == null || target.getController() == null) {
+            return;
+        }
+        int clamped = Math.max(target.getController()
+                .getMinValue(), Math.min(target.getController()
+                        .getMaxValue(), value));
+        applyTargetValue(target, clamped);
+    }
+
+    private void stopTargetValueCapture() {
+        if (captureCell != null) {
+            captureCell.setCaptureActive(false);
+        }
+        if (captureScene != null) {
+            if (captureMouseDraggedHandler != null) {
+                captureScene.removeEventFilter(MouseEvent.MOUSE_DRAGGED, captureMouseDraggedHandler);
+            }
+            if (captureMouseReleasedHandler != null) {
+                captureScene.removeEventFilter(MouseEvent.MOUSE_RELEASED, captureMouseReleasedHandler);
+            }
+            captureScene.setCursor(capturePreviousCursor == null ? Cursor.DEFAULT : capturePreviousCursor);
+        }
+        captureScene = null;
+        captureMouseDraggedHandler = null;
+        captureMouseReleasedHandler = null;
+        capturePreviousCursor = null;
+        captureCell = null;
+        captureTarget = null;
+    }
+
+    private final class TargetValueCell extends TableCell<ModulationTargetViewModel, String> {
+        TargetValueCell() {
+            getStyleClass().add("targetValueCell");
+            setOnMousePressed(event -> {
+                if (event.getButton() == MouseButton.PRIMARY) {
+                    ModulationTargetViewModel target = getTableRow() == null ? null : getTableRow().getItem();
+                    if (target != null && target.getController() != null) {
+                        beginTargetValueCapture(this, target, event.getScreenY());
+                        event.consume();
+                    }
+                }
+            });
+        }
+
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            ModulationTargetViewModel target = empty || getTableRow() == null ? null : getTableRow().getItem();
+            if (target == null) {
+                setText(null);
+                return;
+            }
+            String value = target.getCurrentValue();
+            setText(value == null ? "" : value);
+        }
+
+        void setCaptureActive(boolean active) {
+            pseudoClassStateChanged(PSEUDO_CAPTURING, active);
+        }
     }
 
     private final class SourceIndicatorCell extends TableCell<ModulationParameterViewModel, String> {
@@ -773,7 +1023,6 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             inserted = true;
         }
         parameter.setCurrentValue(Integer.toString(value));
-        sourceTable.refresh();
         selectSource(parameter);
         return inserted;
     }
@@ -790,7 +1039,6 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             inserted = true;
         }
         target.setCurrentValue(Integer.toString(value));
-        targetTable.refresh();
         selectTarget(target);
         return inserted;
     }
@@ -826,7 +1074,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         if (existing != null) {
             return existing;
         }
-        String uniqueName = uniqueControllerName(deviceName, incoming.getName());
+        String uniqueName = uniqueControllerName(deviceName, incoming.getKey(), incoming.getName());
         return uniqueName.equals(incoming.getName()) ? incoming : incoming.withName(uniqueName);
     }
 
@@ -844,19 +1092,22 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         return null;
     }
 
-    private String uniqueControllerName(String deviceName, String baseName) {
+    private String uniqueControllerName(String deviceName, ControllerKey key, String baseName) {
         String candidate = baseName;
         int suffix = 2;
-        while (isControllerNameUsed(deviceName, null, candidate)) {
+        while (isControllerNameUsed(deviceName, key, candidate, key.type())) {
             candidate = baseName + " (" + suffix++ + ")";
         }
         return candidate;
     }
 
-    private boolean isControllerNameUsed(String deviceName, ControllerKey excludedKey, String name) {
+    private boolean isControllerNameUsed(String deviceName, ControllerKey excludedKey, String name, ControllerValueType type) {
         for (ModulationParameterViewModel parameter : getModel().getSourceParameters()) {
             if (deviceName.equals(parameter.getDeviceName())
                     && (excludedKey == null || !sameKey(parameter.getController(), excludedKey))
+                    && parameter.getController() != null
+                    && parameter.getController()
+                            .getType() == type
                     && name.equals(parameter.getControllerName())) {
                 return true;
             }
@@ -864,6 +1115,9 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         for (ModulationTargetViewModel target : getModel().getTargets()) {
             if (deviceName.equals(target.getDeviceName())
                     && (excludedKey == null || !sameKey(target.getController(), excludedKey))
+                    && target.getController() != null
+                    && target.getController()
+                            .getType() == type
                     && name.equals(target.getControllerName())) {
                 return true;
             }
@@ -875,7 +1129,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         ModulationParameter value = new ModulationParameter(deviceName, controller);
         parameter.setDeviceName(deviceName);
         parameter.setControllerName(controller.getName());
-        parameter.setLabel(value.label());
+        parameter.setLabel(controller.getName());
         parameter.setDetail(value.detail());
         parameter.setController(controller);
     }
@@ -884,7 +1138,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         ModulationParameter value = new ModulationParameter(deviceName, controller);
         target.setDeviceName(deviceName);
         target.setControllerName(controller.getName());
-        target.setLabel(value.label());
+        target.setLabel(controller.getName());
         target.setDetail(value.detail());
         target.setController(controller);
     }
@@ -998,8 +1252,9 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
                 initial = "";
                 continue;
             }
-            if (isControllerNameUsed(deviceName, key, candidate)) {
-                GenericDialogController.warn("Invalid name", "Another controller of '%s' is already named '%s'.".formatted(deviceName, candidate));
+            if (isControllerNameUsed(deviceName, key, candidate, controller.getType())) {
+                GenericDialogController.warn("Invalid name", "Another %s controller of '%s' is already named '%s'.".formatted(
+                        controller.getType(), deviceName, candidate));
                 initial = candidate;
                 continue;
             }
@@ -1023,7 +1278,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
                 if (deviceName.equals(binding.getSourceDeviceName()) && sameKey(binding.getSourceController(), key)) {
                     binding.setSourceController(renamed);
                     binding.setSourceControllerName(renamed.getName());
-                    binding.setSourceLabel(new ModulationParameter(deviceName, renamed).label());
+                    binding.setSourceLabel(renamed.getName());
                 }
             }
         }
@@ -1043,15 +1298,29 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             return Optional.empty();
         }
         String payload = content.substring(DRAG_PREFIX.length());
-        int separator = payload.indexOf(DRAG_SEPARATOR);
-        if (separator < 0) {
+        int deviceSeparator = payload.indexOf(DRAG_SEPARATOR);
+        if (deviceSeparator < 0) {
             return Optional.empty();
         }
-        return Optional.of(new SourceRef(payload.substring(0, separator), payload.substring(separator + 1)));
+        int typeSeparator = payload.indexOf(DRAG_SEPARATOR, deviceSeparator + 1);
+        if (typeSeparator < 0) {
+            return Optional.empty();
+        }
+        String deviceName = payload.substring(0, deviceSeparator);
+        String typeName = payload.substring(deviceSeparator + 1, typeSeparator);
+        String identity = payload.substring(typeSeparator + 1);
+        try {
+            ControllerValueType type = ControllerValueType.valueOf(typeName);
+            return Optional.of(new SourceRef(deviceName, new ControllerKey(type, identity)));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
-    private static String parameterKey(String deviceName, String controllerName) {
-        return deviceName + DRAG_SEPARATOR + controllerName;
+    private static String parameterKey(String deviceName, MidiDeviceController controller) {
+        ControllerKey key = controller.getKey();
+        return deviceName + DRAG_SEPARATOR + key.type()
+                .name() + DRAG_SEPARATOR + key.identity();
     }
 
     private static String rootCauseMessage(Throwable error) {
@@ -1114,14 +1383,14 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             });
             chip.getChildren()
                     .addAll(label, removeButton);
-            if (highlightedSourceKey != null && highlightedSourceKey.equals(
-                    parameterKey(binding.getSourceDeviceName(), binding.getSourceControllerName()))) {
+            if (highlightedSourceKey != null && binding.getSourceController() != null && highlightedSourceKey.equals(
+                    parameterKey(binding.getSourceDeviceName(), binding.getSourceController()))) {
                 chip.pseudoClassStateChanged(PSEUDO_HIGHLIGHTED, true);
             }
             return chip;
         }
     }
 
-    private record SourceRef(String deviceName, String controllerName) {
+    private record SourceRef(String deviceName, ControllerKey controllerKey) {
     }
 }

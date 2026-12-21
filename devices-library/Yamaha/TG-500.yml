@@ -13,13 +13,16 @@ macros:
   - "Drum voice Internal 1()  : 2C5 : F0 43 20 7A 'LM  0065DR' 0000000000000000000000000000 00 3F      F7"
   - "Drum voice Internal 2()  : 2C5 : F0 43 20 7A 'LM  0065DR' 0000000000000000000000000000 03 3F      F7"
   - "Drum voice Edit Buffer() : 2C5 : F0 43 20 7A 'LM  0065DR' 0000000000000000000000000000 7F 3F      F7"
+  # The voice and the drum voice have independent edit buffers; a backup of the edited state reads both.
+  - "Voice Edit Buffers()     : Voice Edit Buffer();Drum voice Edit Buffer()"
   - "Performance(perf)        : 122 : F0 43 20 7A 'LM  0065PF' 0000000000000000000000000000 00 perf    F7"
   - "Performance Edit Buffer(): 122 : F0 43 20 7A 'LM  0065PF' 0000000000000000000000000000 7F 00   F7"
   - "Multi(channel)           : 120 : F0 43 20 7A 'LM  0065MU' 0000000000000000000000000000 00 channel F7"
+  - "Multi Edit Buffer()      : 120 : F0 43 20 7A 'LM  0065MU' 0000000000000000000000000000 7F 00   F7"
   - "AllMulti()               : Multi([0-15])"
   - "AllVoiceInternal1()      : Voice Internal 1([0-62])"
   - "AllVoiceInternal2()      : Voice Internal 2([0-62])"
-  - "AllVoiceEditBuffer()     : Voice Edit Buffer([0-62])"
+  - "AllVoiceEditBuffer()     : Voice Edit Buffer()"
   - "AllPerformances()        : Performance([0-63])"
   - "Everything()             : System Setup();AllVoiceInternal1();AllVoiceInternal2();AllVoiceEditBuffer();AllPerformances();AllMulti()"
   - "PatchName()              : Voice Edit Buffer() : YamahaMapper"
@@ -27,10 +30,13 @@ macros:
   - "PerformanceName()        : Performance Edit Buffer() : YamahaMapper"
   - # TG500 Data parameter change is in chapter 3.1.1 in the manual
   - "ParameterChange(grp,sgrp,msb,lsb,vmsb,vlsb)    : F0 43 10 29 grp sgrp msb lsb vmsb vlsb F7"
-  - "NormalVoiceParam(msb,lsb,vmsb,vlsb)            : ParameterChange(2,0,msb,lsb,vmsb,vlsb)"
-  # Switch Remote: SW1 is the PLAY MODE key, it cycles VCE -> MULTI -> PFM.
-  # Values for a panel key: 40 7F = on (press), 00 3F = off (release).
-  - "SW1(v)                                         : F0 43 10 29 08 00 00 00 v F7"
+  - "NormalVoiceParam(addrmsb,addrlsb,vmsb,vlsb)    : ParameterChange($02,$00,addrmsb,addrlsb,vmsb,vlsb)"
+  # Switch Remote: CMD_SWITCH = F0 43 10 29 08 00 <switch msb lsb> <value msb lsb> F7.
+  # SW1 is the PLAY MODE key: switch 00 00, press 40 7F, release 00 3F.
+  - "CmdSwitch(swMsb,swLsb,valMsb,valLsb)           : F0 43 10 29 08 00 swMsb swLsb valMsb valLsb F7"
+  - "SW1(msb,lsb)                                   : CmdSwitch($00,$00,msb,lsb)"
+  - "SW1Press()                                     : SW1($40,$7F)"
+  - "SW1Release()                                   : SW1($00,$3F)"
   # The play mode follows the selected sound: a Voice bank enters Voice mode, a
   # Performance bank enters Performance mode, a Multi bank enters Multi mode.
   # No mode command is needed before a preset selection.
@@ -65,7 +71,7 @@ categories:
 #
 deviceModes:
   Voice:
-    backupCommand: Voice Edit Buffer()
+    backupCommand: Voice Edit Buffers()
     queryName: PatchName()
     midiChannels: 0
     banks:
@@ -132,6 +138,7 @@ deviceModes:
         command: "$0044"
         #presetDomain: 0-63
   Multi:
+    backupCommand: Multi Edit Buffer()
     midiChannels: 0-15
     banks:
       "Internal Multi":
@@ -212,8 +219,68 @@ patchOverrides:
         value: CK701 # Checksum
 
 controllers:
-  - "01                            | Modulation  | CC           | 0 | 127"
-  - "0B                            | Expression  | CC           | 0 | 127"
-  - "40                            | Sustain     | CC           | 0 | 127"
-  - "NormalVoiceParam(01,0B,0,lsb) | Filter Freq | SYSEX | 0 | 127"
-  - "NormalVoiceParam(01,05,0,lsb) | Filter Res | SYSEX | 0 | 99"
+  # Standard MIDI channel messages.
+  # The SY85 front faders F1-F4 send CC16-19 (F5-F8 are internal only):
+  # F1 = EF CS1, F2 = EF CS2, F3 = CS3, F4 = CS4.
+  - "01                            | Modulation             | CC    | 0 | 127"
+  - "02                            | Breath Controller      | CC    | 0 | 127"
+  - "04                            | Foot Controller        | CC    | 0 | 127"
+  - "05                            | Portamento Time        | CC    | 0 | 127"
+  - "06                            | Data Entry MSB         | CC    | 0 | 127"
+  - "07                            | Volume                 | CC    | 0 | 127"
+  - "08                            | Balance                | CC    | 0 | 127"
+  - "0A                            | Pan                    | CC    | 0 | 127"
+  - "0B                            | Expression             | CC    | 0 | 127"
+  - "0C                            | Effect Control 1 (CC12)| CC    | 0 | 127"
+  - "0D                            | Effect Control 2 (CC13)| CC    | 0 | 127"
+  - "10                            | Effect Control 1 (EF CS1)| CC  | 0 | 127"
+  - "11                            | Effect Control 2 (EF CS2)| CC  | 0 | 127"
+  - "12                            | MIDI Control 3 (CS3)   | CC    | 0 | 127"
+  - "13                            | MIDI Control 4 (CS4)   | CC    | 0 | 127"
+  - "26                            | Data Entry LSB         | CC    | 0 | 127"
+  - "40                            | Sustain                | CC    | 0 | 127"
+  - "41                            | Portamento Switch      | CC    | 0 | 127"
+  - "42                            | Sostenuto              | CC    | 0 | 127"
+  - "43                            | Soft Pedal             | CC    | 0 | 127"
+  - "44                            | Legato Footswitch      | CC    | 0 | 127"
+  - "45                            | Hold 2                 | CC    | 0 | 127"
+  - "46                            | Sound Variation        | CC    | 0 | 127"
+  - "47                            | Filter Resonance       | CC    | 0 | 127"
+  - "48                            | Release Time           | CC    | 0 | 127"
+  - "49                            | Attack Time            | CC    | 0 | 127"
+  - "4A                            | Filter Cutoff             | CC    | 0 | 127"
+  - "4B                            | Sound Control 6        | CC    | 0 | 127"
+  - "4C                            | Sound Control 7        | CC    | 0 | 127"
+  - "4D                            | Sound Control 8        | CC    | 0 | 127"
+  - "4E                            | Sound Control 9        | CC    | 0 | 127"
+  - "4F                            | Sound Control 10       | CC    | 0 | 127"
+  - "50                            | General Purpose 5      | CC    | 0 | 127"
+  - "51                            | General Purpose 6      | CC    | 0 | 127"
+  - "52                            | General Purpose 7      | CC    | 0 | 127"
+  - "53                            | General Purpose 8      | CC    | 0 | 127"
+  - "54                            | Portamento Control     | CC    | 0 | 127"
+  - "5B                            | Reverb Send            | CC    | 0 | 127"
+  - "5C                            | Tremolo Depth          | CC    | 0 | 127"
+  - "5D                            | Chorus Send            | CC    | 0 | 127"
+  - "5E                            | Variation Send         | CC    | 0 | 127"
+  - "5F                            | Phaser Depth           | CC    | 0 | 127"
+  - "60                            | Data Increment         | CC    | 0 | 127"
+  - "61                            | Data Decrement         | CC    | 0 | 127"
+  # CMD_PARAM normal voice parameters (table 02, subgroup 00).
+  # The parameter number is a 14-bit value sent as two 7-bit bytes: 139 = 01 0B, 133 = 01 05.
+  - "NormalVoiceParam($01,$0B,$00,lsb) | Filter Cutoff       | SYSEX | 0 | 127"
+  - "NormalVoiceParam($01,$05,$00,lsb) | Filter Resonance    | SYSEX | 0 | 99"
+  - "NormalVoiceParam($01,$04,$00,lsb) | Filter Type         | SYSEX | 0 | 5"
+  - "NormalVoiceParam($01,$0A,$00,lsb) | Filter Band Width   | SYSEX | 0 | 127"
+  - "NormalVoiceParam($00,$55,$00,lsb) | Voice Level         | SYSEX | 0 | 127"
+  - "NormalVoiceParam($00,$56,$00,lsb) | Effect Send         | SYSEX | 0 | 127"
+  - "NormalVoiceParam($00,$4D,$00,lsb) | Pitch Bend Range    | SYSEX | 0 | 12"
+  - "NormalVoiceParam($00,$4E,$00,lsb) | Volume Low Limit    | SYSEX | 0 | 127"
+  - "NormalVoiceParam($00,$68,$00,lsb) | LFO Speed           | SYSEX | 0 | 99"
+  - "NormalVoiceParam($00,$69,$00,lsb) | LFO Delay           | SYSEX | 0 | 99"
+  - "NormalVoiceParam($00,$6A,$00,lsb) | LFO Pitch Depth     | SYSEX | 0 | 127"
+  - "NormalVoiceParam($00,$6B,$00,lsb) | LFO Amplitude Depth | SYSEX | 0 | 127"
+  - "NormalVoiceParam($00,$6C,$00,lsb) | LFO Filter Depth    | SYSEX | 0 | 127"
+  - "NormalVoiceParam($00,$73,$00,lsb) | AEG Rate 1          | SYSEX | 0 | 63"
+  - "NormalVoiceParam($00,$77,$00,lsb) | AEG Release Rate    | SYSEX | 0 | 63"
+  - "NormalVoiceParam($00,$58,msb,lsb) | Wave Number         | SYSEX | 0 | 244"

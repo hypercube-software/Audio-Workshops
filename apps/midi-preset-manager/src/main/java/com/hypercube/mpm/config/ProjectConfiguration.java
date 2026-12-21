@@ -90,34 +90,62 @@ public class ProjectConfiguration {
         Map<String, ModulationMatrix> merged = new java.util.LinkedHashMap<>();
         for (ModulationMatrix matrix : modulationMatrices) {
             String key = matrix.getSourceDevice() + "\u0000" + matrix.getTargetDevice();
-            Map<String, String> renamedMappings = new java.util.LinkedHashMap<>();
-            matrix.asMap()
-                    .forEach((sourceController, targetController) -> {
+            List<Map<String, String>> renamedMappings = new ArrayList<>();
+            if (matrix.getMappings() != null) {
+                for (Map<String, String> entry : matrix.getMappings()) {
+                    if (entry == null) {
+                        continue;
+                    }
+                    entry.forEach((sourceController, targetController) -> {
+                        if (sourceController == null || targetController == null) {
+                            return;
+                        }
                         String mappedSource = targetName.equals(matrix.getSourceDevice())
                                 ? renames.getOrDefault(sourceController, sourceController)
                                 : sourceController;
                         String mappedTarget = targetName.equals(matrix.getTargetDevice())
                                 ? renames.getOrDefault(targetController, targetController)
                                 : targetController;
-                        renamedMappings.put(mappedSource, mappedTarget);
+                        addMappingIfAbsent(renamedMappings, mappedSource, mappedTarget);
                     });
-            matrix.setMappings(renamedMappings.entrySet()
-                    .stream()
-                    .map(entry -> Map.<String, String>of(entry.getKey(), entry.getValue()))
-                    .collect(Collectors.toList()));
+                }
+            }
+            matrix.setMappings(renamedMappings);
             ModulationMatrix existing = merged.get(key);
             if (existing == null) {
                 merged.put(key, matrix);
             } else {
-                Map<String, String> mappings = new java.util.LinkedHashMap<>(existing.asMap());
-                mappings.putAll(renamedMappings);
-                existing.setMappings(mappings.entrySet()
-                        .stream()
-                        .map(entry -> Map.<String, String>of(entry.getKey(), entry.getValue()))
-                        .collect(Collectors.toList()));
+                List<Map<String, String>> combined = new ArrayList<>(existing.getMappings() == null
+                        ? List.of()
+                        : existing.getMappings());
+                for (Map<String, String> entry : renamedMappings) {
+                    entry.forEach((sourceController, targetController) -> addMappingIfAbsent(combined,
+                            sourceController, targetController));
+                }
+                existing.setMappings(combined);
             }
         }
         modulationMatrices = new ArrayList<>(merged.values());
+    }
+
+    private static void addMappingIfAbsent(List<Map<String, String>> mappings,
+                                           String sourceController,
+                                           String targetController) {
+        for (Map<String, String> entry : mappings) {
+            if (entry == null || entry.size() != 1) {
+                continue;
+            }
+            Map.Entry<String, String> existing = entry.entrySet()
+                    .iterator()
+                    .next();
+            if (java.util.Objects.equals(existing.getKey(), sourceController)
+                    && java.util.Objects.equals(existing.getValue(), targetController)) {
+                return;
+            }
+        }
+        Map<String, String> mapping = new java.util.LinkedHashMap<>();
+        mapping.put(sourceController, targetController);
+        mappings.add(mapping);
     }
 
     /**

@@ -93,4 +93,6 @@ stored value is clamped to a per-parameter maximum `M`, not rescaled.
   chapter and in the cautions.
 - The effect value is `min(v, M)` on the stored byte. A time or a frequency is a table index; the
   book gives the displayed range and says that the stored value is an index.
+- The *Param* column is a decimal 14-bit value carried over 2 bytes of 7 bits, high bits first:
+  parameter 139 is `01 0B`, never `00 8B` (`8B` is not a valid MIDI data byte).
 - The examples use device 1 (`n` = 0). A real device number replaces the byte in the same position.

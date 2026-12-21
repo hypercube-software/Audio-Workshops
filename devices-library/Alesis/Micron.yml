@@ -93,8 +93,8 @@ controllers:
   - "01   | Modulation  | CC           | 0 | 127"
   - "0B   | Expression  | CC           | 0 | 127"
   - "40   | Sustain     | CC           | 0 | 127" 
-  - "002C | Filter Freq | NRPN_MSB_LSB | 0 | 1023"
-  - "002D | Filter Res  | NRPN_MSB_LSB | 0 | 100"
+  - "002C | Filter Cutoff | NRPN_MSB_LSB | 0 | 1023"
+  - "002D | Filter Resonance  | NRPN_MSB_LSB | 0 | 100"
   - "0009 | FM 1        | NRPN_MSB_LSB | 0 | 1000" # FM Amount
   - "001D | VCO 1 Level | NRPN_MSB_LSB | 0 | 100"
   - "001E | VCO 2 Level | NRPN_MSB_LSB | 0 | 100"
@@ -110,7 +110,7 @@ controllers:
   - "0055 | VCF Release | NRPN_MSB_LSB | 0 | 255"  
   - "006A | LFO 1 Rate  | NRPN_MSB_LSB | 0 | 1023"
   - "006E | LFO 2 Rate  | NRPN_MSB_LSB | 0 | 1023"
-  - "00E6 | Reverb Level| NRPN_MSB_LSB | -50 | 50" # FX Balance
+  - "0166 | Reverb Level| NRPN_MSB_LSB | -50 | 50" # FX Balance, NRPN 230 (1 * 128 + 102)
   - "006c | Reverb Time | NRPN_MSB_LSB | 0 | 100"
   - "0070 | Chorus      | NRPN_MSB_LSB | 0 | 100"
   

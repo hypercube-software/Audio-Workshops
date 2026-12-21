@@ -12,6 +12,8 @@ public class CustomMidiEvent extends MidiEvent {
 
     public static final int NRPN_MSB_PARAM = 0x63;
     public static final int NRPN_LSB_PARAM = 0x62;
+    public static final int RPN_MSB_PARAM = 0x65;
+    public static final int RPN_LSB_PARAM = 0x64;
     public static final int NRPN_MSB_VALUE = 0x06;
     public static final int NRPN_LSB_VALUE = 0x26;
 
@@ -68,6 +70,10 @@ public class CustomMidiEvent extends MidiEvent {
                         return "%s NRPN MSB PARAM %d".formatted(getHexValues(), value);
                     } else if (id == NRPN_LSB_PARAM) {
                         return "%s NRPN LSB PARAM %d".formatted(getHexValues(), value);
+                    } else if (id == RPN_MSB_PARAM) {
+                        return "%s RPN MSB PARAM %d".formatted(getHexValues(), value);
+                    } else if (id == RPN_LSB_PARAM) {
+                        return "%s RPN LSB PARAM %d".formatted(getHexValues(), value);
                     } else if (id == NRPN_MSB_VALUE) {
                         return "%s NRPN MSB VALUE %d".formatted(getHexValues(), value);
                     } else if (id == NRPN_LSB_VALUE) {

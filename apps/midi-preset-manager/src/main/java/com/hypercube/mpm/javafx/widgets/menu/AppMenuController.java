@@ -16,6 +16,7 @@ import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.log.LogDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.log.LogDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.modulation.ModulationMatrixDialog;
+import com.hypercube.mpm.javafx.widgets.dialog.modulation.ModulationMatrixDialogController;
 import com.hypercube.mpm.midi.ModulationMatrixKind;
 import com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialog;
@@ -72,6 +73,8 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     NetworkServerService networkServerService;
 
     private LogDialogController logDialogController;
+    private ModulationMatrixDialogController modulationMatrixDialog;
+    private ModulationMatrixKind modulationMatrixKind;
 
     @PostConstruct
     public void init() {
@@ -374,15 +377,39 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
 
     @FXML
     public void onMenuModulationMatrix(ActionEvent event) {
-        var dlg = DialogController.buildDialog(ModulationMatrixDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
-        dlg.show();
+        showModulationMatrix(ModulationMatrixKind.INPUTS);
     }
 
     @FXML
     public void onMenuDawModulationMatrix(ActionEvent event) {
-        var dlg = DialogController.buildDialog(ModulationMatrixDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
-        dlg.configure(ModulationMatrixKind.DAW);
-        dlg.show();
+        showModulationMatrix(ModulationMatrixKind.DAW);
+    }
+
+    private void showModulationMatrix(ModulationMatrixKind kind) {
+        ModulationMatrixKind requested = kind == null ? ModulationMatrixKind.INPUTS : kind;
+        if (modulationMatrixDialog != null
+                && modulationMatrixDialog.getDialogStage() != null
+                && modulationMatrixDialog.getDialogStage()
+                        .isShowing()) {
+            if (modulationMatrixKind != requested) {
+                modulationMatrixKind = requested;
+                modulationMatrixDialog.configure(requested);
+            }
+            Stage stage = modulationMatrixDialog.getDialogStage();
+            if (stage.isIconified()) {
+                stage.setIconified(false);
+            }
+            stage.toFront();
+            stage.requestFocus();
+            return;
+        }
+        modulationMatrixKind = requested;
+        modulationMatrixDialog = DialogController.buildDialog(ModulationMatrixDialog.class,
+                JavaFXApplication.getMainStage(), DialogIcon.NONE, false);
+        if (requested == ModulationMatrixKind.DAW) {
+            modulationMatrixDialog.configure(requested);
+        }
+        modulationMatrixDialog.show();
     }
 
 

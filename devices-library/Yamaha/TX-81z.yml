@@ -8,7 +8,11 @@ presetNaming: STANDARD
 macros:
   - "VMEM() : 1008 : F0 43 20 04 F7"                 # Voice Memory Bulk
   - "PMEM() : 0992 : F0 43 20 7E 'LM  8976PM' F7"    # 32 Performance Bulk
-  - "SCED() : 008E : F0 43 20 7E 'LM  8976AE' F7"    # ACED + VCED Edit buffer
+  - "VCED() : 0065 : F0 43 20 03 F7"                 # Voice edit buffer
+  - "ACED() : 0029 : F0 43 20 7E 'LM  8976AE' F7"    # Additional voice edit buffer
+  # A backup reads VCED then ACED; a restore writes them in the same order because a VCED block
+  # received alone initialises the ACED buffer with its default values.
+  - "SCED() : VCED();ACED()"                         # VCED + ACED edit buffer
   - "PCED() : 0080 : F0 43 20 7E 'LM  8976PE' F7"    # Performance Edit Buffer
 
   - "System Data()                     : 002D : F0 43 20 7E 'LM  8976S0' F7"
@@ -17,9 +21,13 @@ macros:
   - "Micro Tune Octave()               : 002A : F0 43 20 7E 'LM  MCRTE0' F7"
   - "Micro Tune Full Keyboard()        : 0112 : F0 43 20 7E 'LM  MCRTE1' F7"
   - "Everything()                      : System Data();Program Change Table();Effect Data();Micro Tune Octave();Micro Tune Full Keyboard();VMEM();PMEM();SCED();PCED()"
-  # VCED params
-  - "OP1_FREQ(v)                       : - :  F0 43 10 12 32 v F7" # CRS, value in the range [0-63]
-  - "getVoiceName()                    : SCED() : YamahaVoiceMapper"
+  # Parameter changes (8 bytes): group byte 12 = VCED, 13 = ACED and remote switch, 10 = PCED.
+  - "VCEDParam(param,value)            : F0 43 10 12 param value F7"
+  - "ACEDParam(param,value)            : F0 43 10 13 param value F7"
+  - "PCEDParam(param,value)            : F0 43 10 10 param value F7"
+  - "RemoteSwitch(param,value)         : F0 43 10 13 param value F7"
+  - "OP1_FREQ(v)                       : F0 43 10 12 32 v F7" # CRS, value in the range [0-63]
+  - "getVoiceName()                    : VCED() : YamahaVoiceMapper"
   - "getPerformanceName()              : PCED() : YamahaPerformanceMapper"
   # The TX-81z does not support Bank Select, so we have to change the PrgChgTable to be able to select all the patches from the limited range of program change [0-127]
   # See page 77 of manual
@@ -87,18 +95,101 @@ deviceModes:
 mappers:
   YamahaVoiceMapper:
     fields:
+      # VCED bulk: F0 43 0n 03 00 5D <93 bytes> cs F7, name starts at parameter 77
       name:
         type: STRING
-        offset: $7C
+        offset: $53
         size: 10
   YamahaPerformanceMapper:
     fields:
+      # PCED bulk: F0 43 0n 7E 00 78 'LM  8976PE' <110 bytes> cs F7
       name:
         type: STRING
         offset: $74
         size: 10
 
 controllers:
-  - "01   | Modulation  | CC           | 0 | 127"
-  - "0B   | Expression  | CC           | 0 | 127"
-  - "40   | Sustain     | CC           | 0 | 127"        
+  # Standard MIDI channel messages
+  - "01     | Modulation                 | CC           | 0 | 127"
+  - "02     | Breath Controller          | CC           | 0 | 127"
+  - "04     | Foot Controller            | CC           | 0 | 127"
+  - "05     | Portamento Time            | CC           | 0 | 127"
+  - "06     | Data Entry MSB             | CC           | 0 | 127"
+  - "07     | Volume                     | CC           | 0 | 127"
+  - "08     | Balance                    | CC           | 0 | 127"
+  - "0A     | Pan                        | CC           | 0 | 127"
+  - "0B     | Expression                 | CC           | 0 | 127"
+  - "0C     | Effect Control 1           | CC           | 0 | 127"
+  - "0D     | Effect Control 2           | CC           | 0 | 127"
+  - "10     | General Purpose 1          | CC           | 0 | 127"
+  - "11     | General Purpose 2          | CC           | 0 | 127"
+  - "12     | General Purpose 3          | CC           | 0 | 127"
+  - "13     | General Purpose 4          | CC           | 0 | 127"
+  - "26     | Data Entry LSB             | CC           | 0 | 127"
+  - "40     | Sustain                    | CC           | 0 | 127"
+  - "41     | Portamento Switch          | CC           | 0 | 127"
+  - "42     | Sostenuto                  | CC           | 0 | 127"
+  - "43     | Soft Pedal                 | CC           | 0 | 127"
+  - "44     | Legato Footswitch          | CC           | 0 | 127"
+  - "45     | Hold 2                     | CC           | 0 | 127"
+  - "46     | Sound Variation            | CC           | 0 | 127"
+  - "47     | Filter Resonance           | CC           | 0 | 127"
+  - "48     | Release Time               | CC           | 0 | 127"
+  - "49     | Attack Time                | CC           | 0 | 127"
+  - "4A     | Filter Cutoff                 | CC           | 0 | 127"
+  - "4B     | Sound Control 6            | CC           | 0 | 127"
+  - "4C     | Sound Control 7            | CC           | 0 | 127"
+  - "4D     | Sound Control 8            | CC           | 0 | 127"
+  - "4E     | Sound Control 9            | CC           | 0 | 127"
+  - "4F     | Sound Control 10           | CC           | 0 | 127"
+  - "50     | General Purpose 5          | CC           | 0 | 127"
+  - "51     | General Purpose 6          | CC           | 0 | 127"
+  - "52     | General Purpose 7          | CC           | 0 | 127"
+  - "53     | General Purpose 8          | CC           | 0 | 127"
+  - "54     | Portamento Control         | CC           | 0 | 127"
+  - "5B     | Reverb Send                | CC           | 0 | 127"
+  - "5C     | Tremolo Depth              | CC           | 0 | 127"
+  - "5D     | Chorus Send                | CC           | 0 | 127"
+  - "5E     | Variation Send             | CC           | 0 | 127"
+  - "5F     | Phaser Depth               | CC           | 0 | 127"
+  - "60     | Data Increment             | CC           | 0 | 127"
+  - "61     | Data Decrement             | CC           | 0 | 127"
+  # VCED operator parameters (OP4, OP3, OP2, OP1)
+  - "VCEDParam($00,lsb) | OP4 Attack Rate            | SYSEX | 0 | 31"
+  - "VCEDParam($0D,lsb) | OP3 Attack Rate            | SYSEX | 0 | 31"
+  - "VCEDParam($1A,lsb) | OP2 Attack Rate            | SYSEX | 0 | 31"
+  - "VCEDParam($27,lsb) | OP1 Attack Rate            | SYSEX | 0 | 31"
+  - "VCEDParam($0A,lsb) | OP4 Output Level           | SYSEX | 0 | 99"
+  - "VCEDParam($17,lsb) | OP3 Output Level           | SYSEX | 0 | 99"
+  - "VCEDParam($24,lsb) | OP2 Output Level           | SYSEX | 0 | 99"
+  - "VCEDParam($31,lsb) | OP1 Output Level           | SYSEX | 0 | 99"
+  - "VCEDParam($0B,lsb) | OP4 Coarse Ratio           | SYSEX | 0 | 63"
+  - "VCEDParam($18,lsb) | OP3 Coarse Ratio           | SYSEX | 0 | 63"
+  - "VCEDParam($25,lsb) | OP2 Coarse Ratio           | SYSEX | 0 | 63"
+  - "VCEDParam($32,lsb) | OP1 Coarse Ratio           | SYSEX | 0 | 63"
+  # VCED common parameters
+  - "VCEDParam($34,lsb) | Algorithm                  | SYSEX | 0 | 7"
+  - "VCEDParam($35,lsb) | Feedback                   | SYSEX | 0 | 7"
+  - "VCEDParam($36,lsb) | LFO Speed                  | SYSEX | 0 | 99"
+  - "VCEDParam($37,lsb) | LFO Delay                  | SYSEX | 0 | 99"
+  - "VCEDParam($38,lsb) | Pitch Modulation Depth     | SYSEX | 0 | 99"
+  - "VCEDParam($39,lsb) | Amplitude Modulation Depth | SYSEX | 0 | 99"
+  - "VCEDParam($40,lsb) | Pitch Bend Range           | SYSEX | 0 | 12"
+  - "VCEDParam($42,lsb) | Voice Portamento Time      | SYSEX | 0 | 99"
+  - "VCEDParam($43,lsb) | Foot Controller Volume     | SYSEX | 0 | 99"
+  - "VCEDParam($47,lsb) | Mod Wheel Pitch            | SYSEX | 0 | 99"
+  - "VCEDParam($48,lsb) | Mod Wheel Amplitude        | SYSEX | 0 | 99"
+  - "VCEDParam($49,lsb) | Breath Control Pitch       | SYSEX | 0 | 99"
+  - "VCEDParam($4A,lsb) | Breath Control Amplitude   | SYSEX | 0 | 99"
+  - "VCEDParam($4B,lsb) | Breath Control Pitch Bias  | SYSEX | 0 | 99"
+  - "VCEDParam($4C,lsb) | Breath Control EG Bias     | SYSEX | 0 | 99"
+  # ACED parameters (subgroup 11)
+  - "ACEDParam($03,lsb) | OP4 Waveform               | SYSEX | 0 | 7"
+  - "ACEDParam($08,lsb) | OP3 Waveform               | SYSEX | 0 | 7"
+  - "ACEDParam($0D,lsb) | OP2 Waveform               | SYSEX | 0 | 7"
+  - "ACEDParam($12,lsb) | OP1 Waveform               | SYSEX | 0 | 7"
+  - "ACEDParam($14,lsb) | Reverb Rate                | SYSEX | 0 | 7"
+  - "ACEDParam($15,lsb) | Foot Controller Pitch      | SYSEX | 0 | 99"
+  - "ACEDParam($16,lsb) | Foot Controller Amplitude  | SYSEX | 0 | 99"
+  # PCED performance parameters (subgroup 00)
+  - "PCEDParam($08,lsb) | Performance Volume         | SYSEX | 0 | 99"
