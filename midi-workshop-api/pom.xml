@@ -89,7 +89,9 @@
                     </execution>
                     <!-- The class diagram is generated as PUML by GenerateUml.java, then
                          rendered to SVG with the standalone PlantUML jar. The jar is copied
-                         from Maven Central at build time; the API has no PlantUML dependency. -->
+                         from Maven Central at build time; the API has no PlantUML dependency.
+                         Layout uses the built-in Smetana engine so the build does not need
+                         Graphviz (or its `dot` executable) on the machine. -->
                     <execution>
                         <id>render-uml-diagram</id>
                         <phase>process-classes</phase>
@@ -102,6 +104,7 @@
                                 <argument>-Djava.awt.headless=true</argument>
                                 <argument>-jar</argument>
                                 <argument>${project.build.directory}/plantuml/plantuml.jar</argument>
+                                <argument>-Playout=smetana</argument>
                                 <argument>-tsvg</argument>
                                 <argument>-failfast2</argument>
                                 <argument>-nometadata</argument>
