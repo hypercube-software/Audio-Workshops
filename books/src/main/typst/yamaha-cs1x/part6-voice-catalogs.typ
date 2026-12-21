@@ -13,18 +13,18 @@
 
 #chapter("Performances", l: "chap-performance-catalogs")
 
-The Performance domain holds 2 banks of 128 Performances: the Preset Performances at
-Bank Select MSB `3F`, LSB `40`, and the User Performances at Bank Select MSB `3F`, LSB `41`.
+The *Performance domain* holds 2 banks of 128 Performances:
 
-A Preset or User Performance is selected with 3 MIDI messages: *Bank Select MSB*, *Bank
-Select LSB* and *Program Change*. In the 2 tables below, the *Performance* column gives
-the values of these messages in their order of transmission: Bank Select MSB, Bank
-Select LSB, then Program Change. For instance, `3F 40 00` on channel 1 is the 3 messages
-`B0 00 3F`, `B0 20 40` and `C0 00`.
+- *Preset Performances*: Bank Select MSB `3F`, LSB `40`; factory data stored in *read-only ROM*.
+- *User Performances*: Bank Select MSB `3F`, LSB `41`; stored in *read/write battery-backed SRAM*.
 
-A Program Change value runs from 0 to 127, and the CS1x displays it from 1 to 128.
+Selecting either bank loads the Performance into the *current Performance edit buffer* in *RAM*.
 
 == Preset Performances
+
+A Preset Performance is selected with Bank Select MSB `3F`, LSB `40`, then Program
+Change `0` to `127` (display 1 to 128). The *Performance* column gives these 3 values
+in this order. For `3F 40 00`, send `B0 00 3F`, `B0 20 40` and `C0 00` on channel 1.
 
 #figure(
   ptable(
@@ -163,6 +163,10 @@ A Program Change value runs from 0 to 127, and the CS1x displays it from 1 to 12
 )
 
 == User Performances
+
+A User Performance is selected with Bank Select MSB `3F`, LSB `41`, then Program
+Change `0` to `127` (display 1 to 128). The *Performance* column gives these 3 values
+in this order. For `3F 41 00`, send `B0 00 3F`, `B0 20 41` and `C0 00` on channel 1.
 
 #figure(
   ptable(
@@ -316,10 +320,15 @@ Performance, whereas these bytes select a voice inside a Layer. The first byte i
 for every voice in this chapter; the *Voice Number* is the program number inside the
 bank, from 0 to 127, and from 0 to 5 in the `PRE12` drum kit bank.
 
-== Preset voices
+The chapter gives the 13 PRE banks, with 1 table per bank: `PRE0` to `PRE3` hold the
+voices of the Preset Performances, `PRE4` to `PRE7` those of the User Performances,
+`PRE8` to `PRE11` the Additions voices, and `PRE12` the 6 drum kits. All PRE voices are factory
+data in ROM.
 
-The `PRE00` to `PRE03` banks (Voice Bank Number LSB `00` to `03`) hold the layer
-voices of the Preset Performances:
+== PRE0
+
+A voice of `PRE0` is selected in a Layer with `3F 00 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
 
 #figure(
   ptable(
@@ -434,6 +443,19 @@ voices of the Preset Performances:
     [`3F 00 74`], [Sound FX], [Ghost A],
     [`3F 00 75`], [Vocal], [Choir A],
     [`3F 00 76`], [Vocal], [Fragle A],
+  ),
+  caption: [The PRE0 voices],
+)
+
+== PRE1
+
+A voice of `PRE1` is selected in a Layer with `3F 01 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 01 01`], [Sequence], [Sn\*Arp B],
     [`3F 01 02`], [Sequence], [Kirmes B],
     [`3F 01 03`], [Sequence], [Clasic B],
@@ -545,6 +567,19 @@ voices of the Preset Performances:
     [`3F 01 7D`], [Drums], [HipHop B],
     [`3F 01 7E`], [Drums], [Jungly B],
     [`3F 01 7F`], [Drums], [Elctrc B],
+  ),
+  caption: [The PRE1 voices],
+)
+
+== PRE2
+
+A voice of `PRE2` is selected in a Layer with `3F 02 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 02 02`], [Sequence], [Kirmes C],
     [`3F 02 0C`], [Synth Comping], [Rezlne C],
     [`3F 02 0F`], [Synth Comping], [Thin C],
@@ -596,6 +631,19 @@ voices of the Preset Performances:
     [`3F 02 7D`], [Drums], [HipHop C],
     [`3F 02 7E`], [Drums], [Jungly C],
     [`3F 02 7F`], [Drums], [Elctrc C],
+  ),
+  caption: [The PRE2 voices],
+)
+
+== PRE3
+
+A voice of `PRE3` is selected in a Layer with `3F 03 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 03 0C`], [Synth Comping], [Rezlne D],
     [`3F 03 0F`], [Synth Comping], [Thin D],
     [`3F 03 16`], [Synth Comping], [PlsMoD6D],
@@ -621,13 +669,13 @@ voices of the Preset Performances:
     [`3F 03 7D`], [Drums], [HipHop D],
     [`3F 03 7E`], [Drums], [Jungly D],
   ),
-  caption: [The Preset voices],
+  caption: [The PRE3 voices],
 )
 
-== User voices
+== PRE4
 
-The `PRE04` to `PRE07` banks (Voice Bank Number LSB `04` to `07`) hold the layer
-voices of the User Performances:
+A voice of `PRE4` is selected in a Layer with `3F 04 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
 
 #figure(
   ptable(
@@ -761,6 +809,19 @@ voices of the User Performances:
     [`3F 04 7D`], [Combination], [ShmStr A],
     [`3F 04 7E`], [Combination], [DistKk A],
     [`3F 04 7F`], [Combination], [EuroKt A],
+  ),
+  caption: [The PRE4 voices],
+)
+
+== PRE5
+
+A voice of `PRE5` is selected in a Layer with `3F 05 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 05 01`], [Sequence], [PanSeq B],
     [`3F 05 03`], [Sequence], [MC-Lne2B],
     [`3F 05 04`], [Sequence], [Suprrp B],
@@ -863,6 +924,19 @@ voices of the User Performances:
     [`3F 05 7D`], [Combination], [ShmStr B],
     [`3F 05 7E`], [Combination], [DistKk B],
     [`3F 05 7F`], [Combination], [EuroKt B],
+  ),
+  caption: [The PRE5 voices],
+)
+
+== PRE6
+
+A voice of `PRE6` is selected in a Layer with `3F 06 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 06 04`], [Sequence], [Suprrp C],
     [`3F 06 07`], [Sequence], [HardOn C],
     [`3F 06 10`], [Combination], [Ethno C],
@@ -910,6 +984,19 @@ voices of the User Performances:
     [`3F 06 7D`], [Combination], [ShmStr C],
     [`3F 06 7E`], [Combination], [DistKk C],
     [`3F 06 7F`], [Combination], [EuroKt C],
+  ),
+  caption: [The PRE6 voices],
+)
+
+== PRE7
+
+A voice of `PRE7` is selected in a Layer with `3F 07 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 07 04`], [Sequence], [Suprrp D],
     [`3F 07 07`], [Sequence], [HardOn D],
     [`3F 07 10`], [Combination], [Ethno D],
@@ -933,13 +1020,13 @@ voices of the User Performances:
     [`3F 07 7D`], [Combination], [ShmStr D],
     [`3F 07 7F`], [Combination], [EuroKt D],
   ),
-  caption: [The User voices],
+  caption: [The PRE7 voices],
 )
 
-== Additions voices
+== PRE8
 
-The `PRE08` to `PRE11` banks (Voice Bank Number LSB `08` to `0B`) hold the extra
-layer voices available for new Performances:
+A voice of `PRE8` is selected in a Layer with `3F 08 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
 
 #figure(
   ptable(
@@ -1073,6 +1160,19 @@ layer voices available for new Performances:
     [`3F 08 7D`], [Sequence], [Pulshn A],
     [`3F 08 7E`], [Drums], [HipSet A],
     [`3F 08 7F`], [Drums], [LfiAna A],
+  ),
+  caption: [The PRE8 voices],
+)
+
+== PRE9
+
+A voice of `PRE9` is selected in a Layer with `3F 09 xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 09 00`], [Piano], [Wrltza B],
     [`3F 09 03`], [Chromatic Percussion], [AirHtz B],
     [`3F 09 04`], [Chromatic Percussion], [TheBig B],
@@ -1184,6 +1284,19 @@ layer voices available for new Performances:
     [`3F 09 7D`], [Sequence], [Pulshn B],
     [`3F 09 7E`], [Drums], [HipSet B],
     [`3F 09 7F`], [Drums], [LfiAna B],
+  ),
+  caption: [The PRE9 voices],
+)
+
+== PRE10
+
+A voice of `PRE10` is selected in a Layer with `3F 0A xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 0A 06`], [Organ], [Drwbrs2C],
     [`3F 0A 07`], [Organ], [PeeEss C],
     [`3F 0A 0B`], [Organ], [Hamond C],
@@ -1235,6 +1348,19 @@ layer voices available for new Performances:
     [`3F 0A 79`], [Combination], [New808 C],
     [`3F 0A 7B`], [Sequence], [Einstn C],
     [`3F 0A 7E`], [Drums], [HipSet C],
+  ),
+  caption: [The PRE10 voices],
+)
+
+== PRE11
+
+A voice of `PRE11` is selected in a Layer with `3F 0B xx`, where `xx` is
+the Voice Number from `00` to `7F`.
+
+#figure(
+  ptable(
+    columns: (auto, auto, 1fr),
+    head([*Voice*], [*Category*], [*Voice name*]),
     [`3F 0B 06`], [Organ], [Drwbrs2D],
     [`3F 0B 07`], [Organ], [PeeEss D],
     [`3F 0B 0D`], [Guitar], [Chorus D],
@@ -1261,12 +1387,13 @@ layer voices available for new Performances:
     [`3F 0B 7B`], [Sequence], [Einstn D],
     [`3F 0B 7E`], [Drums], [HipSet D],
   ),
-  caption: [The Additions voices],
+  caption: [The PRE11 voices],
 )
 
-== Drum kits voices
+== PRE12
 
-The `PRE12` bank (Voice Bank Number LSB `0C`) holds 6 drum kits:
+A drum kit of `PRE12` is selected in a Layer with `3F 0C xx`, where `xx` is
+the Voice Number from `00` to `05`.
 
 #figure(
   ptable(
@@ -1279,7 +1406,7 @@ The `PRE12` bank (Voice Bank Number LSB `0C`) holds 6 drum kits:
     [`3F 0C 04`], [Drums], [8o8Kit A],
     [`3F 0C 05`], [Drums], [9o9Kit A],
   ),
-  caption: [The drum kit voices],
+  caption: [The PRE12 drum kits],
 )
 
 #chapter("Drum maps", l: "chap-drum-maps")
