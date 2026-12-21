@@ -24,7 +24,7 @@
     </rowConstraints>
     <HBox alignment="CENTER_LEFT" spacing="10.0" GridPane.rowIndex="0">
         <Label minWidth="100.0">Device:</Label>
-        <ComboBox fx:id="deviceSelector" minWidth="200.0" HBox.hgrow="ALWAYS"/>
+        <ComboBox fx:id="deviceSelector" minWidth="200.0" styleClass="deviceSelector" HBox.hgrow="ALWAYS"/>
         <IconButton iconClass="button-icon,icon-remote" minWidth="140.0" onAction="#onDeviceInquiry"
                     text="Device Inquiry" tooltipText="Send Universal Device Inquiry (Identity Request)"/>
         <IconButton iconClass="button-icon,icon-reload" minWidth="100.0" onAction="#onReloadMidiDeviceLibrary"

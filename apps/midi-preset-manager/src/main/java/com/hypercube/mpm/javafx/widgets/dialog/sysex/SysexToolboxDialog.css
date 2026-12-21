@@ -1,3 +1,48 @@
 .label.error-message {
     -fx-text-fill: #FF9000;
 }
+
+.mpmDialog .deviceSelector {
+    -fx-background-color: #11111199;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3px;
+    -fx-border-color: #FFFFFFAA;
+    -fx-border-insets: 0;
+    -fx-border-radius: 3px;
+    -fx-border-width: 1px;
+    -fx-padding: 2px 0 2px 4px;
+}
+
+.mpmDialog .deviceSelector:hover,
+.mpmDialog .deviceSelector:showing {
+    -fx-background-color: derive(-theme-color, 20%);
+    -fx-background-insets: 0;
+    -fx-background-radius: 3px;
+    -fx-border-color: white;
+    -fx-border-insets: 0;
+    -fx-border-radius: 3px;
+    -fx-border-width: 1px;
+}
+
+.mpmDialog .deviceSelector > .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 0 4 0 4;
+    -fx-text-fill: white;
+}
+
+.mpmDialog .deviceSelector > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent transparent transparent #FFFFFF33;
+    -fx-border-width: 0 0 0 1px;
+    -fx-padding: 0 6 0 6;
+}
+
+.mpmDialog .deviceSelector:hover > .arrow-button,
+.mpmDialog .deviceSelector:showing > .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.mpmDialog .deviceSelector > .arrow-button > .arrow {
+    -fx-background-color: white;
+}
