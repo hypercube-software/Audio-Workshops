@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
+<?import com.hypercube.mpm.javafx.widgets.filter.FilterTextInput?>
 <?import com.hypercube.mpm.javafx.widgets.patch.PatchScore?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
@@ -20,20 +21,8 @@
         <children>
             <PatchScore fx:id="scoreFilter" alignment="CENTER" score="${controller.model.currentPatchScoreFilter}"/>
             <Label styleClass="PatchFilter" text="Patch name:"/>
-            <StackPane HBox.hgrow="ALWAYS">
-                <TextField fx:id="searchBox" onAction="#onSearch">
-                    <opaqueInsets>
-                        <Insets bottom="1.0" left="1.0" right="1.0" top="1.0"/>
-                    </opaqueInsets>
-                </TextField>
-                <IconButton fx:id="clearSearchButton" iconClass="icon-cancel" onAction="#onClearSearch"
-                            styleClass="small-icon-button, patch-search-clear"
-                            tooltipText="Clear patch name filter" StackPane.alignment="CENTER_RIGHT">
-                    <StackPane.margin>
-                        <Insets right="4.0"/>
-                    </StackPane.margin>
-                </IconButton>
-            </StackPane>
+            <FilterTextInput fx:id="searchFilter" clearTooltipText="Clear patch name filter"
+                             maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
             <IconButton onAction="#onSaveSysEx" iconClass="icon-backup" styleClass="icon-button, patch-action-button"
                         tooltipText="Save Patch"/>
             <IconButton onAction="#onRestoreSysEx" iconClass="icon-restore" styleClass="icon-button, patch-action-button"

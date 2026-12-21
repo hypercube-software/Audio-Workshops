@@ -6,18 +6,19 @@ import com.hypercube.mpm.javafx.event.ScoreChangedEvent;
 import com.hypercube.mpm.javafx.event.SearchPatchesEvent;
 import com.hypercube.mpm.javafx.event.SelectionChangedEvent;
 import com.hypercube.mpm.javafx.widgets.WidgetIdentifiers;
-import com.hypercube.mpm.javafx.widgets.button.IconButton;
+import com.hypercube.mpm.javafx.widgets.filter.FilterChangedEvent;
+import com.hypercube.mpm.javafx.widgets.filter.FilterTextInput;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.mpm.model.Patch;
 import com.hypercube.util.javafx.controller.Controller;
 import com.hypercube.util.javafx.controller.JavaFXSpringController;
 import com.hypercube.util.javafx.view.lists.ListHelper;
+import com.hypercube.util.javafx.view.properties.PropertiesHelper;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
 import com.sun.javafx.binding.SelectBinding;
 import javafx.beans.Observable;
 import javafx.beans.property.SimpleListProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -29,7 +30,6 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.cell.ComboBoxTableCell;
 import javafx.scene.input.MouseEvent;
@@ -53,9 +53,7 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
     @FXML
     TableView<Patch> patchList;
     @FXML
-    TextField searchBox;
-    @FXML
-    IconButton clearSearchButton;
+    FilterTextInput searchFilter;
     @FXML
     PatchScore scoreFilter;
     @FXML
@@ -70,7 +68,6 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
     TableColumn<Patch, Patch> colScore;
     @FXML
     TableColumn<Patch, String> colCommand;
-    SimpleStringProperty currentPatchNameFilterProperty;
     /**
      * Tracks whether the current mouse gesture already emitted a patch selection event through
      * the selection listener. A click on the already selected row must still re-send the patch.
@@ -123,13 +120,15 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
         ObservableValue<?> currentPatchProperty = bindingManager.resolvePropertyPath("model.modeCategories");
         currentPatchProperty.addListener(this::onModeCategoriesChanged);
 
-        currentPatchNameFilterProperty = resolvePath("model.currentPatchNameFilter");
-        searchBox.textProperty()
-                .bindBidirectional(currentPatchNameFilterProperty);
-        clearSearchButton.visibleProperty()
-                .bind(searchBox.textProperty()
-                        .isNotEmpty());
-
+        String currentFilter = getModel().getCurrentPatchNameFilter();
+        searchFilter.setText(currentFilter == null ? "" : currentFilter);
+        PropertiesHelper.onChange(searchFilter.textProperty(), (oldValue, newValue) -> {
+            String filter = newValue == null ? "" : newValue;
+            if (!java.util.Objects.equals(getModel().getCurrentPatchNameFilter(), filter)) {
+                getModel().setCurrentPatchNameFilter(filter);
+            }
+        });
+        addEventListener(FilterChangedEvent.class, this::onFilterChanged);
         addEventListener(ScoreChangedEvent.class, this::onScoreChangedEventChanged);
 
     }
@@ -249,16 +248,9 @@ public class PatchSelectorController extends Controller<PatchSelector, MainModel
         refreshSearch();
     }
 
-    @FXML
-    private void onSearch(ActionEvent actionEvent) {
+    private void onFilterChanged(FilterChangedEvent event) {
+        getModel().setCurrentPatchNameFilter(event.getFilter());
         refreshSearch();
-    }
-
-    @FXML
-    private void onClearSearch(ActionEvent event) {
-        searchBox.clear();
-        refreshSearch();
-        searchBox.requestFocus();
     }
 
     private void refreshSearch() {

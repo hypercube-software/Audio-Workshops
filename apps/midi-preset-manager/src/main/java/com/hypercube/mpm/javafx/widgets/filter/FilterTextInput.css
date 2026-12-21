@@ -1,0 +1,26 @@
+.filterTextInput .filter-clear.button {
+    -fx-padding: 3px;
+    -fx-background-color: transparent;
+}
+
+.filterTextInput .filter-clear.button .icon-cancel {
+    -fx-background-color: black;
+    -fx-min-width: 10px;
+    -fx-min-height: 10px;
+    -fx-pref-width: 10px;
+    -fx-pref-height: 10px;
+    -fx-max-width: 10px;
+    -fx-max-height: 10px;
+}
+
+.filterTextInput .filter-clear.button:hover {
+    -fx-background-color: transparent;
+}
+
+.filterTextInput .filter-clear.button:hover .icon-cancel {
+    -fx-background-color: #444444;
+}
+
+.filterTextInput .filter-clear.button:pressed {
+    -fx-background-color: transparent;
+}

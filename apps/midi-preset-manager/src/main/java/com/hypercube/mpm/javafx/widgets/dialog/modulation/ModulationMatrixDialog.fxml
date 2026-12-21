@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
+<?import com.hypercube.mpm.javafx.widgets.filter.FilterTextInput?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
@@ -26,7 +27,7 @@
     </HBox>
     <HBox spacing="16.0" GridPane.rowIndex="1" GridPane.vgrow="ALWAYS">
         <VBox minWidth="320.0" prefWidth="360.0" spacing="6.0" HBox.hgrow="NEVER">
-            <Label fx:id="sourceTitle" styleClass="matrixColumnHeader" text="Source"/>
+            <Label fx:id="sourceTitle" minHeight="26.0" styleClass="matrixColumnHeader" text="Source"/>
             <TableView fx:id="sourceTable" styleClass="matrixTable" VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn fx:id="sourceAssignedColumn" text="" minWidth="28.0" prefWidth="28.0"
@@ -42,7 +43,8 @@
             <HBox alignment="CENTER_LEFT" spacing="8.0">
                 <Label styleClass="matrixColumnHeader" text="Target"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Label styleClass="matrixColumnHeader" text="Bindings"/>
+                <FilterTextInput fx:id="targetFilter" clearTooltipText="Clear target filter" promptText="Filter targets..."
+                                 maxWidth="220.0" minWidth="120.0" prefWidth="200.0"/>
             </HBox>
             <TableView fx:id="targetTable" styleClass="matrixTable" VBox.vgrow="ALWAYS">
                 <columns>
