@@ -7,6 +7,7 @@ import com.hypercube.mpm.midi.group.MidiOutPortGroup;
 import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiError;
 import com.hypercube.workshop.midiworkshop.api.listener.MidiListener;
+import com.hypercube.workshop.midiworkshop.api.midi.bandwidth.MidiBandwidthService;
 import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
 import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
@@ -80,6 +81,10 @@ public class MidiRouter {
     private final MidiOutPortGroup devicePassThrough;
     private final MidiOutPortGroup inputsPassThrough;
     /**
+     * Applies device bandwidth limits to live controller traffic only.
+     */
+    private final MidiLiveOutputSender liveOutputSender;
+    /**
      * This listener will be set by the GUI to display CC or NRPN identifiers received from the MIDI (it's just informative)
      */
     @Setter
@@ -116,10 +121,11 @@ public class MidiRouter {
     private int outputChannel = 0;
     private final MidiListener mainSourceEventListener = this::onMainSourceEvent;
 
-    public MidiRouter(ConfigurationService configurationService) {
+    public MidiRouter(ConfigurationService configurationService, MidiBandwidthService bandwidthService) {
         this.configurationService = configurationService;
         this.devicePassThrough = new MidiOutPortGroup(configurationService, "device passthrough", null, null);
         this.inputsPassThrough = new MidiOutPortGroup(configurationService, "inputs passthrough", this::onInputsPassthroughOpen, this::onInputsPassThroughClosed);
+        this.liveOutputSender = new MidiLiveOutputSender(bandwidthService);
     }
 
 
@@ -454,6 +460,7 @@ public class MidiRouter {
 
     public void terminate() {
         log.info("Shutdown Midi Router...");
+        liveOutputSender.releaseAll();
         try {
             if (mainDestinationMidiOut != null) {
                 log.info("Close Main output: '{}'", mainDestinationMidiOut.getName());
@@ -487,8 +494,12 @@ public class MidiRouter {
     }
 
     public void sendToMainDestination(CustomMidiEvent outputEvent) {
+        sendToMainDestination(List.of(outputEvent));
+    }
+
+    private void sendToMainDestination(List<CustomMidiEvent> outputEvents) {
         if (mainDestinationMidiOut != null && !mainDestinationMidiOutMuted) {
-            mainDestinationMidiOut.send(outputEvent);
+            liveOutputSender.send(mainDestination, mainDestinationMidiOut, outputEvents);
         }
     }
 
@@ -524,8 +535,8 @@ public class MidiRouter {
                         controller.getName(), value,
                         mainDestination == null ? "<none>" : mainDestination.getDeviceName(),
                         mainDestinationMidiOut.getName(), event.getHexValuesSpaced());
-                sendToMainDestination(event);
             }
+            sendToMainDestination(events);
         }
         onControllerValue(new MidiControllerValueEvent(
                 null,
@@ -543,6 +554,7 @@ public class MidiRouter {
 
     private void closeMainOutput() {
         if (mainDestinationMidiOut != null) {
+            liveOutputSender.release(mainDestinationMidiOut.getName());
             mainDestinationMidiOut.close();
         }
     }
@@ -618,8 +630,8 @@ public class MidiRouter {
                         .getStatus() <= 0xF0) {
                     log.info("\tMainOutput routed 'Transformed' to {}: {}", destination, outputEvent);
                 }
-                sendToMainDestination(outputEvent);
             }
+            sendToMainDestination(transformed);
         }
     }
 
@@ -646,15 +658,15 @@ public class MidiRouter {
 
         List<CustomMidiEvent> transformed = inputTransformers.get(outputDevice.getDeviceName())
                 .transform(-1, event);
-        for (CustomMidiEvent outputEvent : transformed) {
-            if (midiOutPort != null) {
+        if (midiOutPort != null) {
+            for (CustomMidiEvent outputEvent : transformed) {
                 if (outputEvent.getMessage()
                         .getStatus() <= 0xF0) {
                     log.info("   Route to device '{}' on MIDI port '{}': {}",
                             outputDevice.getDeviceName(), midiOutPort.getName(), outputEvent);
                 }
-                midiOutPort.send(outputEvent);
             }
+            liveOutputSender.send(outputDevice, midiOutPort, transformed);
         }
     }
 

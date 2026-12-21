@@ -73,6 +73,11 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
      * while its Current value is being edited with a mouse drag.
      */
     private static final double TARGET_VALUE_DRAG_PIXELS = 256.0;
+    /**
+     * Right-button drags use a finer resolution: this factor multiplies the vertical travel
+     * needed to sweep the full range.
+     */
+    private static final double TARGET_FINE_VALUE_DRAG_FACTOR = 10.0;
 
     @FXML
     TableView<ModulationParameterViewModel> sourceTable;
@@ -124,6 +129,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
     private ModulationTargetViewModel captureTarget;
     private TargetValueCell captureCell;
     private double captureStartScreenY;
+    private boolean captureFine;
     private int captureStartValue;
     private int captureMinValue;
     private int captureMaxValue;
@@ -684,11 +690,20 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
     // Target Current value editing (left button drag)
     // ------------------------------------------------------------------
     static int valueFromDrag(int startValue, double startScreenY, double currentScreenY, int min, int max) {
+        return valueFromDrag(startValue, startScreenY, currentScreenY, min, max, 1.0);
+    }
+
+    static int valueFromDrag(int startValue, double startScreenY, double currentScreenY, int min, int max, boolean fine) {
+        return valueFromDrag(startValue, startScreenY, currentScreenY, min, max,
+                fine ? TARGET_FINE_VALUE_DRAG_FACTOR : 1.0);
+    }
+
+    private static int valueFromDrag(int startValue, double startScreenY, double currentScreenY, int min, int max, double resolutionFactor) {
         if (max <= min) {
             return min;
         }
         double range = max - min;
-        double delta = (startScreenY - currentScreenY) * range / TARGET_VALUE_DRAG_PIXELS;
+        double delta = (startScreenY - currentScreenY) * range / (TARGET_VALUE_DRAG_PIXELS * resolutionFactor);
         int value = (int) Math.round(startValue + delta);
         return Math.max(min, Math.min(max, value));
     }
@@ -706,7 +721,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         }
     }
 
-    private void beginTargetValueCapture(TargetValueCell cell, ModulationTargetViewModel target, double screenY) {
+    private void beginTargetValueCapture(TargetValueCell cell, ModulationTargetViewModel target, double screenY, boolean fine) {
         if (target == null || target.getController() == null) {
             return;
         }
@@ -717,6 +732,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         captureStartValue = initialTargetValue(target, captureMinValue, captureMaxValue);
         captureLastValue = captureStartValue;
         captureStartScreenY = screenY;
+        captureFine = fine;
         captureTarget = target;
         captureCell = cell;
         cell.setCaptureActive(true);
@@ -735,7 +751,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
                 // Do not stop here on button flags: JavaFX drag events can report stale flags.
                 // The left-button release is handled by the dedicated filter below.
                 int value = valueFromDrag(captureStartValue, captureStartScreenY, event.getScreenY(),
-                        captureMinValue, captureMaxValue);
+                        captureMinValue, captureMaxValue, captureFine);
                 if (value != captureLastValue) {
                     captureLastValue = value;
                     applyTargetValue(captureTarget, value);
@@ -744,7 +760,9 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
             };
             captureMouseReleasedHandler = event -> {
                 if (captureTarget != null
-                        && (event.getButton() == MouseButton.PRIMARY || event.getButton() == MouseButton.NONE)) {
+                        && (event.getButton() == MouseButton.PRIMARY
+                        || event.getButton() == MouseButton.SECONDARY
+                        || event.getButton() == MouseButton.NONE)) {
                     stopTargetValueCapture();
                     event.consume();
                 }
@@ -799,16 +817,20 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
         capturePreviousCursor = null;
         captureCell = null;
         captureTarget = null;
+        captureFine = false;
     }
 
     private final class TargetValueCell extends TableCell<ModulationTargetViewModel, String> {
         TargetValueCell() {
             getStyleClass().add("targetValueCell");
+            // The Current value is edited by left-drag (full range) or right-drag (fine tuning);
+            // the table context menu must not open from this cell.
+            addEventFilter(javafx.scene.input.ContextMenuEvent.CONTEXT_MENU_REQUESTED, event -> event.consume());
             setOnMousePressed(event -> {
-                if (event.getButton() == MouseButton.PRIMARY) {
+                if (event.getButton() == MouseButton.PRIMARY || event.getButton() == MouseButton.SECONDARY) {
                     ModulationTargetViewModel target = getTableRow() == null ? null : getTableRow().getItem();
                     if (target != null && target.getController() != null) {
-                        beginTargetValueCapture(this, target, event.getScreenY());
+                        beginTargetValueCapture(this, target, event.getScreenY(), event.getButton() == MouseButton.SECONDARY);
                         event.consume();
                     }
                 }

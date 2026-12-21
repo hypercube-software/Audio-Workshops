@@ -5,11 +5,13 @@ import com.hypercube.workshop.midiworkshop.api.errors.MidiError;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerValueType;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiControllerValue;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
+import com.hypercube.workshop.midiworkshop.api.sysex.util.SysExTemplate;
 import lombok.experimental.UtilityClass;
 
 import javax.sound.midi.InvalidMidiDataException;
 import javax.sound.midi.ShortMessage;
 import javax.sound.midi.SysexMessage;
+import java.util.ArrayList;
 import java.util.List;
 
 @UtilityClass
@@ -107,11 +109,18 @@ public class MidiControllerFactory {
     }
 
     public static List<CustomMidiEvent> forgeSYSEX(int outputChannel, boolean sameNRPN, MidiDeviceController controller, MidiControllerValue value) {
-
+        List<SysExTemplate> templates = controller.getSysExTemplates();
+        if (templates == null || templates.isEmpty()) {
+            throw new MidiError("No SysEx template configured for controller '%s'".formatted(controller.getName()));
+        }
         try {
-            byte[] payload = controller.getSysExTemplate()
-                    .forgePayload(value);
-            return List.of(new CustomMidiEvent(new SysexMessage(payload, payload.length)));
+            MidiControllerValue mappedValue = controller.mapValue(value);
+            List<CustomMidiEvent> events = new ArrayList<>(templates.size());
+            for (SysExTemplate template : templates) {
+                byte[] payload = template.forgePayload(mappedValue);
+                events.add(new CustomMidiEvent(new SysexMessage(payload, payload.length)));
+            }
+            return events;
         } catch (InvalidMidiDataException e) {
             throw new MidiError(e);
         }

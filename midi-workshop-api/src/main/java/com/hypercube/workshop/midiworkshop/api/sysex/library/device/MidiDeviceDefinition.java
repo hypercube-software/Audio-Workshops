@@ -64,7 +64,9 @@ public class MidiDeviceDefinition {
      */
     private Boolean wakeUpMidiInterface;
     /**
-     * Optional limit to output messages in bytes per sec.
+     * Optional throughput limit in bytes per second for live controller traffic (Control Change
+     * and SysEx) sent by the application router. Excess messages are dropped and the latest one
+     * is re-sent when the budget allows. Dumps and patch transfers are not throttled.
      */
     private Integer outputBandWidth;
     /**

@@ -38,6 +38,15 @@ dawMidiDevice: "DAW to Device"
 #
 wakeUpMidiInterface: false
 #
+# Optional throughput limit in bytes per second for live controller traffic (CC, NRPN, RPN and
+# parameter SysEx) sent to this device by the application router.
+# When set, excess messages are dropped and the latest dropped message is re-sent as soon as
+# the budget allows. This prevents MIDI buffer overflows on old synths with small buffers,
+# such as the Yamaha TX81z. Dumps and patch transfers are not throttled.
+# Leave unset to disable throttling.
+#
+# outputBandWidth: 2500
+#
 # MIDI firewall (optional)
 # ------------------------
 # Some SysEx requests can brick a synth (firmware update, factory reset, ...).

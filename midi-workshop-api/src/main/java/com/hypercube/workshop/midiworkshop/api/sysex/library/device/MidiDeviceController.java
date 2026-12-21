@@ -1,6 +1,7 @@
 package com.hypercube.workshop.midiworkshop.api.sysex.library.device;
 
 import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.value.MidiControllerValueMapper;
 import com.hypercube.workshop.midiworkshop.api.sysex.macro.CommandCall;
 import com.hypercube.workshop.midiworkshop.api.sysex.util.SysExTemplate;
 import lombok.Getter;
@@ -43,19 +44,30 @@ public final class MidiDeviceController {
     private final int maxValue;
 
     /**
-     * Template used to generate the SYSEX message quickly
+     * Templates used to generate the SYSEX frame(s) quickly. A controller can emit several
+     * frames, for instance a coarse parameter followed by a fine parameter.
      */
     @Setter
-    private SysExTemplate sysExTemplate;
+    private List<SysExTemplate> sysExTemplates = List.of();
+    /**
+     * Optional value transformation applied before the SysEx template(s) are filled.
+     */
+    @Getter
+    private final MidiControllerValueMapper valueMapper;
 
     public MidiDeviceController(ControllerValueType type, String name, String identity, int minValue, int maxValue) {
+        this(type, name, identity, minValue, maxValue, null);
+    }
+
+    public MidiDeviceController(ControllerValueType type, String name, String identity, int minValue, int maxValue,
+                                MidiControllerValueMapper valueMapper) {
         this.idBitDepth = identity.length() == 4 ? 14 : 7;
         this.type = type == ControllerValueType.CC && idBitDepth == 14 ? ControllerValueType.CC_MSB_LSB : type;
         this.name = name;
         this.identity = identity;
         this.minValue = minValue;
         this.maxValue = maxValue;
-        this.sysExTemplate = null; // set later after deserialization
+        this.valueMapper = valueMapper;
         if (type == ControllerValueType.SYSEX) {
             CRC32 crc = new CRC32();
             crc.update(identity.getBytes(StandardCharsets.UTF_8));
@@ -80,21 +92,39 @@ public final class MidiDeviceController {
 
     public static MidiDeviceController of(String definition) {
         List<String> parts = Arrays.stream(definition.split("\\|"))
+                .map(String::trim)
                 .toList();
-        if (parts.size() != 5) {
-            throw new MidiConfigError("Controller definition must be \"id | name | type | minValue | maxValue\":" + definition);
+        if (parts.size() != 5 && parts.size() != 6) {
+            throw new MidiConfigError("Controller definition must be \"id | name | type | minValue | maxValue[ | valueMapper]\":" + definition);
         }
-        String hexaId = parts.get(0)
-                .trim();
-        String name = parts.get(1)
-                .trim();
-        ControllerValueType controllerValueType = ControllerValueType.valueOf(parts.get(2)
-                .trim());
-        int minValue = Integer.parseInt(parts.get(3)
-                .trim());
-        int maxValue = Integer.parseInt(parts.get(4)
-                .trim());
-        return new MidiDeviceController(controllerValueType, name, hexaId, minValue, maxValue);
+        String hexaId = parts.get(0);
+        String name = parts.get(1);
+        ControllerValueType controllerValueType = ControllerValueType.valueOf(parts.get(2));
+        int minValue = Integer.parseInt(parts.get(3));
+        int maxValue = Integer.parseInt(parts.get(4));
+        MidiControllerValueMapper valueMapper = parts.size() == 6 ? loadValueMapper(parts.get(5)) : null;
+        return new MidiDeviceController(controllerValueType, name, hexaId, minValue, maxValue, valueMapper);
+    }
+
+    private static MidiControllerValueMapper loadValueMapper(String mapperName) {
+        if (mapperName == null || mapperName.isBlank()) {
+            return null;
+        }
+        String className = MidiControllerValueMapper.class.getPackageName() + "." + mapperName;
+        try {
+            Class<?> mapperClass = Class.forName(className);
+            return (MidiControllerValueMapper) mapperClass.getDeclaredConstructor()
+                    .newInstance();
+        } catch (Exception e) {
+            throw new MidiConfigError("Unable to create MidiControllerValueMapper class: " + className, e);
+        }
+    }
+
+    /**
+     * Apply the optional value mapper of this controller.
+     */
+    public MidiControllerValue mapValue(MidiControllerValue value) {
+        return valueMapper == null ? value : valueMapper.map(value);
     }
 
     public int getMSB() {
@@ -117,20 +147,39 @@ public final class MidiDeviceController {
     }
 
     /**
+     * @return the first SysEx template, or {@code null} when this controller is not a SysEx one
+     */
+    public SysExTemplate getSysExTemplate() {
+        return sysExTemplates.isEmpty() ? null : sysExTemplates.getFirst();
+    }
+
+    /**
+     * Compatibility setter for single-frame SYSEX controllers.
+     */
+    public void setSysExTemplate(SysExTemplate sysExTemplate) {
+        this.sysExTemplates = sysExTemplate == null ? List.of() : List.of(sysExTemplate);
+    }
+
+    /**
      * @return a copy of this controller with another display name
      */
     public MidiDeviceController withName(String newName) {
-        MidiDeviceController copy = new MidiDeviceController(type, newName, identity, minValue, maxValue);
-        // Keep the template resolved at library load: a renamed SYSEX controller must stay usable.
-        copy.sysExTemplate = this.sysExTemplate;
+        MidiDeviceController copy = new MidiDeviceController(type, newName, identity, minValue, maxValue, valueMapper);
+        // Keep the templates resolved at library load: a renamed SYSEX controller must stay usable.
+        copy.sysExTemplates = this.sysExTemplates;
         return copy;
     }
 
     /**
-     * @return the controller definition in the YAML format {@code "id | name | type | min | max"}
+     * @return the controller definition in the YAML format {@code "id | name | type | min | max[ | mapper]"}
      */
     public String toDefinition() {
-        return "%s | %s | %s | %d | %d".formatted(identity, name, type, minValue, maxValue);
+        if (valueMapper == null) {
+            return "%s | %s | %s | %d | %d".formatted(identity, name, type, minValue, maxValue);
+        }
+        return "%s | %s | %s | %d | %d | %s".formatted(identity, name, type, minValue, maxValue,
+                valueMapper.getClass()
+                        .getSimpleName());
     }
 
     public boolean isNRPN() {
@@ -150,8 +199,10 @@ public final class MidiDeviceController {
     @Override
     public String toString() {
         if (type == ControllerValueType.SYSEX) {
-            return "%s (0x%s %s %s)".formatted(name, sysExTemplate.midiRequest()
-                    .getValue(), identity, type.name());
+            SysExTemplate template = getSysExTemplate();
+            String templateText = template == null ? "" : template.midiRequest()
+                    .getValue();
+            return "%s (0x%s %s %s)".formatted(name, templateText, identity, type.name());
         } else {
             return "%s (0x%s %s)".formatted(name, identity, type.name());
         }

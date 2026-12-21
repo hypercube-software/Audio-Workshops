@@ -617,12 +617,13 @@ public class MidiDeviceLibrary {
                         if (commandCalls.size() != 1) {
                             throw new IllegalArgumentException("Expected 1 CommandCall, got " + commandCalls.size());
                         }
-                        CommandCall commandCall = commandCalls.getFirst();
                         List<MidiRequest> expandedTexts = midiDeviceRequester.expand(device, device.getDefinitionFile(), null, c.getIdentity());
-                        if (expandedTexts.size() != 1) {
-                            throw new IllegalArgumentException("Expected 1 MidiRequest, got " + expandedTexts.size() + " expanding controller " + c.getIdentity());
+                        if (expandedTexts.isEmpty()) {
+                            throw new IllegalArgumentException("Expected at least 1 MidiRequest expanding controller " + c.getIdentity());
                         }
-                        c.setSysExTemplate(SysExTemplate.of(expandedTexts.getFirst()));
+                        c.setSysExTemplates(expandedTexts.stream()
+                                .map(SysExTemplate::of)
+                                .toList());
                     });
         }
     }

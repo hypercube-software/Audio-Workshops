@@ -6,11 +6,24 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiControll
 import com.hypercube.workshop.midiworkshop.api.sysex.library.io.request.MidiRequest;
 
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-public record SysExTemplate(MidiRequest midiRequest, Integer msbIndex, Integer lsbIndex, CheckSumDef checkSumDef,
+public record SysExTemplate(MidiRequest midiRequest, Integer msbIndex, Integer lsbIndex,
+                            List<ValueField> valueFields, CheckSumDef checkSumDef,
                             byte[] payload, SysExChecksum sysExChecksum) {
+    /**
+     * A byte of the SysEx payload carrying an arbitrary slice of the controller value:
+     * {@code v<shift>w<width>}. For instance {@code v4w6} carries bits 9..4 of the value.
+     */
+    public record ValueField(int index, int shift, int mask) {
+    }
+
+    private static final Pattern VALUE_FIELD = Pattern.compile("v(\\d+)w(\\d+)");
+
     public static SysExTemplate of(MidiRequest midiRequest) {
         String payloadTemplate = MidiEventBuilder.aggregateNibbles(midiRequest.getValue());
         List<String> bytes = Arrays.stream(payloadTemplate.split(" "))
@@ -18,9 +31,11 @@ public record SysExTemplate(MidiRequest midiRequest, Integer msbIndex, Integer l
         ByteArrayOutputStream payload = new ByteArrayOutputStream();
         Integer msbIndex = null;
         Integer lsbIndex = null;
+        List<ValueField> valueFields = new ArrayList<>();
         CheckSumDef checkSumDef = null;
         for (String chunk : bytes) {
             int currentPayloadPosition = payload.size();
+            Matcher valueFieldMatcher = VALUE_FIELD.matcher(chunk);
             if (chunk
                     .equals("msb")) {
                 msbIndex = currentPayloadPosition;
@@ -28,6 +43,15 @@ public record SysExTemplate(MidiRequest midiRequest, Integer msbIndex, Integer l
             } else if (chunk
                     .equals("lsb")) {
                 lsbIndex = currentPayloadPosition;
+                payload.write(0);
+            } else if (valueFieldMatcher.matches()) {
+                int shift = Integer.parseInt(valueFieldMatcher.group(1));
+                int width = Integer.parseInt(valueFieldMatcher.group(2));
+                if (width < 1 || width > 7 || shift + width > 14) {
+                    throw new MidiConfigError("Invalid SysEx value field \"%s\" in template \"%s\": width must be 1..7 and shift+width must be <= 14"
+                            .formatted(chunk, midiRequest.getValue()));
+                }
+                valueFields.add(new ValueField(currentPayloadPosition, shift, (1 << width) - 1));
                 payload.write(0);
             } else if (chunk.startsWith("CK")) {
                 checkSumDef = new CheckSumDef();
@@ -48,7 +72,7 @@ public record SysExTemplate(MidiRequest midiRequest, Integer msbIndex, Integer l
             }
         }
         SysExChecksum checksum = checkSumDef != null ? new DefaultChecksum() : null;
-        return new SysExTemplate(midiRequest, msbIndex, lsbIndex, checkSumDef, payload.toByteArray(), checksum);
+        return new SysExTemplate(midiRequest, msbIndex, lsbIndex, List.copyOf(valueFields), checkSumDef, payload.toByteArray(), checksum);
     }
 
     public byte[] forgePayload(MidiControllerValue value) {
@@ -57,6 +81,10 @@ public record SysExTemplate(MidiRequest midiRequest, Integer msbIndex, Integer l
         }
         if (lsbIndex != null) {
             payload[lsbIndex] = (byte) value.lsb();
+        }
+        int rawValue = value.to32BitsUnsignedValue();
+        for (ValueField field : valueFields) {
+            payload[field.index()] = (byte) ((rawValue >>> field.shift()) & field.mask());
         }
         if (checkSumDef != null) {
             sysExChecksum.reset();
