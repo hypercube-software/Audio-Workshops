@@ -17,7 +17,22 @@ on:
 
 jobs:
   workshop:
-    runs-on: ubuntu-latest
+    name: workshop (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # One platform failing must not cancel the builds of the others.
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows-latest
+            maven-args: ""
+          - os: macos-latest
+            label: macos-arm-latest
+            maven-args: "-DskipTests -Posx-arm"
+          - os: macos-15-intel
+            label: macos-intel-latest
+            maven-args: "-DskipTests -Posx-intel"
 
     defaults:
       run:
@@ -36,11 +51,5 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 20
-      - name: Build with Maven for Windows
-        run: bash .github/scripts/mvn-retry.sh mvn -B -ntp package --file pom.xml
-      - name: Build with Maven for OSX intel
-        run: bash .github/scripts/mvn-retry.sh mvn -DskipTests -Posx-intel -B -ntp package --file pom.xml
-      - name: Build with Maven for OSX arm
-        run: bash .github/scripts/mvn-retry.sh mvn -DskipTests -Posx-arm -B -ntp package --file pom.xml
-
-  
+      - name: Build with Maven
+        run: bash .github/scripts/mvn-retry.sh mvn ${{ matrix.maven-args }} -B -ntp package --file pom.xml
