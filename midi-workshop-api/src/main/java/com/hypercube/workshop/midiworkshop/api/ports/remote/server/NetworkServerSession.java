@@ -51,7 +51,8 @@ public final class NetworkServerSession {
     /**
      * Listen also the real device and send back to the network
      */
-    private final MidiInPort hardwareMidiInPort;
+    @Setter
+    private MidiInPort hardwareMidiInPort;
     /**
      * The listener attached to the hardware device
      */

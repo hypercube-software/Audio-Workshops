@@ -71,13 +71,20 @@ public class MidiRouter {
      */
     private final ConfigurationService configurationService;
     /**
-     * Inputs from the DAW, typically
+     * Active DAW input bindings, keyed by the target device name.
      */
-    private final List<MidiInPort> secondaryInputs = new ArrayList<>();
+    private final Map<String, DawBinding> dawBindings = new ConcurrentHashMap<>();
     /**
      * Input master Keyboard controllers, the map key is the input midi port name
      */
-    private final Map<String, RoutingSource> sources = new HashMap<>();
+    private final Map<String, RoutingSource> sources = new ConcurrentHashMap<>();
+    /**
+     * Inputs requested by the user/project, including those whose port is currently unavailable.
+     */
+    private volatile List<String> desiredMasterInputs = List.of();
+
+    private record DawBinding(MidiDeviceDefinition outputDevice, MidiInPort input, MidiOutPort output, MidiListener listener) {
+    }
     private final MidiOutPortGroup devicePassThrough;
     private final MidiOutPortGroup inputsPassThrough;
     /**
@@ -186,42 +193,117 @@ public class MidiRouter {
         log.info("------------------------------------------------------------------------");
         log.info("Auto-routing DAW outputs to devices:");
         var cfg = configurationService.getProjectConfiguration();
-        cfg.getMidiDeviceLibrary()
-                .getDevices()
-                .values()
-                .stream()
-                .filter(d -> d.getDawMidiDevice() != null && d.getOutputMidiDevice() != null)
-                .forEach(outputDevice -> {
-                    MidiInPort dawHardwareMidiInPort = cfg.getMidiPortsManager()
-                            .getInput(outputDevice.getDawMidiDevice())
-                            .orElse(null);
-                    MidiOutPort midiOutPort = cfg.getMidiPortsManager()
-                            .getOutput(outputDevice.getOutputMidiDevice())
-                            .orElse(null);
-                    if (dawHardwareMidiInPort != null && midiOutPort != null) {
-                        var dawDevice = cfg.getMidiDeviceLibrary()
-                                .getDevice(MidiDeviceDefinition.DAW_DEVICE_NAME)
-                                .orElse(null);
-                        log.info("DAW input MIDI port '{}' will go to device '{}' on output MIDI port '{}'",
-                                outputDevice.getDawMidiDevice(), outputDevice.getDeviceName(), outputDevice.getOutputMidiDevice());
-                        dawHardwareMidiInPort.open();
-                        // TODO: Memory leak on this listener
-                        dawHardwareMidiInPort.addListener((device, event) -> onDAWEvent(outputDevice, midiOutPort, event));
-                        secondaryInputs.add(dawHardwareMidiInPort);
-                        try {
-                            String key = outputDevice.getDeviceName();
-                            var dup = inputTransformers.get(key);
-                            if (dup != null) {
-                                log.warn("Transformer already set for {}: {}, overriding...", key, dup.getOutputDevice()
-                                        .getDeviceName());
-                            }
-                            inputTransformers.put(key, createTransformer(dawDevice, outputDevice));
-                        } catch (MidiError e) {
-                            throw new ApplicationError(e);
-                        }
-                    }
-                });
+        var library = cfg.getMidiDeviceLibrary();
+        var portsManager = cfg.getMidiPortsManager();
+        var dawDevice = library.getDevice(MidiDeviceDefinition.DAW_DEVICE_NAME)
+                .orElse(null);
+        Map<String, DawBinding> desired = new LinkedHashMap<>();
+        for (MidiDeviceDefinition outputDevice : library.getDevices()
+                .values()) {
+            if (outputDevice.getDawMidiDevice() == null || outputDevice.getDawMidiDevice()
+                    .isBlank()
+                    || outputDevice.getOutputMidiDevice() == null || outputDevice.getOutputMidiDevice()
+                    .isBlank()) {
+                continue;
+            }
+            MidiInPort dawIn = portsManager.getInput(outputDevice.getDawMidiDevice())
+                    .orElse(null);
+            MidiOutPort midiOut = portsManager.getOutput(outputDevice.getOutputMidiDevice())
+                    .orElse(null);
+            if (dawIn == null || midiOut == null) {
+                continue;
+            }
+            String key = outputDevice.getDeviceName();
+            desired.put(key, new DawBinding(outputDevice, dawIn, midiOut,
+                    (device, event) -> onDAWEvent(outputDevice, midiOut, event)));
+        }
+
+        // Remove bindings whose port instance was replaced or whose device is no longer available.
+        for (String key : List.copyOf(dawBindings.keySet())) {
+            DawBinding existing = dawBindings.get(key);
+            DawBinding replacement = desired.get(key);
+            if (replacement == null || existing.input() != replacement.input() || existing.output() != replacement.output()) {
+                removeDawBinding(key, existing);
+                inputTransformers.remove(key);
+            }
+        }
+
+        for (Map.Entry<String, DawBinding> entry : desired.entrySet()) {
+            String key = entry.getKey();
+            DawBinding binding = entry.getValue();
+            if (dawBindings.containsKey(key)) {
+                continue;
+            }
+            try {
+                MidiTransformer transformer = createTransformer(dawDevice, binding.outputDevice());
+                binding.input()
+                        .open();
+                binding.input()
+                        .addListener(binding.listener());
+                dawBindings.put(key, binding);
+                inputTransformers.put(key, transformer);
+                log.info("DAW input MIDI port '{}' will go to device '{}' on output MIDI port '{}'",
+                        binding.outputDevice()
+                                .getDawMidiDevice(),
+                        binding.outputDevice()
+                                .getDeviceName(),
+                        binding.outputDevice()
+                                .getOutputMidiDevice());
+            } catch (RuntimeException e) {
+                log.error("Unable to open DAW input MIDI port '{}' for device '{}'",
+                        binding.outputDevice()
+                                .getDawMidiDevice(),
+                        binding.outputDevice()
+                                .getDeviceName(), e);
+                try {
+                    binding.input()
+                            .removeListener(binding.listener());
+                    binding.input()
+                            .close();
+                } catch (RuntimeException closeError) {
+                    log.warn("Unable to close DAW input MIDI port '{}'", binding.input()
+                            .getName(), closeError);
+                }
+            }
+        }
         log.info("------------------------------------------------------------------------");
+    }
+
+    private void removeDawBinding(String key, DawBinding binding) {
+        dawBindings.remove(key);
+        binding.input()
+                .removeListener(binding.listener());
+        try {
+            binding.input()
+                    .close();
+        } catch (RuntimeException e) {
+            log.warn("Unable to close DAW input MIDI port '{}'", binding.input()
+                    .getName(), e);
+        }
+    }
+
+    /**
+     * Rebind the router to the current MIDI port instances after a port scan. Only routes whose
+     * ports were added, removed or replaced are touched.
+     */
+    public void refreshPorts() {
+        log.info("------------------------------------------------------------------------");
+        log.info("Refresh MIDI router ports...");
+        var cfg = configurationService.getProjectConfiguration();
+        changeMasterInputs(Optional.ofNullable(cfg.getSelectedInputs())
+                .orElse(List.of()));
+        if (mainDestination != null) {
+            try {
+                changeMainDestination(mainDestination);
+            } catch (RuntimeException e) {
+                log.error("Unable to rebind the main MIDI destination '{}'", mainDestination.getDeviceName(), e);
+            }
+        }
+        inputsPassThrough.reconcilePorts();
+        inputsPassThrough.reapplyCallbacks();
+        devicePassThrough.reconcilePorts();
+        listenDawOutputs();
+        log.info("MIDI router ports refreshed.");
     }
 
     public void addControllerValueListener(Consumer<MidiControllerValueEvent> listener) {
@@ -248,66 +330,102 @@ public class MidiRouter {
 
     public RoutingSource getRoutingSourceByName(String deviceOrPortName) {
         var cfg = configurationService.getProjectConfiguration();
-
         Optional<MidiDeviceDefinition> optionalDevice = cfg.getMidiDeviceLibrary()
                 .getDevice(deviceOrPortName);
-
         var device = optionalDevice.orElse(null);
-
         var portName = optionalDevice
                 .map(MidiDeviceDefinition::getInputMidiDevice)
                 .orElse(deviceOrPortName);
-
         var port = cfg.getMidiPortsManager()
                 .getInput(portName)
                 .orElseThrow(() ->
                         optionalDevice.map(d -> new MidiError("The port '" + portName +
-                                        "' declared in the device '" + d.getDeviceName() + "' does not exists in the system. If you just plugged in the device, restart this application"))
+                                        "' declared in the device '" + d.getDeviceName() + "' does not exist in the system"))
                                 .orElse(new MidiError("The port " + portName +
-                                        " does not exists in the system. If you just plugged in the device, restart this application")));
+                                        " does not exist in the system")));
         return new RoutingSource(device, port);
     }
 
+    private Optional<RoutingSource> resolveRoutingSource(String deviceOrPortName) {
+        var cfg = configurationService.getProjectConfiguration();
+        Optional<MidiDeviceDefinition> optionalDevice = cfg.getMidiDeviceLibrary()
+                .getDevice(deviceOrPortName);
+        var device = optionalDevice.orElse(null);
+        var portName = optionalDevice
+                .map(MidiDeviceDefinition::getInputMidiDevice)
+                .orElse(deviceOrPortName);
+        if (portName == null || portName.isBlank()) {
+            return Optional.empty();
+        }
+        var port = cfg.getMidiPortsManager()
+                .getInput(portName)
+                .orElse(null);
+        if (port == null) {
+            return Optional.empty();
+        }
+        RoutingSource existing = sources.get(port.getName());
+        if (existing != null && existing.usesPort(port) && existing.getDevice() == device) {
+            return Optional.of(existing);
+        }
+        return Optional.of(new RoutingSource(device, port));
+    }
+
     /**
-     * The GUI controller call this method to change the master inputs (MIDI controller devices)
-     * <p>Secondary output need to be restarted because their transformers are not the same anymore</p>
+     * The GUI controller calls this method to change the master inputs (MIDI controller devices).
+     * <p>Ports that are currently unavailable are kept in the desired list and retried on the next
+     * port refresh, instead of preventing the other inputs from opening.</p>
      */
     public void changeMasterInputs(List<String> masterInputsNames) {
-        List<RoutingSource> newRoutingSources = masterInputsNames.stream()
-                .map(this::getRoutingSourceByName)
-                .toList();
+        desiredMasterInputs = masterInputsNames == null ? List.of() : List.copyOf(masterInputsNames);
+        reconcileMasterInputs();
+    }
 
-        List<RoutingSource> routingSourcesToClose = sources.values()
-                .stream()
-                .filter(routingSource -> !newRoutingSources.contains(routingSource))
-                .toList();
-        List<RoutingSource> routingSourcesAlreadyOpen = sources.values()
-                .stream()
-                .filter(newRoutingSources::contains)
-                .toList();
-        routingSourcesToClose.forEach(routingSource -> {
+    private void reconcileMasterInputs() {
+        Map<String, RoutingSource> resolved = new LinkedHashMap<>();
+        for (String name : desiredMasterInputs) {
+            resolveRoutingSource(name).ifPresentOrElse(source -> resolved.put(source.getPortName(), source),
+                    () -> log.warn("MIDI master input '{}' is not available yet, it will be retried on the next port scan", name));
+        }
+
+        // Close the sources that were removed or whose port instance changed.
+        for (String key : List.copyOf(sources.keySet())) {
+            RoutingSource current = sources.get(key);
+            RoutingSource replacement = resolved.get(key);
+            if (replacement != current) {
+                current.removeListener(mainSourceEventListener);
+                try {
+                    current.close();
+                } catch (IOException e) {
+                    log.warn("Unable to close routing source '{}'", key, e);
+                }
+            }
+        }
+
+        // Open the sources that are not already active.
+        for (Map.Entry<String, RoutingSource> entry : List.copyOf(resolved.entrySet())) {
+            RoutingSource source = entry.getValue();
+            RoutingSource current = sources.get(entry.getKey());
+            if (current == source) {
+                continue;
+            }
             try {
-                routingSource.close();
-            } catch (IOException e) {
-                throw new MidiError(e);
+                source.open();
+            } catch (MidiError e) {
+                log.error("Unable to open routing source for {}", source.getDeviceName(), e);
+                resolved.remove(entry.getKey());
+            }
+        }
+
+        sources.keySet()
+                .removeIf(key -> resolved.get(key) != sources.get(key));
+        resolved.forEach((key, source) -> {
+            if (sources.get(key) != source) {
+                sources.put(key, source);
             }
         });
-        closeMainSourceListener();
-        sources.clear();
-        newRoutingSources
-                .forEach(routingSource -> {
-                    try {
-                        if (!routingSourcesAlreadyOpen.contains(routingSource)) {
-                            routingSource.open();
-                        }
-                        sources.put(routingSource.getPortName(), routingSource);
-                    } catch (MidiError e) {
-                        log.error("Unable to open routing source for {}", routingSource.getDeviceName());
-                    }
-                });
 
         installMainSourceListenerWithTransformer(mainDestination);
-        inputsPassThrough.restart();
+        inputsPassThrough.reapplyCallbacks();
     }
 
     /**
@@ -319,8 +437,10 @@ public class MidiRouter {
 
         closeMainDestinationListener();
         closeMainOutput();
+        mainDestination = device;
+        mainDestinationMidiOut = null;
+        mainDestinationMidiIn = null;
         if (device != null) {
-            mainDestination = device;
             mainDestinationMidiOut = cfg.getMidiPortsManager()
                     .getOutput(device.getOutputMidiDevice())
                     .orElse(null);
@@ -473,9 +593,11 @@ public class MidiRouter {
                 source.close();
             }
             closeMainDestinationListener();
-            for (MidiInPort dawMidiIn : secondaryInputs) {
-                log.info("Close DAW input '{}'", dawMidiIn.getName());
-                dawMidiIn.close();
+            for (String key : List.copyOf(dawBindings.keySet())) {
+                DawBinding binding = dawBindings.get(key);
+                log.info("Close DAW input '{}'", binding.input()
+                        .getName());
+                removeDawBinding(key, binding);
             }
 
         } catch (IOException e) {
@@ -556,6 +678,7 @@ public class MidiRouter {
         if (mainDestinationMidiOut != null) {
             liveOutputSender.release(mainDestinationMidiOut.getName());
             mainDestinationMidiOut.close();
+            mainDestinationMidiOut = null;
         }
     }
 
@@ -656,18 +779,20 @@ public class MidiRouter {
             return;
         }
 
-        List<CustomMidiEvent> transformed = inputTransformers.get(outputDevice.getDeviceName())
-                .transform(-1, event);
-        if (midiOutPort != null) {
-            for (CustomMidiEvent outputEvent : transformed) {
-                if (outputEvent.getMessage()
-                        .getStatus() <= 0xF0) {
-                    log.info("   Route to device '{}' on MIDI port '{}': {}",
-                            outputDevice.getDeviceName(), midiOutPort.getName(), outputEvent);
-                }
-            }
-            liveOutputSender.send(outputDevice, midiOutPort, transformed);
+        MidiTransformer transformer = inputTransformers.get(outputDevice.getDeviceName());
+        if (transformer == null) {
+            log.warn("No DAW transformer installed for device '{}', event ignored", outputDevice.getDeviceName());
+            return;
         }
+        List<CustomMidiEvent> transformed = transformer.transform(-1, event);
+        for (CustomMidiEvent outputEvent : transformed) {
+            if (outputEvent.getMessage()
+                    .getStatus() <= 0xF0) {
+                log.info("   Route to device '{}' on MIDI port '{}': {}",
+                        outputDevice.getDeviceName(), midiOutPort.getName(), outputEvent);
+            }
+        }
+        liveOutputSender.send(outputDevice, midiOutPort, transformed);
     }
 
     /**

@@ -58,6 +58,10 @@ public final class RoutingSource implements Closeable {
         return port.getName();
     }
 
+    public boolean usesPort(MidiInPort candidate) {
+        return port == candidate;
+    }
+
     public void removeListener(MidiListener listener) {
         port.removeListener(listener);
     }

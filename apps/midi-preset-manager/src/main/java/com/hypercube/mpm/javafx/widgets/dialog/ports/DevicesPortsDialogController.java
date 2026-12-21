@@ -1,5 +1,6 @@
 package com.hypercube.mpm.javafx.widgets.dialog.ports;
 
+import com.hypercube.mpm.app.MidiPortsRefreshService;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.DeviceControllersYaml;
 import com.hypercube.mpm.javafx.error.ApplicationError;
@@ -8,6 +9,7 @@ import com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccess;
 import com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccessDialogController;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.JavaFXSpringController;
+import com.hypercube.util.javafx.worker.LongWork;
 import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
 import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
@@ -20,10 +22,13 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.cell.ComboBoxTableCell;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.Region;
@@ -53,6 +58,11 @@ import java.util.stream.Collectors;
 public class DevicesPortsDialogController extends DialogController<DevicesPortsDialog, Void> {
     @Autowired
     ConfigurationService configurationService;
+    @Autowired
+    MidiPortsRefreshService midiPortsRefreshService;
+
+    private final ObservableList<String> midiInPortValues = FXCollections.observableArrayList();
+    private final ObservableList<String> midiOutPortValues = FXCollections.observableArrayList();
 
     @FXML
     TableView<MidiDeviceDefinition> deviceList;
@@ -88,11 +98,38 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
 
     @FXML
     public void onSaveButton(ActionEvent event) {
+        // A cell editor still active when the button is clicked has not fired its edit commit yet:
+        // commit it first so the selected port is saved.
+        commitPendingCellEdit();
         // Keep the previous behaviour: a device that is not plugged in only raises a warning,
         // the user can still save the configuration.
         validate();
         save();
+        runLongTask(new LongWork<Void>("refreshMidiPortsAfterSave", () -> {
+            midiPortsRefreshService.refreshLibraryState();
+            return null;
+        }));
         close();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void commitPendingCellEdit() {
+        for (Node node : List.copyOf(deviceList.lookupAll(".table-cell"))) {
+            if (!(node instanceof TableCell<?, ?> rawCell) || !rawCell.isEditing() || rawCell.getTableColumn() == null) {
+                continue;
+            }
+            Node editor = rawCell.lookup(".combo-box");
+            if (editor == null) {
+                editor = rawCell.lookup(".text-field");
+            }
+            TableCell<MidiDeviceDefinition, String> cell = (TableCell<MidiDeviceDefinition, String>) rawCell;
+            if (editor instanceof ComboBoxBase<?> combo) {
+                Object value = combo.getValue();
+                cell.commitEdit(value == null ? null : value.toString());
+            } else if (editor instanceof TextInputControl text) {
+                cell.commitEdit(text.getText());
+            }
+        }
     }
 
     @FXML
@@ -100,12 +137,19 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         close();
     }
 
-    @Override
-    public void onViewLoaded() {
-        super.onViewLoaded();
-        deviceList.getSelectionModel()
-                .setSelectionMode(SelectionMode.MULTIPLE);
-        deviceList.setFixedCellSize(24);
+    @FXML
+    public void onRescanPorts(ActionEvent event) {
+        runLongTask(new LongWork<Void>("rescanMidiPorts", () -> {
+            midiPortsRefreshService.refresh();
+            runOnJavaFXThread(() -> {
+                refreshPortValues();
+                deviceList.refresh();
+            });
+            return null;
+        }));
+    }
+
+    private void refreshPortValues() {
         var cfg = configurationService.getProjectConfiguration();
         List<String> midiInPorts = cfg.getMidiPortsManager()
                 .getInputs()
@@ -119,13 +163,32 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
                 .map(MidiOutPort::getName)
                 .filter(name -> !NetworkMidiOutPort.isRemoteAddress(name))
                 .toList();
+        midiInPortValues.setAll(portChoices(midiInPorts));
+        midiOutPortValues.setAll(portChoices(midiOutPorts));
+    }
+
+    private List<String> portChoices(List<String> ports) {
+        List<String> choices = new ArrayList<>();
+        choices.add("<EMPTY>");
+        choices.addAll(ports);
+        return choices;
+    }
+
+    @Override
+    public void onViewLoaded() {
+        super.onViewLoaded();
+        deviceList.getSelectionModel()
+                .setSelectionMode(SelectionMode.MULTIPLE);
+        deviceList.setFixedCellSize(24);
+        var cfg = configurationService.getProjectConfiguration();
+        refreshPortValues();
         setUpColumn(colName, null, MidiDeviceDefinition::getDeviceName);
         setUpColumn(colBrand, null, MidiDeviceDefinition::getBrand);
         setUpUserOnlyTextEditing(colName);
         setUpUserOnlyTextEditing(colBrand);
-        setUpColumn(colMidiIn, midiInPorts, device -> isRemote(device) ? null : device.getInputMidiDevice());
-        setUpColumn(colMidiOut, midiOutPorts, device -> isRemote(device) ? null : device.getOutputMidiDevice());
-        setUpColumn(colDAWOut, midiInPorts, MidiDeviceDefinition::getDawMidiDevice);
+        setUpColumn(colMidiIn, midiInPortValues, device -> isRemote(device) ? null : device.getInputMidiDevice());
+        setUpColumn(colMidiOut, midiOutPortValues, device -> isRemote(device) ? null : device.getOutputMidiDevice());
+        setUpColumn(colDAWOut, midiInPortValues, MidiDeviceDefinition::getDawMidiDevice);
         colRemote.setCellValueFactory(cellData -> new SimpleStringProperty(remoteEndpoint(cellData.getValue())));
         colRemote.setEditable(false);
 
@@ -560,13 +623,10 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         column.setOnEditCommit(this::onColumnEditCommit);
     }
 
-    private void setUpColumn(TableColumn<MidiDeviceDefinition, String> column, List<String> values, Function<MidiDeviceDefinition, String> getter) {
+    private void setUpColumn(TableColumn<MidiDeviceDefinition, String> column, ObservableList<String> values, Function<MidiDeviceDefinition, String> getter) {
         column.setCellValueFactory(cellData -> new SimpleStringProperty(getter.apply(cellData.getValue())));
         if (values != null) {
-            ArrayList<String> viewValues = new ArrayList<>(values);
-            viewValues.add(0, "<EMPTY>");
-            ObservableList<String> observableValues = FXCollections.observableArrayList(viewValues);
-            column.setCellFactory(col -> new ComboBoxTableCell<>(observableValues) {
+            column.setCellFactory(col -> new ComboBoxTableCell<>(values) {
                 {
                     configureEditorCell(this);
                 }

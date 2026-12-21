@@ -69,6 +69,50 @@ public abstract class MidiPortGroup<T extends AbstractMidiDevice> {
         openPorts();
     }
 
+    /**
+     * Rebind the selected ports to the current port instances after a MIDI port scan.
+     * Unchanged port instances stay open, removed ports are closed and newly available ports are
+     * opened. The selected names are preserved for the next scan.
+     */
+    public void reconcilePorts() {
+        var cfg = getCfg();
+        synchronized (portListGuardian) {
+            List<T> desiredPorts = resolvePortNames(cfg).stream()
+                    .map(this::getPort)
+                    .flatMap(Optional::stream)
+                    .collect(Collectors.toList());
+            List<T> removedPorts = midiPorts.stream()
+                    .filter(port -> desiredPorts.stream()
+                            .noneMatch(desired -> desired == port))
+                    .toList();
+            List<T> addedPorts = desiredPorts.stream()
+                    .filter(port -> midiPorts.stream()
+                            .noneMatch(current -> current == port))
+                    .toList();
+            closePortsConcurrently(removedPorts);
+            midiPorts = desiredPorts;
+            for (T midiPort : addedPorts) {
+                if (openCallback != null) {
+                    openCallback.accept(midiPort);
+                }
+            }
+            openPortsConcurrently(addedPorts);
+        }
+    }
+
+    /**
+     * Re-run the open callback for the already open ports, for instance to rebuild the secondary
+     * transformers after the routing sources have been recreated.
+     */
+    public void reapplyCallbacks() {
+        if (openCallback == null) {
+            return;
+        }
+        synchronized (portListGuardian) {
+            midiPorts.forEach(openCallback);
+        }
+    }
+
     public void closePorts() {
         var cfg = getCfg();
         if (closeCallback != null) {
@@ -76,24 +120,30 @@ public abstract class MidiPortGroup<T extends AbstractMidiDevice> {
                     .forEach(closeCallback);
         }
         synchronized (portListGuardian) {
-            List<T> portsToClose = new ArrayList<>(midiPorts);
-            // Closing a Java Sound input can block, so release independent ports concurrently.
-            try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-                var futures = portsToClose.stream()
-                        .map(midiPort -> executor.submit(() -> {
-                            try {
-                                log.info("Close {} port: '{}'", groupName, midiPort.getName());
-                                midiPort.close();
-                            } catch (MidiError e) {
-                                log.warn("Unable to close {} port: '{}'", groupName, midiPort.getName());
-                            }
-                        }))
-                        .toList();
-                awaitAll(futures, "close");
-            }
+            closePortsConcurrently(midiPorts);
             midiPorts.clear();
         }
         deviceOrPortNames.clear();
+    }
+
+    private void closePortsConcurrently(List<T> portsToClose) {
+        if (portsToClose.isEmpty()) {
+            return;
+        }
+        // Closing a Java Sound input can block, so release independent ports concurrently.
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var futures = portsToClose.stream()
+                    .map(midiPort -> executor.submit(() -> {
+                        try {
+                            log.info("Close {} port: '{}'", groupName, midiPort.getName());
+                            midiPort.close();
+                        } catch (MidiError e) {
+                            log.warn("Unable to close {} port: '{}'", groupName, midiPort.getName());
+                        }
+                    }))
+                    .toList();
+            awaitAll(futures, "close");
+        }
     }
 
     protected abstract Optional<T> getPort(String name);
@@ -123,6 +173,9 @@ public abstract class MidiPortGroup<T extends AbstractMidiDevice> {
     }
 
     private void openPortsConcurrently(List<T> ports) {
+        if (ports.isEmpty()) {
+            return;
+        }
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var futures = ports.stream()
                     .map(midiPort -> executor.submit(midiPort::open))

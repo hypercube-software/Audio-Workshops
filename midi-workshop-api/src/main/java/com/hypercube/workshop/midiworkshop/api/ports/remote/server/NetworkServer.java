@@ -4,6 +4,7 @@ import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiError;
 import com.hypercube.workshop.midiworkshop.api.listener.MidiListener;
 import com.hypercube.workshop.midiworkshop.api.midi.firewall.MidiFirewallRule;
+import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.*;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import lombok.Getter;
@@ -550,15 +551,19 @@ public class NetworkServer {
     }
 
     private static void closeSessionResources(NetworkServerSession session) {
-        var inputMidiPort = session.getHardwareMidiInPort();
-        if (inputMidiPort != null) {
-            if (session.getHardwareMidiListener() != null) {
-                inputMidiPort.removeListener(session.getHardwareMidiListener());
-            }
-            try {
-                inputMidiPort.close();
-            } catch (Exception e) {
-                log.error("Unable to close device '{}'", inputMidiPort.getName(), e);
+        synchronized (session) {
+            var inputMidiPort = session.getHardwareMidiInPort();
+            if (inputMidiPort != null) {
+                if (session.getHardwareMidiListener() != null) {
+                    inputMidiPort.removeListener(session.getHardwareMidiListener());
+                }
+                try {
+                    inputMidiPort.close();
+                } catch (Exception e) {
+                    log.error("Unable to close device '{}'", inputMidiPort.getName(), e);
+                }
+                session.setHardwareMidiInPort(null);
+                session.setHardwareMidiListener(null);
             }
         }
     }
@@ -611,37 +616,109 @@ public class NetworkServer {
             }
 
             MidiDeviceDefinition device = config.getDeviceByNetworkId(msg.getNetworkId());
-            var inputPort = config
-                    .midiPortsManager()
-                    .getInput(device.getInputMidiDevice())
-                    .orElse(null);
-            if (inputPort == null) {
-                inputPort = config
-                        .midiPortsManager()
-                        .getInput("debug")
-                        .orElse(null);
-            }
-            NetworkServerSession session = new NetworkServerSession(clientSocket, msg.getNetworkId(), inputPort, security.getGeneration());
+            MidiInPort inputPort = resolveInputPort(device);
+            NetworkServerSession session = new NetworkServerSession(clientSocket, msg.getNetworkId(), null, security.getGeneration());
             getSessions()
                     .put(msg.getNetworkId(), session);
             try {
                 log.info("open session {}", msg.getHexNetworkId());
-                if (inputPort == null) {
-                    log.warn("No Midi input port found for device '{}'", device.getDeviceName());
-                } else {
-                    log.info("Listening Midi port {}", inputPort.getName());
-                    inputPort.open();
-                    // TODO: release this listener
-                    MidiListener listener = (midiInDevice, event) -> onRealMidiEvent(session, event);
-                    session.setHardwareMidiListener(listener);
-                    inputPort.addListener(listener);
-                }
+                bindSessionInputPort(session, inputPort);
             } catch (RuntimeException e) {
                 getSessions().remove(msg.getNetworkId(), session);
                 closeSessionResources(session);
                 throw e;
             }
             return true;
+        }
+    }
+
+    /**
+     * Rebind the active sessions to the current device ports. Called after a MIDI port scan or a
+     * device library edit so a device that just became available can be used by remote clients,
+     * and so existing sessions do not keep stale port instances.
+     */
+    public void refreshSessions() {
+        if (!isListening()) {
+            return;
+        }
+        log.info("Refresh MIDI network sessions...");
+        for (NetworkServerSession session : List.copyOf(sessions.values())) {
+            MidiDeviceDefinition device;
+            try {
+                device = config.getDeviceByNetworkId(session.getNetworkId());
+            } catch (RuntimeException e) {
+                log.warn("Device of network session {} is no longer available: {}", "%08X".formatted(session.getNetworkId()), e.getMessage());
+                forceDisconnect(session, "Device not available");
+                continue;
+            }
+            try {
+                bindSessionInputPort(session, resolveInputPort(device));
+            } catch (RuntimeException e) {
+                log.error("Unable to refresh MIDI network session {} for device '{}'",
+                        "%08X".formatted(session.getNetworkId()), device.getDeviceName(), e);
+            }
+        }
+        log.info("MIDI network sessions refreshed.");
+    }
+
+    private MidiInPort resolveInputPort(MidiDeviceDefinition device) {
+        MidiInPort inputPort = config
+                .midiPortsManager()
+                .getInput(device.getInputMidiDevice())
+                .orElse(null);
+        if (inputPort == null) {
+            inputPort = config
+                    .midiPortsManager()
+                    .getInput("debug")
+                    .orElse(null);
+        }
+        return inputPort;
+    }
+
+    private void bindSessionInputPort(NetworkServerSession session, MidiInPort inputPort) {
+        synchronized (session) {
+            MidiInPort currentPort = session.getHardwareMidiInPort();
+            MidiListener currentListener = session.getHardwareMidiListener();
+            if (currentPort == inputPort && (inputPort == null || (currentListener != null && inputPort.isOpen()))) {
+                return;
+            }
+            if (currentPort != null) {
+                if (currentListener != null) {
+                    currentPort.removeListener(currentListener);
+                }
+                if (currentPort != inputPort || currentListener != null) {
+                    try {
+                        currentPort.close();
+                    } catch (RuntimeException e) {
+                        log.error("Unable to close device '{}'", currentPort.getName(), e);
+                    }
+                }
+                session.setHardwareMidiInPort(null);
+                session.setHardwareMidiListener(null);
+            }
+            if (inputPort == null) {
+                log.warn("No Midi input port found for session {}", "%08X".formatted(session.getNetworkId()));
+                return;
+            }
+            boolean opened = false;
+            try {
+                log.info("Listening Midi port {}", inputPort.getName());
+                inputPort.open();
+                opened = true;
+                MidiListener listener = (midiInDevice, event) -> onRealMidiEvent(session, event);
+                inputPort.addListener(listener);
+                session.setHardwareMidiInPort(inputPort);
+                session.setHardwareMidiListener(listener);
+            } catch (RuntimeException e) {
+                if (opened) {
+                    try {
+                        inputPort.close();
+                    } catch (RuntimeException closeError) {
+                        log.error("Unable to close device '{}'", inputPort.getName(), closeError);
+                    }
+                }
+                throw e;
+            }
         }
     }
 

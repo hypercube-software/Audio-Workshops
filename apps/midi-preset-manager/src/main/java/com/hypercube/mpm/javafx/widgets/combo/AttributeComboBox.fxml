@@ -21,8 +21,14 @@
     <!-- DEFINE PROPERTY labelMethod -->
     <!-- DEFINE PROPERTY selectedItem -->
     <!-- DEFINE PROPERTY Boolean:muted -->
+    <!-- DEFINE PROPERTY String:iconClass -->
     <HBox alignment="CENTER_LEFT" prefHeight="35.0" styleClass="attributeSelectorHeader" GridPane.halignment="CENTER"
           GridPane.hgrow="ALWAYS" GridPane.rowIndex="0" GridPane.valignment="TOP" GridPane.vgrow="NEVER">
+        <Region fx:id="icon" managed="false" styleClass="header-icon" visible="false">
+            <HBox.margin>
+                <Insets right="8.0"/>
+            </HBox.margin>
+        </Region>
         <Label fx:id="label" text="title">
             <HBox.margin>
                 <Insets/>

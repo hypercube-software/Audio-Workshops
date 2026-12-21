@@ -259,11 +259,17 @@ public class MidiDeviceLibrary {
     }
 
     public MidiDeviceDefinition getDeviceByNetworkId(long networkId) {
-        return devicesPerNetworkId.computeIfAbsent(networkId, key -> devices.values()
+        MidiDeviceDefinition cached = devicesPerNetworkId.get(networkId);
+        if (cached != null && devices.get(cached.getDeviceName()) == cached) {
+            return cached;
+        }
+        MidiDeviceDefinition device = devices.values()
                 .stream()
                 .filter(d -> d.matchNetworkId(networkId))
                 .findFirst()
-                .orElseThrow(() -> new MidiConfigError("Device with network id 0x%08X not found".formatted(networkId))));
+                .orElseThrow(() -> new MidiConfigError("Device with network id 0x%08X not found".formatted(networkId)));
+        devicesPerNetworkId.put(networkId, device);
+        return device;
     }
 
     private boolean checkDefinitionFilename(MidiDeviceDefinition midiDevice) {

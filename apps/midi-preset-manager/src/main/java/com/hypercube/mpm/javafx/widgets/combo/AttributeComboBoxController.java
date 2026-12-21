@@ -20,6 +20,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.SingleSelectionModel;
+import javafx.scene.layout.Region;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,8 @@ public class AttributeComboBoxController extends Controller<AttributeComboBox, M
     private static final PseudoClass PSEUDOCLASS_SELECTED = PseudoClass.getPseudoClass("selected");
     @FXML
     Label label;
+    @FXML
+    Region icon;
     @FXML
     ComboBox attributes;
     @FXML
@@ -76,6 +79,16 @@ public class AttributeComboBoxController extends Controller<AttributeComboBox, M
 
     public void onTitleChange(String oldValue, String newValue) {
         label.setText(newValue);
+    }
+
+    public void onIconClassChange(String oldValue, String newValue) {
+        icon.getStyleClass().setAll("header-icon");
+        boolean hasIcon = newValue != null && !newValue.isBlank();
+        if (hasIcon) {
+            icon.getStyleClass().addAll(newValue.split(","));
+        }
+        icon.setVisible(hasIcon);
+        icon.setManaged(hasIcon);
     }
 
     public void onLabelMethodChange(String oldValue, String newValue) {
