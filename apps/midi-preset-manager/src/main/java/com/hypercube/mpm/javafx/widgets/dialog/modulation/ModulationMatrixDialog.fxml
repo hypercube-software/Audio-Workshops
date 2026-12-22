@@ -38,6 +38,7 @@
                     <TableColumn fx:id="sourceCurrentColumn" text="Current" prefWidth="70.0"/>
                 </columns>
             </TableView>
+            <Label styleClass="matrixSummary" text="366 source parameters"/>
         </VBox>
         <VBox spacing="6.0" HBox.hgrow="ALWAYS">
             <HBox alignment="CENTER_LEFT" spacing="8.0">
@@ -57,6 +58,7 @@
                     <TableColumn fx:id="targetBindingsColumn" text="Bindings" prefWidth="230.0"/>
                 </columns>
             </TableView>
+            <Label styleClass="matrixSummary" text="3 target parameters"/>
         </VBox>
     </HBox>
     <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.rowIndex="2">

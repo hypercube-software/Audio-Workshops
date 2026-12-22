@@ -136,3 +136,13 @@ Icon buttons taken from fontawesome-free-7.1.0-desktop
     -fx-pref-width: 16px;
     -fx-pref-height: 16px;
 }
+
+/* MIDI DIN connector: ring with five pins */
+.icon-midi {
+    -fx-shape: "M80 320A240 240 0 1 0 560 320A240 240 0 1 0 80 320ZM120 320A200 200 0 1 1 520 320A200 200 0 1 1 120 320ZM290 230A30 30 0 1 0 350 230A30 30 0 1 0 290 230ZM220 290A30 30 0 1 0 280 290A30 30 0 1 0 220 290ZM360 290A30 30 0 1 0 420 290A30 30 0 1 0 360 290ZM200 380A30 30 0 1 0 260 380A30 30 0 1 0 200 380ZM380 380A30 30 0 1 0 440 380A30 30 0 1 0 380 380Z";
+    -fx-background-color: white;
+    -fx-min-width: 11px;
+    -fx-min-height: 11px;
+    -fx-pref-width: 11px;
+    -fx-pref-height: 11px;
+}

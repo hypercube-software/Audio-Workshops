@@ -582,11 +582,7 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
 
     private String buildSummary(ModulationMatrixDraft draft, boolean savable) {
         if (savable) {
-            return "%d source parameters, %d target parameters".formatted(
-                    draft.sourceParameters()
-                            .size(),
-                    draft.targetParameters()
-                            .size());
+            return "";
         }
         return "No controller parameters found in the device library.";
     }
@@ -1069,13 +1065,6 @@ public class ModulationMatrixDialogController extends DialogController<Modulatio
                         .isEmpty();
         getModel().setSavable(savable);
         saveButton.setDisable(!savable);
-        if (savable) {
-            getModel().setSummary("%d source parameters, %d target parameters".formatted(
-                    getModel().getSourceParameters()
-                            .size(),
-                    getModel().getTargets()
-                            .size()));
-        }
     }
 
     private boolean handleLearnedSource(String deviceName, ControllerKey key, MidiDeviceController incoming, int value) {

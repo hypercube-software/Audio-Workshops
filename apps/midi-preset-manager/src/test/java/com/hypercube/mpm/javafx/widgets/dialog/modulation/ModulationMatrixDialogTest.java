@@ -53,7 +53,7 @@ class ModulationMatrixDialogTest {
 
         runDialog(service, controller -> {
             var model = controller.getModel();
-            assertEquals("2 source parameters, 2 target parameters", model.getSummary());
+            assertEquals("", model.getSummary());
             assertEquals("Source: MPK-261", controller.sourceTitle.getText());
             assertEquals(2, controller.sourceTable.getItems()
                     .size());
