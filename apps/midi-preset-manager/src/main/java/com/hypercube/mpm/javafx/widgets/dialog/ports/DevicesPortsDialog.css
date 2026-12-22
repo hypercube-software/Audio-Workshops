@@ -65,3 +65,28 @@
 #deviceList .table-cell .combo-box .arrow-button .arrow {
     -fx-background-color: white;
 }
+
+/*
+ * MIDI activity indicators: icon and caption are hidden at rest and shown only while the
+ * pseudo-class "flash" is set on the item.
+ */
+#deviceList .activity-cell {
+    -fx-padding: 4 0 0 0;
+}
+
+#deviceList .activity-item {
+    -fx-opacity: 0;
+}
+
+#deviceList .activity-item:flash {
+    -fx-opacity: 1;
+}
+
+#deviceList .activity-icon {
+    -fx-background-color: -accent-color;
+}
+
+#deviceList .activity-caption {
+    -fx-font-size: 6px;
+    -fx-text-fill: -accent-color;
+}

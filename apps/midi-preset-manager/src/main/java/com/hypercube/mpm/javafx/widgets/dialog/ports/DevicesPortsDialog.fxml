@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 <fx:root xmlns:fx="http://javafx.com/fxml/1" type="com.hypercube.mpm.javafx.widgets.dialog.MpmDialog"
          fx:controller="com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialogController"
-         stylesheets="@DevicesPortsDialog.css"
+         stylesheets="@DevicesPortsDialog.css,@../../button/IconButton.css"
          xmlns="http://javafx.com/javafx/17.0.12"
          title="Midi Device Library" vgap="10.0" minWidth="500.0">
     <columnConstraints>
@@ -20,6 +20,7 @@
             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
         </columnResizePolicy>
         <columns>
+            <TableColumn fx:id="colActivity" text="" minWidth="60.0" prefWidth="60.0" maxWidth="60.0" sortable="false"/>
             <TableColumn fx:id="colBrand" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Brand"
                          userData="brand"/>
             <TableColumn fx:id="colName" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Name"

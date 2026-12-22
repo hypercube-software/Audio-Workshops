@@ -100,6 +100,10 @@ public class MidiRouter {
      * Listeners notified with the source and rescaled target values when a controller mapping is active.
      */
     private final List<Consumer<MidiControllerValueEvent>> controllerValueListeners = new CopyOnWriteArrayList<>();
+    /**
+     * Listeners notified when a note, controller or active sensing message is received or sent to the main destination.
+     */
+    private final List<Consumer<MidiActivityEvent>> activityListeners = new CopyOnWriteArrayList<>();
 
     /**
      * Output to the synth currently used
@@ -127,6 +131,20 @@ public class MidiRouter {
      */
     private int outputChannel = 0;
     private final MidiListener mainSourceEventListener = this::onMainSourceEvent;
+
+    public enum MidiActivityDirection {
+        IN,
+        OUT
+    }
+
+    /**
+     * Activity on a MIDI input port ({@link MidiActivityDirection#IN}) or on a device routed to its main output
+     * ({@link MidiActivityDirection#OUT}). The name is the input port name or the device name.
+     * <p>The router only reports {@link MidiActivityDirection#OUT}: the inputs are listened by the listener
+     * that reports the activity itself.</p>
+     */
+    public record MidiActivityEvent(MidiActivityDirection direction, String name) {
+    }
 
     public MidiRouter(ConfigurationService configurationService, MidiBandwidthService bandwidthService) {
         this.configurationService = configurationService;
@@ -318,6 +336,35 @@ public class MidiRouter {
         }
     }
 
+    public void addActivityListener(Consumer<MidiActivityEvent> listener) {
+        if (listener != null) {
+            activityListeners.add(listener);
+        }
+    }
+
+    public void removeActivityListener(Consumer<MidiActivityEvent> listener) {
+        if (listener != null) {
+            activityListeners.remove(listener);
+        }
+    }
+
+    private void notifyActivity(MidiActivityDirection direction, String name) {
+        MidiActivityEvent event = new MidiActivityEvent(direction, name);
+        for (Consumer<MidiActivityEvent> listener : activityListeners) {
+            try {
+                listener.accept(event);
+            } catch (RuntimeException e) {
+                log.warn("Unable to notify MIDI activity", e);
+            }
+        }
+    }
+
+    public static boolean isPerformanceMessage(CustomMidiEvent event) {
+        int status = event.getMessage()
+                .getStatus() & 0xFF;
+        return (status >= 0x80 && status < 0xF0) || status == 0xFE;
+    }
+
     private void onControllerValue(MidiControllerValueEvent event) {
         for (Consumer<MidiControllerValueEvent> listener : controllerValueListeners) {
             try {
@@ -499,6 +546,9 @@ public class MidiRouter {
                 .map(t -> t.transform(outputChannel, inputEventWithOutputChannel))
                 .orElse(List.of(inputEventWithOutputChannel));
         if (mainDestinationMidiOut != null && !mainDestinationMidiOutMuted) {
+            if (mainDestination != null && isPerformanceMessage(event)) {
+                notifyActivity(MidiActivityDirection.OUT, mainDestination.getDeviceName());
+            }
             redirectTrafficToMainOutput(source, event, transformed);
         } else if (event.getMessage()
                 .getStatus() <= 0xF0) {

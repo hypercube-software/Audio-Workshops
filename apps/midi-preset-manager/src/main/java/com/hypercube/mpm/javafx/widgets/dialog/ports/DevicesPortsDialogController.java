@@ -4,26 +4,37 @@ import com.hypercube.mpm.app.MidiPortsRefreshService;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.DeviceControllersYaml;
 import com.hypercube.mpm.javafx.error.ApplicationError;
+import com.hypercube.mpm.midi.MidiRouter;
+import com.hypercube.mpm.midi.MidiRouter.MidiActivityDirection;
+import com.hypercube.mpm.midi.MidiRouter.MidiActivityEvent;
 import com.hypercube.mpm.javafx.widgets.dialog.generic.GenericDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccess;
 import com.hypercube.mpm.javafx.widgets.dialog.remote.RemoteAccessDialogController;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.JavaFXSpringController;
 import com.hypercube.util.javafx.worker.LongWork;
+import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
+import com.hypercube.workshop.midiworkshop.api.listener.MidiListener;
 import com.hypercube.workshop.midiworkshop.api.ports.local.in.MidiInPort;
 import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerKey;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
+import javafx.animation.PauseTransition;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBoxBase;
+import javafx.scene.control.IndexedCell;
+import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -31,17 +42,23 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.cell.ComboBoxTableCell;
 import javafx.scene.control.cell.TextFieldTableCell;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.control.skin.VirtualFlow;
+import javafx.util.Duration;
 import javafx.util.converter.DefaultStringConverter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import javax.sound.midi.ShortMessage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -49,7 +66,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -60,12 +79,30 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
     ConfigurationService configurationService;
     @Autowired
     MidiPortsRefreshService midiPortsRefreshService;
+    @Autowired
+    MidiRouter midiRouter;
+
+    private static final PseudoClass FLASH = PseudoClass.getPseudoClass("flash");
+    private static final double FLASH_DURATION_MILLIS = 200;
 
     private final ObservableList<String> midiInPortValues = FXCollections.observableArrayList();
     private final ObservableList<String> midiOutPortValues = FXCollections.observableArrayList();
+    /**
+     * Running flash timers, keyed by {@link #flashKey(MidiActivityDirection, String)}. Only touched on the FX thread.
+     */
+    private final Map<String, PauseTransition> flashes = new HashMap<>();
+    private final Consumer<MidiActivityEvent> activityListener = this::onMidiActivity;
+    /**
+     * Local input ports opened while the dialog is shown, to flash their IN activity.
+     */
+    private final List<MidiInPort> activityInputs = new ArrayList<>();
+    private final MidiListener activityInputListener = this::onActivityInput;
 
     @FXML
     TableView<MidiDeviceDefinition> deviceList;
+
+    @FXML
+    TableColumn<MidiDeviceDefinition, MidiDeviceDefinition> colActivity;
 
     @FXML
     TableColumn<MidiDeviceDefinition, String> colName;
@@ -141,6 +178,8 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
     public void onRescanPorts(ActionEvent event) {
         runLongTask(new LongWork<Void>("rescanMidiPorts", () -> {
             midiPortsRefreshService.refresh();
+            releaseActivityInputs();
+            listenActivityInputs();
             runOnJavaFXThread(() -> {
                 refreshPortValues();
                 deviceList.refresh();
@@ -182,6 +221,11 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         deviceList.setFixedCellSize(24);
         var cfg = configurationService.getProjectConfiguration();
         refreshPortValues();
+        setUpActivityColumn();
+        if (midiRouter != null) {
+            midiRouter.addActivityListener(activityListener);
+            listenActivityInputs();
+        }
         setUpColumn(colName, null, MidiDeviceDefinition::getDeviceName);
         setUpColumn(colBrand, null, MidiDeviceDefinition::getBrand);
         setUpUserOnlyTextEditing(colName);
@@ -201,6 +245,226 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
                 .toList());
         devices.forEach(device -> originalNames.put(device, device.getDeviceName()));
         deviceList.setItems(FXCollections.observableArrayList(devices));
+    }
+
+    @Override
+    public void close() {
+        if (midiRouter != null) {
+            midiRouter.removeActivityListener(activityListener);
+        }
+        releaseActivityInputs();
+        flashes.values()
+                .forEach(PauseTransition::stop);
+        flashes.clear();
+        super.close();
+    }
+
+    /**
+     * Best effort: opens every local input port (remote endpoints excluded) so their activity is shown while the
+     * dialog is open. A port that cannot be opened (for example, already in use elsewhere) is skipped.
+     */
+    private void listenActivityInputs() {
+        var cfg = configurationService.getProjectConfiguration();
+        for (MidiInPort input : cfg.getMidiPortsManager()
+                .getInputs()) {
+            if (NetworkMidiOutPort.isRemoteAddress(input.getName())) {
+                continue;
+            }
+            try {
+                input.open();
+            } catch (RuntimeException e) {
+                log.warn("MIDI input '{}' not listened for activity: {}", input.getName(), e.getMessage());
+                continue;
+            }
+            try {
+                input.addListener(activityInputListener);
+                activityInputs.add(input);
+            } catch (RuntimeException e) {
+                log.warn("MIDI input '{}' not listened for activity: {}", input.getName(), e.getMessage());
+                closeQuietly(input);
+            }
+        }
+    }
+
+    private void releaseActivityInputs() {
+        for (MidiInPort input : activityInputs) {
+            input.removeListener(activityInputListener);
+            closeQuietly(input);
+        }
+        activityInputs.clear();
+    }
+
+    private void closeQuietly(MidiInPort input) {
+        try {
+            input.close();
+        } catch (RuntimeException e) {
+            log.warn("Unable to close MIDI input '{}'", input.getName(), e);
+        }
+    }
+
+    private void onActivityInput(MidiInPort input, CustomMidiEvent event) {
+        if (MidiRouter.isPerformanceMessage(event)) {
+            onMidiActivity(new MidiActivityEvent(MidiActivityDirection.IN, input.getName()));
+        }
+        if (isNoteOnOrControlChange(event)) {
+            String portName = input.getName();
+            runLaterOnJavaFXThread(() -> selectDeviceOfInput(portName));
+        }
+    }
+
+    private static boolean isNoteOnOrControlChange(CustomMidiEvent event) {
+        byte[] data = event.getMessage()
+                .getMessage();
+        if (data.length < 2) {
+            return false;
+        }
+        int command = data[0] & 0xF0;
+        return command == ShortMessage.CONTROL_CHANGE
+                || (command == ShortMessage.NOTE_ON && data.length > 2 && (data[2] & 0xFF) > 0);
+    }
+
+    /**
+     * When the received port is an input selected in the main window, the device selected as output in the main
+     * window is selected. Otherwise, the first row whose input port is the received port is selected.
+     * The table only scrolls when the row is not visible.
+     */
+    private void selectDeviceOfInput(String portName) {
+        var cfg = configurationService.getProjectConfiguration();
+        boolean selectedInMainWindow = isSelectedInMainWindow(cfg, portName);
+        String mainDevice = selectedInMainWindow ? cfg.getSelectedOutput() : null;
+        if (selectedInMainWindow && mainDevice == null) {
+            return;
+        }
+        var items = deviceList.getItems();
+        for (int index = 0; index < items.size(); index++) {
+            MidiDeviceDefinition device = items.get(index);
+            boolean match = selectedInMainWindow
+                    ? mainDevice.equals(device.getDeviceName())
+                    : portName.equals(device.getInputMidiDevice());
+            if (match) {
+                deviceList.getSelectionModel()
+                        .clearAndSelect(index);
+                if (!isRowVisible(index)) {
+                    deviceList.scrollTo(index);
+                }
+                return;
+            }
+        }
+    }
+
+    /**
+     * The main window selects inputs either by port name or by device name.
+     */
+    private boolean isSelectedInMainWindow(com.hypercube.mpm.config.ProjectConfiguration cfg, String portName) {
+        var library = cfg.getMidiDeviceLibrary();
+        return Optional.ofNullable(cfg.getSelectedInputs())
+                .orElse(List.of())
+                .stream()
+                .anyMatch(name -> name.equals(portName)
+                        || library.getDevice(name)
+                        .map(device -> portName.equals(device.getInputMidiDevice()))
+                        .orElse(false));
+    }
+
+    private boolean isRowVisible(int index) {
+        if (!(deviceList.lookup(".virtual-flow") instanceof VirtualFlow<?> flow)) {
+            return false;
+        }
+        IndexedCell<?> first = flow.getFirstVisibleCell();
+        IndexedCell<?> last = flow.getLastVisibleCell();
+        return first != null && last != null && index >= first.getIndex() && index <= last.getIndex();
+    }
+
+    private void onMidiActivity(MidiActivityEvent event) {
+        runLaterOnJavaFXThread(() -> flash(event));
+    }
+
+    private void flash(MidiActivityEvent event) {
+        String key = flashKey(event.direction(), event.name());
+        PauseTransition running = flashes.get(key);
+        if (running != null) {
+            running.playFromStart();
+            return;
+        }
+        PauseTransition timer = new PauseTransition(Duration.millis(FLASH_DURATION_MILLIS));
+        timer.setOnFinished(finished -> {
+            flashes.remove(key);
+            refreshActivityCells();
+        });
+        flashes.put(key, timer);
+        timer.play();
+        refreshActivityCells();
+    }
+
+    /**
+     * Only the activity cells are updated: a full table refresh would close a port combo box being edited.
+     */
+    private void refreshActivityCells() {
+        for (Node node : List.copyOf(deviceList.lookupAll(".activity-cell"))) {
+            if (node instanceof ActivityCell cell) {
+                cell.refreshActivity();
+            }
+        }
+    }
+
+    private static String flashKey(MidiActivityDirection direction, String name) {
+        return direction.name() + "|" + name;
+    }
+
+    private boolean isFlashing(MidiActivityDirection direction, String name) {
+        return name != null && flashes.containsKey(flashKey(direction, name));
+    }
+
+    private void setUpActivityColumn() {
+        colActivity.setCellValueFactory(cellData -> new SimpleObjectProperty<>(cellData.getValue()));
+        colActivity.setSortable(false);
+        colActivity.setCellFactory(col -> new ActivityCell());
+    }
+
+    private class ActivityCell extends TableCell<MidiDeviceDefinition, MidiDeviceDefinition> {
+        private final VBox inItem = activityItem("IN");
+        private final VBox outItem = activityItem("OUT");
+        private final HBox icons = new HBox(6, inItem, outItem);
+
+        ActivityCell() {
+            getStyleClass().add("activity-cell");
+            icons.setAlignment(Pos.CENTER);
+        }
+
+        @Override
+        protected void updateItem(MidiDeviceDefinition device, boolean empty) {
+            super.updateItem(device, empty);
+            if (empty || device == null) {
+                setGraphic(null);
+                return;
+            }
+            setGraphic(icons);
+            refreshActivity();
+        }
+
+        void refreshActivity() {
+            MidiDeviceDefinition device = getItem();
+            if (device == null) {
+                return;
+            }
+            inItem.pseudoClassStateChanged(FLASH, isFlashing(MidiActivityDirection.IN, device.getInputMidiDevice()));
+            outItem.pseudoClassStateChanged(FLASH, isFlashing(MidiActivityDirection.OUT, device.getDeviceName()));
+        }
+    }
+
+    private static VBox activityItem(String caption) {
+        Region icon = new Region();
+        icon.getStyleClass()
+                .addAll("icon-midi", "activity-icon");
+        Label captionLabel = new Label(caption);
+        captionLabel.getStyleClass()
+                .add("activity-caption");
+        VBox item = new VBox(0, icon, captionLabel);
+        item.setAlignment(Pos.CENTER);
+        item.setFillWidth(false);
+        item.getStyleClass()
+                .add("activity-item");
+        return item;
     }
 
     @FXML
