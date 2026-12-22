@@ -22,6 +22,7 @@
         <SeparatorMenuItem/>
         <MenuItem text="Reload Midi Device Library..."
                   onAction="#onMenuReloadMidiDeviceLibrary"/>
+        <MenuItem text="Backup device library..." onAction="#onMenuBackupDeviceLibrary"/>
         <SeparatorMenuItem/>
         <MenuItem text="Update Categories..."
                   onAction="#onMenuUpdateCategories"/>

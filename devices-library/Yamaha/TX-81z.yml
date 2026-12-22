@@ -31,6 +31,8 @@ macros:
   - "RatioParam(crsParam,finParam,coarse,fine) : F0 43 10 12 crsParam coarse F7 ; F0 43 10 13 finParam fine F7"
   - "PCEDParam(param,value)            : F0 43 10 10 param value F7"
   - "RemoteSwitch(param,value)         : F0 43 10 13 param value F7"
+  # CMD_PARAM writes enter EDIT mode, where the TX-81z ignores Program Change: press PLAY first.
+  - "playMode()                         : RemoteSwitch($44,$7F);RemoteSwitch($44,$00)"
   - "OP1_FREQ(v)                       : F0 43 10 12 32 v F7" # CRS, value in the range [0-63]
   - "getVoiceName()                    : VCED() : YamahaVoiceMapper"
   - "getPerformanceName()              : PCED() : YamahaPerformanceMapper"
@@ -63,6 +65,7 @@ deviceModes:
   Performance:
     command: setModifedPrgChgTable()
     backupCommand: PCED()
+    prePresetChange: playMode()
     midiChannels: 0
     banks:
       "Performances":
@@ -71,6 +74,7 @@ deviceModes:
   Single:
     command: setDefaultPrgChgTable()
     backupCommand: SCED()
+    prePresetChange: playMode()
     midiChannels: 0
     banks:
       "Bank Internal":
@@ -88,6 +92,7 @@ deviceModes:
   SingleModeD:
     command: setModifedPrgChgTable()
     backupCommand: SCED()
+    prePresetChange: playMode()
     midiChannels: 0
     banks:
       "Bank D":

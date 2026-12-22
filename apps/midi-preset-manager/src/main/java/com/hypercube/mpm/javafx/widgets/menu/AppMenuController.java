@@ -1,5 +1,6 @@
 package com.hypercube.mpm.javafx.widgets.menu;
 
+import com.hypercube.mpm.app.DeviceLibraryBackupService;
 import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.app.DeviceToolBox;
 import com.hypercube.mpm.app.FolderOpener;
@@ -51,6 +52,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.io.File;
 import java.net.URL;
 import java.util.*;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
 @JavaFXSpringController
@@ -75,6 +78,8 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     MidiPortsRefreshService midiPortsRefreshService;
     @Autowired
     NetworkServerService networkServerService;
+    @Autowired
+    DeviceLibraryBackupService deviceLibraryBackupService;
 
     private LogDialogController logDialogController;
     private ModulationMatrixDialogController modulationMatrixDialog;
@@ -372,6 +377,40 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
                     forceDeviceChange(device.getDeviceName());
                 });
         refreshPatches();
+    }
+
+    @FXML
+    public void onMenuBackupDeviceLibrary(ActionEvent event) {
+        File libraryFolder = MpmFolders.getDeviceLibraryFolder();
+        CancelNotifier cancelNotifier = new CancelNotifier();
+        ProgressDialogController dlg = DialogController.buildDialog(ProgressDialog.class, JavaFXApplication.getMainStage(), DialogIcon.NONE, true);
+        dlg.updateTextHeader("Backup device library...");
+        dlg.updateProgress(0, "Scanning device library...");
+        dlg.setCancelNotifier(cancelNotifier);
+        AtomicReference<File> backupFile = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        LongWork<Void> longWork = new LongWork<>("BackupDeviceLibrary", () -> {
+            try {
+                backupFile.set(deviceLibraryBackupService.backup(libraryFolder, (current, total, entryName) -> {
+                    double progress = total == 0 ? 1.0 : (double) current / total;
+                    dlg.updateProgress(progress, total == 0 ? "No user files to backup" : "File %d/%d".formatted(current, total));
+                }, cancelNotifier));
+            } catch (CancellationException e) {
+                log.info("Device library backup cancelled");
+            } catch (Throwable e) {
+                failure.set(e);
+                log.error("Unable to backup device library", e);
+            }
+            return null;
+        });
+        runLongTaskWithDialog(dlg, longWork);
+        if (backupFile.get() != null) {
+            GenericDialogController.info("Device library backup",
+                    "Backup created:\n%s".formatted(backupFile.get()
+                            .getAbsolutePath()));
+        } else if (failure.get() != null) {
+            GenericDialogController.error("Unable to backup device library", rootCauseMessage(failure.get()));
+        }
     }
 
     @FXML

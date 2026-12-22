@@ -45,6 +45,22 @@ class MidiDeviceRequesterTest {
     }
 
     @Test
+    void expandsTx81zPlayModeMacroToPressAndRelease() {
+        device.getMacros()
+                .add(CommandMacro.parse(APP_CONFIGFILE, "RemoteSwitch(param,value) : F0 43 10 13 param value F7"));
+        device.getMacros()
+                .add(CommandMacro.parse(APP_CONFIGFILE, "playMode() : RemoteSwitch($44,$7F);RemoteSwitch($44,$00)"));
+
+        List<MidiRequest> requests = midiDeviceRequester.expand(device, APP_CONFIGFILE, null, "playMode()");
+
+        assertEquals(2, requests.size());
+        assertEquals("F0 43 10 13 44 7F F7", requests.get(0)
+                .getValue());
+        assertEquals("F0 43 10 13 44 00 F7", requests.get(1)
+                .getValue());
+    }
+
+    @Test
     void forgeRequestsWithoutMacro() {
         // GIVEN
         CommandCall commandCall = forgeCommandCall("noname() : 142 : F0 43 20 7A 'LM  0066SY' 0000000000000000000000000000 00 00 F7", "noname()");

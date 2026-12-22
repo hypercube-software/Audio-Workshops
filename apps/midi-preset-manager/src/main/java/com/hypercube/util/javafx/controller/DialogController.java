@@ -4,6 +4,7 @@ import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.mpm.javafx.widgets.dialog.MpmDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.MpmDialogLayout;
 import com.hypercube.util.javafx.view.View;
+import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
@@ -16,9 +17,11 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.InvocationTargetException;
 
+@Slf4j
 public class DialogController<V extends Node, M> extends Controller<V, M> {
     protected DialogIcon dialogIcon;
     @Getter
@@ -45,11 +48,11 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
                 wrapped = true;
             }
             Stage dialogStage = new Stage();
+            dialogStage.initOwner(owner);
             dialogStage.setAlwaysOnTop(modal);
             dialogStage.initModality(modal ? Modality.APPLICATION_MODAL : Modality.NONE);
             dialogStage.initStyle(StageStyle.TRANSPARENT);
             dialogStage.setScene(new Scene(root, Color.TRANSPARENT));
-            dialogStage.initOwner(owner);
             dialog.getCtrl().dialogStage = dialogStage;
             dialog.getCtrl().dialogIcon = dialogIcon;
             if (wrapped) {
@@ -122,7 +125,14 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
         }
         if (!dialogStage.isShowing()) {
             dialogStage.sizeToScene();
-            centerOnScreen();
+            centerOnOwnerOrScreen(dialogStage);
+            // Windows can reposition an owned transparent stage when its native peer is created.
+            // Reposition once the stage is shown, while it is still invisible to avoid a flash.
+            dialogStage.setOpacity(0);
+            dialogStage.setOnShown(event -> Platform.runLater(() -> {
+                centerOnOwnerOrScreen(dialogStage);
+                dialogStage.setOpacity(1);
+            }));
         }
         if (wait) {
             dialogStage.showAndWait();
@@ -132,23 +142,81 @@ public class DialogController<V extends Node, M> extends Controller<V, M> {
     }
 
     /**
-     * Center the dialog on the screen where its owner is currently displayed, or on the primary
-     * screen when it has no owner.
+     * Center the stage over its owner window, clamped to the visual bounds of the owner's screen.
+     * Without a visible owner, fall back to centering on the primary screen.
      */
-    private void centerOnScreen() {
-        Screen screen = Screen.getPrimary();
-        Window owner = dialogStage.getOwner();
-        if (owner != null) {
-            var ownerScreens = Screen.getScreensForRectangle(owner.getX(), owner.getY(), owner.getWidth(), owner.getHeight());
-            if (!ownerScreens.isEmpty()) {
-                screen = ownerScreens.getFirst();
-            }
+    public static void centerOnOwnerOrScreen(Stage stage) {
+        if (stage == null) {
+            return;
         }
+        Window owner = stage.getOwner();
+        double dialogWidth = dialogWidth(stage);
+        double dialogHeight = dialogHeight(stage);
+        if (owner == null || !owner.isShowing() || owner.getWidth() <= 0 || owner.getHeight() <= 0) {
+            centerOnScreen(stage, Screen.getPrimary(), dialogWidth, dialogHeight);
+            return;
+        }
+        Screen screen = screenFor(owner);
         Rectangle2D bounds = screen.getVisualBounds();
-        double x = bounds.getMinX() + Math.max(0, (bounds.getWidth() - dialogStage.getWidth()) / 2);
-        double y = bounds.getMinY() + Math.max(0, (bounds.getHeight() - dialogStage.getHeight()) / 2);
-        dialogStage.setX(x);
-        dialogStage.setY(y);
+        double x = owner.getX() + (owner.getWidth() - dialogWidth) / 2;
+        double y = owner.getY() + (owner.getHeight() - dialogHeight) / 2;
+        x = Math.max(bounds.getMinX(), Math.min(bounds.getMaxX() - dialogWidth, x));
+        y = Math.max(bounds.getMinY(), Math.min(bounds.getMaxY() - dialogHeight, y));
+        stage.setX(x);
+        stage.setY(y);
+        log.info("Center dialog '{}' at ({}, {}) size {}x{} over owner ({}, {}) size {}x{}",
+                stage.getTitle(), x, y, dialogWidth, dialogHeight,
+                owner.getX(), owner.getY(), owner.getWidth(), owner.getHeight());
+    }
+
+    private static double dialogWidth(Stage stage) {
+        double width = stage.getWidth();
+        if (width > 0) {
+            return width;
+        }
+        Parent root = stage.getScene() == null ? null : stage.getScene()
+                .getRoot();
+        if (root == null) {
+            return 0;
+        }
+        root.applyCss();
+        root.layout();
+        return root.getLayoutBounds()
+                .getWidth();
+    }
+
+    private static double dialogHeight(Stage stage) {
+        double height = stage.getHeight();
+        if (height > 0) {
+            return height;
+        }
+        Parent root = stage.getScene() == null ? null : stage.getScene()
+                .getRoot();
+        if (root == null) {
+            return 0;
+        }
+        root.applyCss();
+        root.layout();
+        return root.getLayoutBounds()
+                .getHeight();
+    }
+
+    private static void centerOnScreen(Stage stage, Screen screen, double dialogWidth, double dialogHeight) {
+        Rectangle2D bounds = screen.getVisualBounds();
+        double x = bounds.getMinX() + Math.max(0, (bounds.getWidth() - dialogWidth) / 2);
+        double y = bounds.getMinY() + Math.max(0, (bounds.getHeight() - dialogHeight) / 2);
+        stage.setX(x);
+        stage.setY(y);
+        log.info("Center dialog '{}' on screen at ({}, {}) size {}x{} (screen visual bounds {}x{} at {}, {})",
+                stage.getTitle(), x, y, dialogWidth, dialogHeight,
+                bounds.getWidth(), bounds.getHeight(), bounds.getMinX(), bounds.getMinY());
+    }
+
+    private static Screen screenFor(Window window) {
+        double centerX = window.getX() + window.getWidth() / 2;
+        double centerY = window.getY() + window.getHeight() / 2;
+        var screens = Screen.getScreensForRectangle(centerX, centerY, 1, 1);
+        return screens.isEmpty() ? Screen.getPrimary() : screens.getFirst();
     }
 
     public void close() {

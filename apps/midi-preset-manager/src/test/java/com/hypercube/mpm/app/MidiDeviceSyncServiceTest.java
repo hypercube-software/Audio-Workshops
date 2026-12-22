@@ -8,6 +8,7 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceBa
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceMode;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.io.MidiDeviceRequester;
+import com.hypercube.workshop.midiworkshop.api.sysex.macro.CommandCall;
 import com.hypercube.workshop.midiworkshop.api.sysex.macro.CommandMacro;
 import com.hypercube.workshop.midiworkshop.api.thread.CancelNotifier;
 import org.junit.jupiter.api.AfterEach;
@@ -32,6 +33,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -191,6 +193,55 @@ class MidiDeviceSyncServiceTest {
     }
 
     @Test
+    void sendsPreAndPostPresetChangeHooksAroundPatch() throws Exception {
+        MidiDeviceMode mode = device.getDeviceModes()
+                .get("A");
+        mode.setPrePresetChange("PrePresetHook()");
+        mode.setPostPresetChange("PostPresetHook()");
+        service.selectPatch(device, patch("A", "05"), port)
+                .get(2, TimeUnit.SECONDS);
+        clearInvocations(requester, port);
+
+        service.selectPatch(device, patch("A", "06"), port)
+                .get(2, TimeUnit.SECONDS);
+
+        ArgumentCaptor<List<CommandCall>> hookCaptor = ArgumentCaptor.forClass(List.class);
+        InOrder order = inOrder(requester, port);
+        order.verify(requester).updateDevice(eq(device), isNull(), eq(port), hookCaptor.capture());
+        order.verify(port).sendPresetChange(any(MidiPreset.class));
+        order.verify(requester).updateDevice(eq(device), isNull(), eq(port), hookCaptor.capture());
+        List<List<CommandCall>> hooks = hookCaptor.getAllValues();
+        assertEquals("PrePresetHook", hooks.get(0)
+                .getFirst()
+                .name());
+        assertEquals("PostPresetHook", hooks.get(1)
+                .getFirst()
+                .name());
+    }
+
+    @Test
+    void bankPresetChangeHooksOverrideModeHooks() throws Exception {
+        MidiDeviceMode mode = device.getDeviceModes()
+                .get("A");
+        mode.setPrePresetChange("PrePresetHook()");
+        MidiDeviceBank bank = mode.getBank("Bank")
+                .orElseThrow();
+        bank.setPrePresetChange("BankPrePresetHook()");
+        service.selectPatch(device, patch("A", "05"), port)
+                .get(2, TimeUnit.SECONDS);
+        clearInvocations(requester, port);
+
+        service.selectPatch(device, patch("A", "06"), port)
+                .get(2, TimeUnit.SECONDS);
+
+        ArgumentCaptor<List<CommandCall>> hookCaptor = ArgumentCaptor.forClass(List.class);
+        verify(requester).updateDevice(eq(device), isNull(), eq(port), hookCaptor.capture());
+        assertEquals("BankPrePresetHook", hookCaptor.getValue()
+                .getFirst()
+                .name());
+    }
+
+    @Test
     void recallSkipsModeChangeForConsecutivePatchesInSameMode() throws Exception {
         List<MidiDeviceSyncService.PatchTarget> targets = List.of(
                 new MidiDeviceSyncService.PatchTarget(device, patch("A", "05"), port),
@@ -234,6 +285,9 @@ class MidiDeviceSyncServiceTest {
         List<CommandMacro> macros = new ArrayList<>();
         macros.add(CommandMacro.parse(definition.getDefinitionFile(), "SwitchA() : C0 01"));
         macros.add(CommandMacro.parse(definition.getDefinitionFile(), "SwitchB() : C0 02"));
+        macros.add(CommandMacro.parse(definition.getDefinitionFile(), "PrePresetHook() : C0 03"));
+        macros.add(CommandMacro.parse(definition.getDefinitionFile(), "PostPresetHook() : C0 04"));
+        macros.add(CommandMacro.parse(definition.getDefinitionFile(), "BankPrePresetHook() : C0 05"));
         definition.setMacros(macros);
         Map<String, MidiDeviceMode> modes = new HashMap<>();
         modes.put("A", forgeMode("A", "SwitchA()"));

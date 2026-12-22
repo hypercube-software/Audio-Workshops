@@ -4,12 +4,14 @@ import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.app.DeviceToolBox;
 import com.hypercube.mpm.app.PatchesManager;
 import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.event.*;
 import com.hypercube.mpm.midi.MidiRouter;
 import com.hypercube.mpm.midi.VirtualKeyboard;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.mpm.model.Patch;
 import com.hypercube.util.javafx.controller.Controller;
+import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.JavaFXSpringController;
 import com.hypercube.util.javafx.view.properties.SceneListener;
 import com.hypercube.util.javafx.worker.LongWork;
@@ -18,8 +20,10 @@ import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.importer.PatchImporter;
+import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.stage.Stage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -108,6 +112,7 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
 
         runOnJavaFXThread(() -> {
             Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.initOwner(JavaFXApplication.getMainStage());
             alert.getDialogPane()
                     .getStylesheets()
                     .add(MainWindowController.class.getResource("MainWindow.css")
@@ -118,6 +123,13 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
             alert.setHeaderText("A %s occured".formatted(errorClassName));
             alert.setTitle(title);
             alert.setContentText(msg);
+            alert.setOnShown(event -> Platform.runLater(() -> {
+                if (alert.getDialogPane()
+                        .getScene()
+                        .getWindow() instanceof Stage stage) {
+                    DialogController.centerOnOwnerOrScreen(stage);
+                }
+            }));
             alert.showAndWait();
         });
     }
