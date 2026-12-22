@@ -51,6 +51,31 @@ class Tx81zRatioMapperTest {
     }
 
     @Test
+    void rescalesNormalizedSourcePositionWithLogarithmicRatioSteps() {
+        assertEquals(0, rescaleIndex(0.0));
+        // First step of an 8-bit Summit pot: 64 / 16320 = 1 / 255.
+        assertEquals(0, rescaleIndex(64.0 / 16320.0));
+        // The first ratio change happens around the fourth source step.
+        assertEquals(0, rescaleIndex(3.0 / 255.0));
+        assertEquals(1, rescaleIndex(4.0 / 255.0));
+        assertEquals(Tx81zRatioMapper.RATIO_COUNT - 1, rescaleIndex(1.0));
+        assertEquals(0, rescaleIndex(-1.0));
+        assertEquals(Tx81zRatioMapper.RATIO_COUNT - 1, rescaleIndex(2.0));
+    }
+
+    @Test
+    void rescalingAllEightBitPotStepsIsMonotonic() {
+        int previousIndex = -1;
+        for (int step = 0; step <= 255; step++) {
+            int index = rescaleIndex(step / 255.0);
+            org.junit.jupiter.api.Assertions.assertTrue(index >= previousIndex,
+                    "index must not decrease at step " + step + ": " + previousIndex + " -> " + index);
+            previousIndex = index;
+        }
+        assertEquals(Tx81zRatioMapper.RATIO_COUNT - 1, previousIndex);
+    }
+
+    @Test
     void parsesAndPersistsTheMapperInControllerDefinitions() {
         MidiDeviceController controller = MidiDeviceController.of(
                 "RatioParam($0B,$02,msb,lsb) | OP4 Frequency Ratio | SYSEX | 0 | 991 | Tx81zRatioMapper");
@@ -66,5 +91,10 @@ class Tx81zRatioMapperTest {
         MidiControllerValue value = mapper.map(MidiControllerValue.from32BitsSignedValue(index));
         assertEquals(coarse, value.msb());
         assertEquals(fine, value.lsb());
+    }
+
+    private int rescaleIndex(double normalizedValue) {
+        return mapper.rescale(normalizedValue, 0, Tx81zRatioMapper.RATIO_COUNT - 1)
+                .to32BitsUnsignedValue();
     }
 }

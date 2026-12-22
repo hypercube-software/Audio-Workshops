@@ -25,7 +25,9 @@ macros:
   # Parameter changes (8 bytes): group byte 12 = VCED, 13 = ACED and remote switch, 10 = PCED.
   - "VCEDParam(param,value)            : F0 43 10 12 param value F7"
   - "ACEDParam(param,value)            : F0 43 10 13 param value F7"
-  # Combined frequency ratio: the controller value is an index in the sorted TX-81z ratio table
+  # Combined frequency ratio: the controller value is an index in the sorted TX-81z ratio table.
+  # The index scale is not linear: Tx81zRatioMapper rescales the source logarithmically and
+  # selects the closest available (coarse, fine) ratio.
   - "RatioParam(crsParam,finParam,coarse,fine) : F0 43 10 12 crsParam coarse F7 ; F0 43 10 13 finParam fine F7"
   - "PCEDParam(param,value)            : F0 43 10 10 param value F7"
   - "RemoteSwitch(param,value)         : F0 43 10 13 param value F7"
