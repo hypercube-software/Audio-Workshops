@@ -26,6 +26,13 @@ public final class MidiControllerMapping {
 
         int inputValueInt = src.isSigned() ? inputValue.to32bitsSignedValue() : inputValue.to32BitsUnsignedValue();
 
+        double normalizedValue = (double) (inputValueInt - srcMin) / (srcMax - srcMin);
+        normalizedValue = Math.max(0.0, Math.min(1.0, normalizedValue));
+        if (dst.getValueMapper() != null) {
+            return dst.getValueMapper()
+                    .rescale(normalizedValue, dstMin, dstMax);
+        }
+
         // Rescale the input value from the source range to the destination range
         // Formula: output = (input - srcMin) * (dstMax - dstMin) / (srcMax - srcMin) + dstMin
         double rescaledValueDouble = (double) (inputValueInt - srcMin) * (dstMax - dstMin) / (srcMax - srcMin) + dstMin;

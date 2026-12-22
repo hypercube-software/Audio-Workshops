@@ -53,6 +53,33 @@ public class Tx81zRatioMapper implements MidiControllerValueMapper {
         return new MidiControllerValue(ratio.coarse(), ratio.fine());
     }
 
+    /**
+     * Map a normalized source position to the closest available ratio index. The ratio is
+     * interpolated logarithmically between the smallest and largest entries of the table, then
+     * the nearest ratio is selected in logarithmic space. A linear rescale on the sorted index
+     * would jump over several sparse low-end entries on the first step of a coarse controller.
+     */
+    @Override
+    public MidiControllerValue rescale(double normalizedValue, int minValue, int maxValue) {
+        double clamped = Math.max(0.0, Math.min(1.0, normalizedValue));
+        double firstRatio = RATIOS.getFirst()
+                .ratio();
+        double lastRatio = RATIOS.getLast()
+                .ratio();
+        double targetRatio = firstRatio * Math.pow(lastRatio / firstRatio, clamped);
+        int closestIndex = 0;
+        double closestLogDistance = Double.MAX_VALUE;
+        for (int index = 0; index < RATIOS.size(); index++) {
+            double logDistance = Math.abs(Math.log(RATIOS.get(index)
+                    .ratio() / targetRatio));
+            if (logDistance < closestLogDistance) {
+                closestLogDistance = logDistance;
+                closestIndex = index;
+            }
+        }
+        return MidiControllerValue.from32BitsSignedValue(closestIndex);
+    }
+
     private static List<Ratio> buildRatios() {
         List<Coarse> coarseValues = new ArrayList<>(64);
         for (int multiplierIndex = 0; multiplierIndex < 16; multiplierIndex++) {

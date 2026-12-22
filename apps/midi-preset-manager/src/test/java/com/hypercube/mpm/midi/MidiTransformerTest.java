@@ -307,6 +307,21 @@ class MidiTransformerTest {
     }
 
     @Test
+    void usesTheDestinationValueMapperToRescaleTheSourcePosition() {
+        var src = MidiDeviceController.of("1D3D | Filter Cutoff | CC_MSB_LSB | 0 | 16320");
+        var dst = MidiDeviceController.of(
+                "RatioParam($32,$11,msb,lsb) | OP1 Frequency Ratio | SYSEX | 0 | 991 | Tx81zRatioMapper");
+        var mapping = new MidiControllerMapping(src, dst);
+
+        assertEquals(0, mapping.rescaleValue(MidiControllerValue.from32BitsSignedValue(0))
+                .to32BitsUnsignedValue());
+        assertEquals(0, mapping.rescaleValue(MidiControllerValue.from32BitsSignedValue(64))
+                .to32BitsUnsignedValue());
+        assertEquals(991, mapping.rescaleValue(MidiControllerValue.from32BitsSignedValue(16320))
+                .to32BitsUnsignedValue());
+    }
+
+    @Test
     void notifiesTheRescaledTargetValueForEachMapping() throws InvalidMidiDataException {
         MidiDeviceController src = MidiDeviceController.of("1D3D | Filter Freq | CC_MSB_LSB | 0 | 1000");
         MidiDeviceController dst = MidiDeviceController.of("4A | Cutoff | CC | 0 | 127");
