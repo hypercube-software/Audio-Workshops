@@ -37,6 +37,14 @@ public class MidiDeviceMode {
      */
     private String postQueryName;
     /**
+     * Optional macro to run before selecting a preset (exit edit mode typically)
+     */
+    private String prePresetChange;
+    /**
+     * Optional macro to run after selecting a preset
+     */
+    private String postPresetChange;
+    /**
      * Override the default naming for the entire device
      */
     private MidiPresetNaming presetNaming;

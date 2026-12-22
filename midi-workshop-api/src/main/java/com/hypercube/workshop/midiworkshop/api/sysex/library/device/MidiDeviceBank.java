@@ -40,6 +40,14 @@ public class MidiDeviceBank {
      */
     private String postQueryName;
     /**
+     * Optional macro to run before selecting a preset (exit edit mode typically)
+     */
+    private String prePresetChange;
+    /**
+     * Optional macro to run after selecting a preset
+     */
+    private String postPresetChange;
+    /**
      * Optional, can force the category index for all patches in this bank
      */
     private Integer category;

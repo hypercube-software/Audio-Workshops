@@ -42,7 +42,7 @@ mvn package -f books/pom.xml           # Typst books (needs the typst CLI)
 - **Native compilation** uses GraalVM native-maven-plugin; requires Visual Studio build tools on Windows; the model packages are registered for reflection by `ReflectionHintsSupport` and the `META-INF/spring/aot.factories` registrars
 - **synth-ripper native build**: run `build-analysis.cmd` then `build-native.cmd`
 - **Synth Editor** requires Node.js for Quasar frontend build
-- **Typst books** live in `books/src/main/typst/`: shared template/settings/artwork in `common/`, one sub-directory per book (`kurzweil/`, `roland-se-02/`, `akai-mpk261/`, `boss-ds-330/`, `novation-summit/`) with `main.typ` as entry point; one config file per book in `books/config/books/` sets its PDF name, theme, root, cover and metadata; `books/config/themes.yaml` holds the seeds and colours of the artwork; always compile with `--root books/src/main/typst` so a book can import `../common`
+- **Typst books** live in `books/src/main/typst/`: shared template/settings/artwork in `common/`, one sub-directory per book (`kurzweil/`, `roland-se-02/`, `akai-mpk261/`, `boss-ds-330/`, `novation-mininova/`, `novation-summit/`) with `main.typ` as entry point; one config file per book in `books/config/books/` sets its PDF name, theme, root, cover and metadata; `books/config/themes.yaml` holds the seeds and colours of the artwork; always compile with `--root books/src/main/typst` so a book can import `../common`
 
 ## Memory maps (`.mmap`)
 

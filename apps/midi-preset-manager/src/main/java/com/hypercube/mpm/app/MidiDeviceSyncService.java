@@ -5,6 +5,7 @@ import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiBankFormat;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPreset;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetBuilder;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceBank;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceMode;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.io.MidiDeviceRequester;
@@ -168,9 +169,50 @@ public class MidiDeviceSyncService {
         ensureMode(device, patch.getMode(), port, selectionDeviceName, generation, cancelNotifier);
         checkSelection(selectionDeviceName, generation);
         checkCancel(cancelNotifier);
+        sendPresetChangeHook(device, patch, port, true);
+        checkSelection(selectionDeviceName, generation);
+        checkCancel(cancelNotifier);
         log.info("Send patch '{}' to '{}' on channel {} via MIDI port '{}'", patch.getName(),
                 patch.getDevice(), patch.getChannel(), port.getName());
         sendPatch(patch, device, port);
+        sendPresetChangeHook(device, patch, port, false);
+    }
+
+    private void sendPresetChangeHook(MidiDeviceDefinition device, Patch patch, MidiOutPort port, boolean before) {
+        String command = presetChangeHook(device, patch, before);
+        if (command == null || command.isBlank()) {
+            return;
+        }
+        log.info("Send {} preset change command '{}' on device '{}' via MIDI port '{}'",
+                before ? "pre" : "post", command, device.getDeviceName(), port.getName());
+        midiDeviceRequester.updateDevice(device, null, port, CommandCall.parse(device.getDefinitionFile(), device, command));
+    }
+
+    private String presetChangeHook(MidiDeviceDefinition device, Patch patch, boolean before) {
+        if (patch.getMode() == null) {
+            return null;
+        }
+        MidiDeviceMode mode = device.getDeviceModes()
+                .get(patch.getMode());
+        if (mode == null) {
+            return null;
+        }
+        MidiDeviceBank bank = findBank(mode, patch);
+        String bankHook = bank == null ? null : before ? bank.getPrePresetChange() : bank.getPostPresetChange();
+        if (bankHook != null && !bankHook.isBlank()) {
+            return bankHook;
+        }
+        String modeHook = before ? mode.getPrePresetChange() : mode.getPostPresetChange();
+        return modeHook == null || modeHook.isBlank() ? null : modeHook;
+    }
+
+    private MidiDeviceBank findBank(MidiDeviceMode mode, Patch patch) {
+        if (patch.getBank() == null) {
+            return null;
+        }
+        Integer channel = patch.getChannel();
+        return (channel == null ? mode.findBank(patch.getBank()) : mode.getBank(patch.getBank(), channel))
+                .orElse(null);
     }
 
     private void ensureMode(MidiDeviceDefinition device, String targetModeName, MidiOutPort port,
