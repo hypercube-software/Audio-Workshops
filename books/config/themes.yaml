@@ -170,3 +170,13 @@ themes:
     line: "#334b64"
     accent: "#5b8db8"
     spark: "#d0e8ff"
+
+  # Ocean - Novation MiniNova
+  ocean:
+    name: Ocean
+    seed: 641
+    base: "#072438"
+    deep: "#0d3f60"
+    line: "#0a334f"
+    accent: "#2aa8d8"
+    spark: "#b8efff"

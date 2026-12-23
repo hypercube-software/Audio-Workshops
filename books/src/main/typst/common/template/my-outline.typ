@@ -107,6 +107,20 @@
   box(width: width, outline(depth: depth, indent: 0em, title: none))
 }
 
+// Remove footnotes from a content tree. Used for the list of figures and the
+// list of tables: a footnote in a caption stays in the caption of the text but
+// must not print its reference or its note in the list.
+#let strip-footnotes(c) = {
+  if type(c) != content { return c }
+  if c.func() == footnote { return none }
+  let fields = c.fields()
+  if "children" in fields {
+    let children = fields.children.map(strip-footnotes).filter(child => child != none)
+    return c.func()(children)
+  }
+  return c
+}
+
 #let my-outline-sec(list-of-figure-title, target, textSize) = {
   show outline.entry.where(level: 1): it => {
     let heading_page = it.page()
@@ -114,7 +128,7 @@
       #set text(size: textSize)
       #box(width: 100%)[
         #box(width: 0.75cm, align(right, [#it.prefix().at("children").at(2) #h(0.2cm)]))
-        #link(it.element.location(), it.element.at("caption").body)
+        #link(it.element.location(), strip-footnotes(it.element.at("caption").body))
         #box(width: 1fr, repeat(text(weight: "regular")[. #h(4pt)])) 
         #link(it.element.location(),heading_page)
       ]

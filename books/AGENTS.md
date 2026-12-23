@@ -5,9 +5,9 @@ One book = one sub-directory of `books/src/main/typst` whose entry point is alwa
 The final PDF name is not imposed by the directory: it is declared in
 `books/config/books/<book>.yaml` (key `pdf`, for example `kurzweil-sysex-guide.pdf`).
 
-This file contains only what the 15 books share. Each book can have its own `AGENTS.md`, next to its
+This file contains only what the 16 books share. Each book can have its own `AGENTS.md`, next to its
 `main.typ`: it lists its files, its Typst helpers and its own writing rules. The writing rules
-shared by the whole repository are in the root `AGENTS.md`; they apply to the 15 books.
+shared by the whole repository are in the root `AGENTS.md`; they apply to the 16 books.
 
 ## Where to write a rule
 
@@ -61,9 +61,9 @@ The minimum to add a book:
 3. `src/main/typst/<id>/`: `main.typ`, `lib.typ`, the chapter files, and its `AGENTS.md`.
 4. A `<book-card>` in the chapter of its brand in `site/docs/midi-sysex.md`: the table is generated
    from the configuration, the card is not.
-5. The rows of *The 15 books*, of *Structure* and of *Compilation* in this file.
+5. The rows of *The 16 books*, of *Structure* and of *Compilation* in this file.
 
-## The 15 books
+## The 16 books
 
 | Book | Directory | Theme | Id `books.only` | PDF |
 |------|-----------|-------|-----------------|-----|
@@ -71,6 +71,7 @@ The minimum to add a book:
 | Roland SE-02 Sysex format | `roland-se-02/` | red | `roland-se-02` | `roland-se02-sysex-guide.pdf` |
 | AKAI MPK-261 Sysex and Memory Reference | `akai-mpk261/` | green | `akai-mpk261` | `akai-mpk-261-sysex-guide.pdf` |
 | Boss DS-330 Sysex format | `boss-ds-330/` | purple | `boss-ds-330` | `boss-ds-330-sysex-guide.pdf` |
+| Novation MiniNova Sysex Format Reference | `novation-mininova/` | ocean | `novation-mininova` | `novation-mininova-sysex-guide.pdf` |
 | Novation Summit Sysex Format Reference | `novation-summit/` | azure | `novation-summit` | `novation-summit-sysex-guide.pdf` |
 | Evolution EVS-1 Sysex Format Reference | `evolution-evs1/` | amber | `evolution-evs1` | `evolution-evs1-sysex-guide.pdf` |
 | E-mu Morpheus & UltraProteus Sysex Format Reference | `emu-morpheus/` | indigo | `emu-morpheus` | `emu-morpheus-ultraproteus-sysex-guide.pdf` |
@@ -103,6 +104,7 @@ books/
     roland-se-02/
     akai-mpk261/
     boss-ds-330/
+    novation-mininova/
     novation-summit/
     evolution-evs1/
     emu-morpheus/
@@ -119,7 +121,7 @@ books/
 
 The shared artwork is generated in `common/assets/generated/` (sub-directories `blue/`, `red/`,
 `green/`, `purple/`, `azure/`, `amber/`, `indigo/`, `teal/`, `orange/`, `crimson/`, `slate/`,
-`violet/`, `magenta/`, `cobalt/`, `steel/`) by `src/main/generator/GenerateSvgBackgrounds.java`, and exposed by
+`violet/`, `magenta/`, `cobalt/`, `steel/`, `ocean/`) by `src/main/generator/GenerateSvgBackgrounds.java`, and exposed by
 `settings.typ` as `*-book-cover`, `*-chapter-banner`, `*-outline-banner` and `*-bands-banner`.
 
 ## Book configuration
@@ -246,7 +248,7 @@ helpers; a book file does not repeat this table.
 | `kfigure(..)` | Unbreakable `figure`: the caption stays with the table. For small tables |
 | `cref(<label>)` | Cross-reference to a chapter of another part: prints "Part III, chapter 1", remains clickable |
 | `caveat(body)` | Warning box for an unestablished point, or for a write that damages the memory |
-| `frame(figure, ..fields)` | Bytefield with its colour legend (`evolution-evs1`, `novation-summit`) |
+| `frame(figure, ..fields)` | Bytefield with its colour legend (`evolution-evs1`, `novation-mininova`, `novation-summit`) |
 | `addr(a)` | An address in the book's space, in code font (`roland-se-02`, `boss-ds-330`) |
 | `val(v, hex: ..)` | A parameter value, with its hexadecimal form when it helps (`roland-se-02`, `boss-ds-330`) |
 | `song-part(payload)` | A song part as 8 coloured bytes (`roland-se-02`) |
@@ -314,7 +316,7 @@ the user alone decides it.**
 
 ## Writing rules
 
-These rules apply to the 15 books. They cover the published text: prose, titles, captions and table
+These rules apply to the 16 books. They cover the published text: prose, titles, captions and table
 cells.
 
 ### Prose and titles
@@ -379,6 +381,12 @@ cells.
   column that gives the bytes its row covers: `2` for a 2-byte parameter, `1` for a 1-byte parameter,
   `8` for a name of 8 characters. Never write `120–121` in the offset column. Every parameter table
   carries the column, even when every value is `1`.
+- A parameter table has no `Mask` or `Shift` column. A byte that carries a bitfield is drawn as a
+  bytefield with 1 cell per bit; in the parameter table it is 1 named entry at its offset, never 1
+  row per bit. For instance, the trigger bits at one byte give the single row `Envelope triggers`,
+  and the bytefield carries the bit labels and ranges.
+- A bipolar field gives its bias in the table: `value = raw + bias`, where `raw` is the value of the
+  field byte or of its bit cells.
 - Never glue 2 tables side by side to avoid a long vertical table: no 4-column table
   `value / name / value / name`. A series of pairs reads in 1 single vertical table, 1 pair per row.
   The old 4-column version of "The Touch curves" in the Ensoniq VFX book is the example not to
@@ -392,6 +400,8 @@ cells.
 
 - A byte that carries bit fields is drawn as a bytefield with 1 cell per bit and a bit scale. The
   fields are labelled in the cells and in the legend; never describe the bits in prose.
+- A byte with a single useful bit is not drawn as a bytefield: the table gives it as a `0 to 1`
+  field, like `Chorder On` or `Animate 8`.
 
 - A bytefield describes the real MIDI frame, not the decoded payload: each field has the exact width
   it occupies on the wire. A logical byte encoded in nibbles occupies 2 MIDI bytes, not 1.
@@ -651,6 +661,7 @@ typst compile --no-pdf-tags --root src/main/typst src/main/typst/kurzweil/main.t
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/roland-se-02/main.typ target/roland-se02-sysex-guide.pdf
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/akai-mpk261/main.typ target/akai-mpk-261-sysex-guide.pdf
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/boss-ds-330/main.typ target/boss-ds-330-sysex-guide.pdf
+typst compile --no-pdf-tags --root src/main/typst src/main/typst/novation-mininova/main.typ target/novation-mininova-sysex-guide.pdf
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/novation-summit/main.typ target/novation-summit-sysex-guide.pdf
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/evolution-evs1/main.typ target/evolution-evs1-sysex-guide.pdf
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/emu-morpheus/main.typ target/emu-morpheus-ultraproteus-sysex-guide.pdf
@@ -664,7 +675,7 @@ typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-cs1x/mai
 typst compile --no-pdf-tags --root src/main/typst src/main/typst/yamaha-cs2x/main.typ target/yamaha-cs2x-sysex-guide.pdf
 ```
 
-Or all fifteen books at once, with PDFs named by the `pdf` key of each file in
+Or all sixteen books at once, with PDFs named by the `pdf` key of each file in
 `books/config/books/`, in `books/target/`:
 
 ```powershell
