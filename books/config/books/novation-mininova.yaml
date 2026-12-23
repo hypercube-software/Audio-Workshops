@@ -1,0 +1,15 @@
+# Novation MiniNova Sysex Format Reference
+title: Novation MiniNova
+subtitle: SysEx Format Reference
+brand: Novation
+models:
+  - MiniNova
+description: >-
+  A compact 18-voice synthesizer built on the UltraNova engine. This book
+  restates the complete patch map, the global settings, the checksums, the
+  firmware update container and the full Control Change and NRPN tables.
+theme: ocean
+root: src/main/typst
+entry: novation-mininova/main.typ
+pdf: novation-mininova-sysex-guide.pdf
+cover: ../site/docs/assets/novation-mininova-sysex-guide-cover.jpg

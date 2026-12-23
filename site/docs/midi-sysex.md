@@ -410,7 +410,7 @@ PDF manuals are great because they often contain SysEx specifications, BUT here'
 
 Every guide below is a **free and open source** PDF book dedicated to the SysEx protocol of one device or one family of devices. Each book is also presented in the chapter of its manufacturer; this table simply collects all of them in one place.
 
-👉 These books would not have been possible without the help of **DeepSeek Flash**: producing the 13 books required more than **15 billion tokens** of reverse engineering analysis and Typst code generation, for a total cost of about **90 USD**. Everything is free: it is my donation to the community of synth enthusiasts.
+👉 These books would not have been possible without the help of **DeepSeek Flash**: producing the 13 books required more than **15 billion tokens** of reverse engineering analysis and Typst code generation, for a total cost of about **90 USD**. Everything is free: it is my donation to the community of synth enthusiasts. I hope one of you will build great editors for our favorite machines.
 
 <!-- BEGIN BOOKS TABLE -->
 
@@ -422,6 +422,7 @@ Every guide below is a **free and open source** PDF book dedicated to the SysEx 
 | <a class="guide-cover-link" href="evolution-evs1-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/evolution-evs1-sysex-guide-cover.jpg" alt="Evolution EVS-1 cover"></a> | [Evolution](#evolution) | **Evolution EVS-1** | SysEx Format Reference | A 16-voice, 8-part multitimbral expander of the early 1990s, with 98 sounds, 20 groups and 1 block of global settings. This book documents its SysEx protocol and the layout of every field. | 102 | [PDF](evolution-evs1-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="kurzweil-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/kurzweil-sysex-guide-cover.jpg" alt="Kurzweil K2600 cover"></a> | [Kurzweil](#kurzweil) | **Kurzweil K2600** | Inside V.A.S.T Data model | The K2600 is a Kurzweil V.A.S.T synthesizer. Its patches use a compact PRAM format on disk and a full MIDI format on the wire; this book documents both, with the Java API built around them. | 192 | [PDF](kurzweil-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="m-audio-venom-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/m-audio-venom-sysex-guide-cover.jpg" alt="M-Audio Venom cover"></a> | [M-Audio](#m-audio) | **M-Audio Venom** | SysEx Format Reference | A 49-key virtual-analog synthesizer designed by Taiho Yamada and engineers from Alesis, sold under the M-Audio logo in 2011. Often considered the last Alesis synthesizer, it is documented here from its SysEx protocol: the message format, the Single and Multi blocks, the global settings and the arpeggiator patterns. | 78 | [PDF](m-audio-venom-sysex-guide.pdf) |
+| <a class="guide-cover-link" href="novation-mininova-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/novation-mininova-sysex-guide-cover.jpg" alt="Novation MiniNova cover"></a> | [Novation](#novation) | **Novation MiniNova** | SysEx Format Reference | A compact 18-voice synthesizer built on the UltraNova engine. This book restates the complete patch map, the global settings, the checksums, the firmware update container and the full Control Change and NRPN tables. | 120 | [PDF](novation-mininova-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="novation-summit-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/novation-summit-sysex-guide-cover.jpg" alt="Novation Summit cover"></a> | [Novation](#novation) | **Novation Summit** | SysEx Format Reference | A bi-timbral synthesizer from Novation. Novation publishes no SysEx specification for it, so this book restates the community spreadsheet attributed to SerErris and adds the frame layouts and the encodings. | 94 | [PDF](novation-summit-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="boss-ds-330-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/boss-ds-330-sysex-guide-cover.jpg" alt="Boss DS-330 (Sound Canvas) cover"></a> | [Roland](#roland) | **Boss DS-330 (Sound Canvas)** | SysEx Format Reference | A 16-part multitimbral sound module of the early 1990s, and a Roland Sound Canvas rebadged by Boss. This book documents its SysEx protocol: the system settings, the patch parameters and the drum maps. | 55 | [PDF](boss-ds-330-sysex-guide.pdf) |
 | <a class="guide-cover-link" href="roland-se02-sysex-guide.pdf" target="_blank" rel="noopener noreferrer"><img class="guide-cover" src="assets/roland-se02-sysex-guide-cover.jpg" alt="Roland SE-02 cover"></a> | [Roland](#roland) | **Roland SE-02** | SysEx Format Reference | A monophonic analog synthesizer of the Roland Boutique line, designed with Studio Electronics. This book documents its SysEx protocol: the system settings, the patches and the sequencer patterns and songs. | 55 | [PDF](roland-se02-sysex-guide.pdf) |
@@ -1155,9 +1156,13 @@ Example:
 F0 002029 01 11 0133 42 000000 00 00 F7
 ```
 
-## Guide
+## Guides
 
-<book-card pdf="novation-summit-sysex-guide.pdf" cover="assets/novation-summit-sysex-guide-cover.jpg" title="Novation Summit — SysEx Format Reference.">
+<book-card pdf="novation-mininova-sysex-guide.pdf" cover="assets/novation-mininova-sysex-guide-cover.jpg" title="Novation MiniNova - SysEx Format Reference.">
+A compact 18-voice synthesizer built on the UltraNova engine. This book restates the complete patch map, the global settings, the checksums, the firmware update container and the full Control Change and NRPN tables.
+</book-card>
+
+<book-card pdf="novation-summit-sysex-guide.pdf" cover="assets/novation-summit-sysex-guide-cover.jpg" title="Novation Summit - SysEx Format Reference.">
 A bi-timbral synthesizer from Novation. Novation publishes no SysEx specification for it, so this book restates the community spreadsheet attributed to SerErris and adds the frame layouts and the encodings.
 </book-card>
 
