@@ -47,8 +47,24 @@ class MpmFoldersTest {
                 .toFile(), MpmFolders.getFavoritesFile());
         assertEquals(dataFolder.resolve(MpmFolders.CONFIG_FILE)
                 .toFile(), MpmFolders.getConfigFile());
-        assertEquals(dataFolder.resolve(MpmFolders.LOG_FILE)
+        assertEquals(dataFolder.resolve(MpmFolders.LOGS_FOLDER)
+                .resolve(MpmFolders.LOG_FILE)
                 .toFile(), MpmFolders.getLogFile());
+        assertEquals(dataFolder.resolve(MpmFolders.LOGS_FOLDER)
+                .resolve(MpmFolders.SONOBUS_SERVER_LOG_FILE)
+                .toFile(), MpmFolders.getSonoBusServerLogFile());
+        assertEquals(dataFolder.resolve(MpmFolders.LOGS_FOLDER)
+                .resolve(MpmFolders.SONOBUS_CLIENT_LOG_FILE)
+                .toFile(), MpmFolders.getSonoBusClientLogFile());
+        assertEquals(dataFolder.resolve(MpmFolders.NETWORKING_FOLDER)
+                .resolve(MpmFolders.REMOTE_ACCESS_FILE)
+                .toFile(), MpmFolders.getRemoteAccessFile());
+        assertEquals(dataFolder.resolve(MpmFolders.NETWORKING_FOLDER)
+                .resolve(MpmFolders.SONOBUS_SERVER_SETUP_FILE)
+                .toFile(), MpmFolders.getSonoBusServerSetupFile());
+        assertEquals(dataFolder.resolve(MpmFolders.NETWORKING_FOLDER)
+                .resolve(MpmFolders.SONOBUS_CLIENT_SETUP_FILE)
+                .toFile(), MpmFolders.getSonoBusClientSetupFile());
         assertEquals(dataFolder.resolve(MpmFolders.DEVICES_LIBRARY_FOLDER)
                 .toFile(), MpmFolders.getDeviceLibraryFolder());
     }

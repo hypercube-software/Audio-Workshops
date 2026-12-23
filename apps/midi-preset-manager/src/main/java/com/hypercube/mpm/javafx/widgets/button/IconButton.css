@@ -137,6 +137,19 @@ Icon buttons taken from fontawesome-free-7.1.0-desktop
     -fx-pref-height: 16px;
 }
 
+/* Material Design: lock */
+.icon-lock {
+    -fx-shape: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z";
+    -fx-background-color: white;
+    /* The Material lock path is taller than wide: keep the region ratio so the shape is not stretched. */
+    -fx-min-width: 9px;
+    -fx-min-height: 12px;
+    -fx-pref-width: 9px;
+    -fx-pref-height: 12px;
+    -fx-max-width: 9px;
+    -fx-max-height: 12px;
+}
+
 /* MIDI DIN connector: ring with five pins */
 .icon-midi {
     -fx-shape: "M80 320A240 240 0 1 0 560 320A240 240 0 1 0 80 320ZM120 320A200 200 0 1 1 520 320A200 200 0 1 1 120 320ZM290 230A30 30 0 1 0 350 230A30 30 0 1 0 290 230ZM220 290A30 30 0 1 0 280 290A30 30 0 1 0 220 290ZM360 290A30 30 0 1 0 420 290A30 30 0 1 0 360 290ZM200 380A30 30 0 1 0 260 380A30 30 0 1 0 200 380ZM380 380A30 30 0 1 0 440 380A30 30 0 1 0 380 380Z";

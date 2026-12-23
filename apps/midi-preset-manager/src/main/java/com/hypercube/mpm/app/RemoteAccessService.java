@@ -1,0 +1,378 @@
+package com.hypercube.mpm.app;
+
+import com.hypercube.mpm.api.generated.model.ServerStatus;
+import com.hypercube.mpm.api.generated.model.SonoBusStatus;
+import com.hypercube.mpm.api.generated.model.SynthInfo;
+import com.hypercube.mpm.api.generated.model.SynthList;
+import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.RemoteAccessSettingsService;
+import com.hypercube.mpm.config.ServerSettings;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+
+/**
+ * Coordinate the MPM MIDI network server and the official SonoBus application for the
+ * server-side remote access feature. There is at most one {@link ManagedSession} at a time:
+ * the manual menu action creates an {@code ALL} session, the control API creates a
+ * {@code GRANTED} session limited to the synthesizers requested by the reservation, and stop
+ * ends it. The client-side SonoBus launch is handled by {@link SonoBusClientService}.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RemoteAccessService {
+    private final NetworkServerService networkServerService;
+    private final SonoBusService sonoBusService;
+    private final SonoBusClientService sonoBusClientService;
+    private final RemoteAccessSettingsService settingsService;
+    private final ConfigurationService configurationService;
+    private final MidiDeviceLibrary midiDeviceLibrary;
+
+    private volatile ManagedSession session;
+    private final List<Consumer<Integer>> sonoBusExitListeners = new CopyOnWriteArrayList<>();
+
+    @PostConstruct
+    void init() {
+        sonoBusService.addExitListener(this::onSonoBusUnexpectedExit);
+    }
+
+    public void addSonoBusExitListener(Consumer<Integer> listener) {
+        if (listener != null) {
+            sonoBusExitListeners.add(listener);
+        }
+    }
+
+    private synchronized void onSonoBusUnexpectedExit(int exitCode) {
+        if (session == null && !networkServerService.isListening()) {
+            return;
+        }
+        log.error("SonoBus server stopped unexpectedly (exit code {}), stopping remote access", exitCode);
+        networkServerService.stop();
+        session = null;
+        sonoBusExitListeners.forEach(listener -> {
+            try {
+                listener.accept(exitCode);
+            } catch (RuntimeException e) {
+                log.warn("SonoBus server exit listener failed", e);
+            }
+        });
+    }
+
+    /**
+     * Start a manual remote access session with the saved server configuration: every
+     * synthesizer of the device library is reachable ({@code ALL} scope).
+     */
+    public synchronized ServerStatus start() {
+        return start(settingsService.getSettings()
+                .getServer()
+                .copy());
+    }
+
+    /**
+     * Start a manual remote access session with the supplied server configuration
+     * ({@code ALL} scope).
+     *
+     * @throws RemoteAccessConflictException when a session is already running
+     */
+    public synchronized ServerStatus start(ServerSettings requested) {
+        return startSession(requested, ManagedSessionScope.ALL, null);
+    }
+
+    /**
+     * Start a scoped remote access session from the control API. Only the requested synthesizers
+     * are reachable ({@code GRANTED} scope).
+     *
+     * @throws RemoteAccessConflictException when a session is already running
+     */
+    public synchronized ServerStatus startScoped(ServerSettings requested, List<String> grantedSynths) {
+        return startSession(requested, ManagedSessionScope.GRANTED,
+                grantedSynths == null ? null : List.copyOf(grantedSynths));
+    }
+
+    private ServerStatus startSession(ServerSettings requested, ManagedSessionScope scope, List<String> grantedSynths) {
+        if (sonoBusClientService.isRunning()) {
+            throw new RemoteAccessConflictException("A client session is already running: stop the client before starting the server");
+        }
+        if (session != null || networkServerService.isListening() || sonoBusService.isRunning()) {
+            throw new RemoteAccessConflictException("Remote access is already running");
+        }
+        configurationService.getProjectConfiguration();
+        validate(requested);
+        if (scope == ManagedSessionScope.GRANTED) {
+            validateGrantedSynths(grantedSynths);
+        }
+        ServerSettings settings = requested.copy();
+        Set<String> allowedDevices = scope == ManagedSessionScope.GRANTED ? new HashSet<>(grantedSynths) : null;
+        try {
+            networkServerService.start(settings.getMpmPort(), settings.getPassword(), settings.getSessionName(), allowedDevices);
+            if (settings.isLaunchSonoBus()) {
+                sonoBusService.start(settings);
+                verifyEmbeddedConnectionServer(settings);
+            }
+        } catch (RuntimeException e) {
+            log.error("Unable to start remote access", e);
+            sonoBusService.stop();
+            networkServerService.stop();
+            throw e;
+        }
+        session = new ManagedSession(settings.getSessionName(), settings.getPassword(), scope,
+                scope == ManagedSessionScope.GRANTED ? grantedSynths : List.of());
+        settingsService.mutate(root -> root.setServer(settings.copy()));
+        log.info("Remote access started: scope {}, MPM port {}, SonoBus session '{}', server {}, UDP port {}",
+                scope, settings.getMpmPort(), settings.getSessionName(), settings.getSonoBusServer(), settings.getSonoBusUdpPort());
+        return getStatus();
+    }
+
+    /**
+     * Stop SonoBus (when MPM started it) and the MPM MIDI network server, ending the current
+     * {@link ManagedSession}.
+     */
+    public synchronized ServerStatus stop() {
+        sonoBusService.stop();
+        networkServerService.stop();
+        session = null;
+        log.info("Remote access stopped");
+        return getStatus();
+    }
+
+    /**
+     * Persist server settings edited in the JavaFX dialog without changing the running session.
+     * A running {@link ManagedSession} is fixed until it is stopped and started again.
+     */
+    public synchronized ServerStatus updateSettings(ServerSettings requested) {
+        validate(requested);
+        settingsService.mutate(current -> current.setServer(requested.copy()));
+        return getStatus();
+    }
+
+    public ManagedSession getSession() {
+        return session;
+    }
+
+    public boolean isSessionActive() {
+        return session != null && networkServerService.isListening();
+    }
+
+    public ServerStatus getStatus() {
+        ServerSettings settings = settingsService.getSettings()
+                .getServer();
+        ManagedSession active = session;
+        boolean running = networkServerService.isListening();
+        ServerStatus status = new ServerStatus();
+        status.setRunning(running);
+        status.setPort(running ? networkServerService.getPort() : settings.getMpmPort());
+        status.setApiPort(settings.getApiPort());
+        status.setAuthenticationEnabled(running
+                ? networkServerService.isAuthenticationEnabled()
+                : active != null && active.password() != null && !active.password()
+                        .isEmpty());
+        status.setSessionName(active != null ? active.sessionName() : settings.getSessionName());
+        status.setScope(active == null ? null : toApiScope(active.scope()));
+        status.setGrantedSynths(active != null && active.isScoped() ? new ArrayList<>(active.grantedSynths()) : null);
+
+        SonoBusStatus sonoBus = new SonoBusStatus();
+        sonoBus.setEnabled(settings.isLaunchSonoBus());
+        sonoBus.setRunning(sonoBusService.isRunning());
+        sonoBus.setPid(sonoBusService.getPid());
+        sonoBus.setUdpPort(settings.getSonoBusUdpPort());
+        sonoBus.setHeadless(settings.isSonoBusHeadless());
+        sonoBus.setSessionName(active != null ? active.sessionName() : settings.getSessionName());
+        sonoBus.setServer(settings.getSonoBusServer());
+        sonoBus.setLastError(sonoBusService.getLastError());
+        status.setSonoBus(sonoBus);
+        return status;
+    }
+
+    /**
+     * List the synthesizers of the device library. This reading is independent of any
+     * {@link ManagedSession} and of the SonoBus process.
+     */
+    public SynthList listSynths() {
+        configurationService.getProjectConfiguration();
+        List<SynthInfo> synths = new ArrayList<>();
+        for (MidiDeviceDefinition device : midiDeviceLibrary.getDevices()
+                .values()) {
+            if (device == null || device.getDeviceName() == null || device.getDeviceName()
+                    .isBlank()) {
+                continue;
+            }
+            SynthInfo info = new SynthInfo();
+            info.setName(device.getDeviceName());
+            info.setBrand(device.getBrand());
+            info.setNetworkId(device.getDeviceNetworkId());
+            info.setInputPort(device.getInputMidiDevice());
+            info.setOutputPort(device.getOutputMidiDevice());
+            synths.add(info);
+        }
+        synths.sort(Comparator.comparing(SynthInfo::getName, String.CASE_INSENSITIVE_ORDER));
+        SynthList list = new SynthList();
+        list.setSynths(synths);
+        return list;
+    }
+
+    private com.hypercube.mpm.api.generated.model.ManagedSessionScope toApiScope(ManagedSessionScope scope) {
+        return switch (scope) {
+            case ALL -> com.hypercube.mpm.api.generated.model.ManagedSessionScope.ALL;
+            case GRANTED -> com.hypercube.mpm.api.generated.model.ManagedSessionScope.GRANTED;
+        };
+    }
+
+    private void validateGrantedSynths(List<String> grantedSynths) {
+        if (grantedSynths == null || grantedSynths.isEmpty()) {
+            throw new IllegalArgumentException("grantedSynths is required and must contain at least one synthesizer");
+        }
+        if (grantedSynths.stream()
+                .anyMatch(name -> name == null || name.isBlank())) {
+            throw new IllegalArgumentException("grantedSynths cannot contain a blank name");
+        }
+        if (!midiDeviceLibrary.isLoaded()) {
+            configurationService.getProjectConfiguration();
+        }
+        Set<String> known = midiDeviceLibrary.getDevices()
+                .keySet();
+        List<String> unknown = grantedSynths.stream()
+                .filter(name -> !known.contains(name))
+                .distinct()
+                .toList();
+        if (!unknown.isEmpty()) {
+            throw new IllegalArgumentException("Unknown synthesizer(s): " + String.join(", ", unknown));
+        }
+    }
+
+    private void validate(ServerSettings settings) {
+        if (settings == null) {
+            throw new IllegalArgumentException("The server configuration is required");
+        }
+        validatePort("mpmPort", settings.getMpmPort());
+        validatePort("apiPort", settings.getApiPort());
+        validatePort("sonoBusUdpPort", settings.getSonoBusUdpPort());
+        if (settings.getMpmPort() == settings.getApiPort()) {
+            throw new IllegalArgumentException("The MPM port and the API port must be different");
+        }
+        if (settings.getMpmPort() == settings.getSonoBusUdpPort()) {
+            throw new IllegalArgumentException("The MPM port and the SonoBus UDP port must be different");
+        }
+        if (settings.getSessionName() == null || settings.getSessionName()
+                .isBlank()) {
+            throw new IllegalArgumentException("The SonoBus session name is required");
+        }
+        if (settings.getSonoBusUsername() == null || settings.getSonoBusUsername()
+                .isBlank()) {
+            throw new IllegalArgumentException("The SonoBus user name is required");
+        }
+        if (settings.getSonoBusServer() == null || settings.getSonoBusServer()
+                .isBlank()) {
+            throw new IllegalArgumentException("The SonoBus connection server is required");
+        }
+        ServerEndpoint endpoint = parseEndpoint(settings.getSonoBusServer());
+        if (settings.isLaunchSonoBus() && endpoint.local() && settings.isSonoBusHeadless()) {
+            throw new IllegalArgumentException(
+                    "The SonoBus embedded connection server requires SonoBus to run non-headless (disable headless mode)");
+        }
+    }
+
+    private void verifyEmbeddedConnectionServer(ServerSettings settings) {
+        if (!settings.isLaunchSonoBus()) {
+            return;
+        }
+        ServerEndpoint endpoint = parseEndpoint(settings.getSonoBusServer());
+        if (!endpoint.local()) {
+            return;
+        }
+        if (!waitForEmbeddedConnectionServer(endpoint, 5000)) {
+            throw new IllegalStateException("SonoBus embedded connection server is not listening on "
+                    + endpoint.host() + ":" + endpoint.port()
+                    + ". SonoBus must run non-headless with its embedded server enabled.");
+        }
+        // SonoBus loads the setup file shortly after starting the initial connection: check
+        // that the embedded server is still listening once the setup has been applied.
+        try {
+            Thread.sleep(750);
+        } catch (InterruptedException e) {
+            Thread.currentThread()
+                    .interrupt();
+        }
+        if (!isEmbeddedConnectionServerListening(endpoint)) {
+            throw new IllegalStateException("SonoBus embedded connection server stopped listening on "
+                    + endpoint.host() + ":" + endpoint.port()
+                    + " after loading its setup. Keep the SonoBus UDP port aligned with the current SonoBus settings.");
+        }
+        log.info("SonoBus embedded connection server is listening on {}:{}", endpoint.host(), endpoint.port());
+    }
+
+    private boolean waitForEmbeddedConnectionServer(ServerEndpoint endpoint, long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            if (isEmbeddedConnectionServerListening(endpoint)) {
+                return true;
+            }
+            try {
+                Thread.sleep(150);
+            } catch (InterruptedException e) {
+                Thread.currentThread()
+                        .interrupt();
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private boolean isEmbeddedConnectionServerListening(ServerEndpoint endpoint) {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(endpoint.host(), endpoint.port()), 200);
+            return true;
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
+    private ServerEndpoint parseEndpoint(String value) {
+        String host = value;
+        int port = 10999;
+        int separator = value.lastIndexOf(':');
+        if (separator > 0) {
+            host = value.substring(0, separator);
+            String portText = value.substring(separator + 1);
+            try {
+                port = Integer.parseInt(portText);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Invalid SonoBus connection server port: " + value);
+            }
+            if (port < 1 || port > 65535) {
+                throw new IllegalArgumentException("Invalid SonoBus connection server port: " + value);
+            }
+        }
+        String normalizedHost = host.trim()
+                .toLowerCase(Locale.ROOT);
+        boolean local = normalizedHost.equals("localhost")
+                || normalizedHost.equals("127.0.0.1")
+                || normalizedHost.equals("::1")
+                || normalizedHost.equals("[::1]");
+        return new ServerEndpoint(host.trim(), port, local);
+    }
+
+    private void validatePort(String name, int port) {
+        if (port < 1 || port > 65535) {
+            throw new IllegalArgumentException(name + " must be between 1 and 65535");
+        }
+    }
+
+    private record ServerEndpoint(String host, int port, boolean local) {
+    }
+}

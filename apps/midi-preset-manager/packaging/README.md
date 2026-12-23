@@ -60,10 +60,17 @@ C:\Program Files\MidiPresetManager\        program files, read-only
 
 ```
 %LOCALAPPDATA%\MidiPresetManager\          user data, writable
-    devices-library\                       device definitions and the patches of the user
-    favorite-patches.yaml                  favorite patches
     mpm-config.mpm                         project configuration
-    MidiPresetManager.log                  log of the last run
+    favorite-patches.yml                   favorite patches
+    devices-library\                       device definitions and the patches of the user
+    logs\
+        MidiPresetManager.log              log of the last run
+        sonobus-server.log                 SonoBus log when MPM runs the server
+        sonobus-client.log                 SonoBus log when MPM runs the client
+    networking\
+        remote-access.yml                  server and client networking settings
+        sonobus-mpm-server.sonobus         generated SonoBus setup for the server
+        sonobus-mpm-client.sonobus         generated SonoBus setup for the client
 ```
 
 The installer creates a Start menu entry and a desktop shortcut. It installs for all users, so
@@ -83,10 +90,17 @@ and *File > Open device library folder* open these two folders in the file manag
 
 ```
 ~/Library/Application Support/MidiPresetManager/    user data, writable
-    devices-library\
-    favorite-patches.yaml
     mpm-config.mpm
-    MidiPresetManager.log
+    favorite-patches.yml
+    devices-library/
+    logs/
+        MidiPresetManager.log
+        sonobus-server.log
+        sonobus-client.log
+    networking/
+        remote-access.yml
+        sonobus-mpm-server.sonobus
+        sonobus-mpm-client.sonobus
 ```
 
 ## Device library: seed and writable copy
@@ -149,7 +163,7 @@ Nothing changes. The run configuration `MidiPresetManagerApplication` still:
 
 - works in `apps/midi-preset-manager` (`$ProjectFileDir$/apps/midi-preset-manager`),
 - uses `MDL_FOLDER=../../devices-library`, the library of the repository,
-- reads and writes `favorite-patches.yaml` and `MidiPresetManager.log` in the module folder,
+- reads and writes `favorite-patches.yml` and `logs/MidiPresetManager.log` in the module folder,
 - reads the project from `config/mpm-config.mpm` (`-Dmpm-config=config/mpm-config.mpm`).
 
 No installer property is set, so `MpmFolders.getDataFolder()` returns the module folder.

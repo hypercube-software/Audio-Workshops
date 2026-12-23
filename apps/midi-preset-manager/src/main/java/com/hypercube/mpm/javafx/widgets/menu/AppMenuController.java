@@ -4,13 +4,21 @@ import com.hypercube.mpm.app.DeviceLibraryBackupService;
 import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.app.DeviceToolBox;
 import com.hypercube.mpm.app.FolderOpener;
+import com.hypercube.mpm.api.RemoteControlApiService;
 import com.hypercube.mpm.app.MidiPortsRefreshService;
 import com.hypercube.mpm.app.NetworkServerService;
 import com.hypercube.mpm.app.PatchesManager;
+import com.hypercube.mpm.app.RemoteAccessService;
+import com.hypercube.mpm.app.RemoteClientSessionService;
+import com.hypercube.mpm.app.RemoteSessionException;
+import com.hypercube.mpm.app.SonoBusClientService;
+import com.hypercube.mpm.app.SonoBusNotFoundException;
 import com.hypercube.mpm.app.WindowsMidiCache;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.mpm.config.ProjectConfiguration;
+import com.hypercube.mpm.config.RemoteAccessSettingsService;
+import com.hypercube.mpm.config.SonoBusLaunchSettings;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.event.SelectionChangedEvent;
 import com.hypercube.mpm.javafx.widgets.WidgetIdentifiers;
@@ -24,7 +32,10 @@ import com.hypercube.mpm.midi.ModulationMatrixKind;
 import com.hypercube.mpm.javafx.widgets.dialog.ports.DevicesPortsDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.progress.ProgressDialogController;
+import com.hypercube.mpm.javafx.widgets.dialog.client.ClientSettingsDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.project.ProjectDialog;
+import com.hypercube.mpm.javafx.widgets.dialog.server.ServerSettingsDialogController;
+import com.hypercube.mpm.javafx.widgets.dialog.sonobus.SonoBusMissingDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.sysex.SysexToolboxDialog;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.util.javafx.controller.Controller;
@@ -38,6 +49,7 @@ import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetIdentity;
 import com.hypercube.workshop.midiworkshop.api.presets.crawler.CrawlingDomain;
 import com.hypercube.workshop.midiworkshop.api.thread.CancelNotifier;
 import jakarta.annotation.PostConstruct;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -46,6 +58,7 @@ import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.MenuBar;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -79,6 +92,16 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     @Autowired
     NetworkServerService networkServerService;
     @Autowired
+    RemoteAccessService remoteAccessService;
+    @Autowired
+    SonoBusClientService sonoBusClientService;
+    @Autowired
+    RemoteClientSessionService remoteClientSessionService;
+    @Autowired
+    RemoteControlApiService remoteControlApiService;
+    @Autowired
+    RemoteAccessSettingsService remoteAccessSettingsService;
+    @Autowired
     DeviceLibraryBackupService deviceLibraryBackupService;
 
     private LogDialogController logDialogController;
@@ -89,6 +112,54 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     @PostConstruct
     public void init() {
         setModel(MainModel.getObservableInstance());
+        sonoBusClientService.addExitListener(this::onSonoBusClientExited);
+        remoteAccessService.addSonoBusExitListener(this::onSonoBusServerExited);
+        remoteClientSessionService.addGracefulCloseListener(this::onRemoteClientSessionClosedByServer);
+    }
+
+    private void onRemoteClientSessionClosedByServer(String definition) {
+        Platform.runLater(() -> {
+            log.info("Remote client session gracefully closed by the server ({})", definition);
+            try {
+                remoteClientSessionService.disconnect();
+            } catch (RuntimeException e) {
+                log.error("Unable to close the remote session after server shutdown", e);
+            }
+            try {
+                sonoBusClientService.stop();
+            } catch (RuntimeException e) {
+                log.error("Unable to stop client SonoBus after server shutdown", e);
+            }
+            getModel().setSonoBusClientRunning(false);
+            GenericDialogController.info("Remote session closed",
+                    "Your session has been gracefully closed by the server.");
+        });
+    }
+
+    private void onSonoBusClientExited(int exitCode) {
+        Platform.runLater(() -> {
+            log.warn("SonoBus client process exited unexpectedly (exit code {})", exitCode);
+            getModel().setSonoBusClientRunning(false);
+            try {
+                remoteClientSessionService.disconnect();
+            } catch (RuntimeException e) {
+                log.error("Unable to close the remote session after SonoBus exit", e);
+            }
+            if (exitCode != 0) {
+                GenericDialogController.warn("Client stopped",
+                        "SonoBus stopped unexpectedly (exit code %d).\nThe client session has been closed.".formatted(exitCode));
+            }
+        });
+    }
+
+    private void onSonoBusServerExited(int exitCode) {
+        Platform.runLater(() -> {
+            log.warn("SonoBus server process exited unexpectedly (exit code {})", exitCode);
+            if (exitCode != 0) {
+                GenericDialogController.warn("Server stopped",
+                        "SonoBus stopped unexpectedly (exit code %d).\nRemote access has been stopped.".formatted(exitCode));
+            }
+        });
     }
 
     @Override
@@ -328,24 +399,185 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
 
     @FXML
     public void onMenuStartServer(ActionEvent event) {
+        if (getModel().isSonoBusClientRunning()) {
+            GenericDialogController.warn("Server unavailable",
+                    "A client session is already running.\nStop the client before starting the server.");
+            return;
+        }
         try {
-            networkServerService.start();
+            var status = remoteAccessService.start();
+            remoteControlApiService.restartIfChanged();
+            String sonoBusError = status.getSonoBus()
+                    .getLastError();
+            var settings = remoteAccessSettingsService.getSettings()
+                    .getServer();
+            if (sonoBusError != null) {
+                GenericDialogController.warn("SonoBus", describeSonoBusError(settings, "Networking > Server settings...", sonoBusError));
+            } else if (status.getSonoBus()
+                    .getRunning()) {
+                // Connection and group join are asynchronous in SonoBus: check the log a
+                // little later to report errors such as an already used session name.
+                scheduleSonoBusErrorCheck(() -> {
+                    var current = remoteAccessService.getStatus();
+                    return current.getSonoBus()
+                            .getRunning() ? current.getSonoBus()
+                                    .getLastError() : null;
+                }, "Networking > Server settings...");
+            }
+        } catch (SonoBusNotFoundException e) {
+            log.warn("SonoBus executable not found", e);
+            locateSonoBus().ifPresent(file -> {
+                remoteAccessSettingsService.mutate(root -> root.getServer()
+                        .setSonoBusExecutable(file.getAbsolutePath()));
+                onMenuStartServer(event);
+            });
         } catch (RuntimeException e) {
-            log.error("Unable to start the MIDI network server", e);
-            GenericDialogController.error("Unable to start the MIDI network server",
-                    "The server could not listen on port %d:\n%s".formatted(
-                            networkServerService.getPort(),
-                            rootCauseMessage(e)));
+            log.error("Unable to start remote access", e);
+            GenericDialogController.error("Unable to start remote access",
+                    "The server could not be started:\n%s".formatted(rootCauseMessage(e)));
+        }
+    }
+
+    @FXML
+    public void onMenuStartSonoBus(ActionEvent event) {
+        if (getModel().isServerListening() || networkServerService.isListening()) {
+            GenericDialogController.warn("Client unavailable",
+                    "The MIDI network server is already running.\nStop the server before starting the client.");
+            return;
+        }
+        try {
+            var settings = remoteAccessSettingsService.getSettings()
+                    .getClient()
+                    .copy();
+            remoteClientSessionService.connect(settings);
+            try {
+                sonoBusClientService.start(settings);
+            } catch (RuntimeException e) {
+                remoteClientSessionService.disconnect();
+                throw e;
+            }
+            getModel().setSonoBusClientRunning(true);
+            String sonoBusError = sonoBusClientService.getLastError();
+            if (sonoBusError != null) {
+                GenericDialogController.warn("SonoBus", describeSonoBusError(settings, "Networking > Client settings...", sonoBusError));
+            } else {
+                scheduleSonoBusErrorCheck(() -> sonoBusClientService.isRunning()
+                        ? sonoBusClientService.getLastError()
+                        : null, "Networking > Client settings...");
+            }
+        } catch (SonoBusNotFoundException e) {
+            log.warn("SonoBus executable not found", e);
+            locateSonoBus().ifPresent(file -> {
+                remoteAccessSettingsService.mutate(root -> root.getClient()
+                        .setSonoBusExecutable(file.getAbsolutePath()));
+                onMenuStartSonoBus(event);
+            });
+        } catch (RuntimeException e) {
+            log.error("Unable to start client", e);
+            String message = e instanceof RemoteSessionException ? e.getMessage() : rootCauseMessage(e);
+            GenericDialogController.error("Unable to start client",
+                    "The client could not be started:\n%s".formatted(message));
+        }
+    }
+
+    private Optional<File> locateSonoBus() {
+        return SonoBusMissingDialogController.ask(JavaFXApplication.getMainStage());
+    }
+
+    @FXML
+    public void onMenuStopSonoBus(ActionEvent event) {
+        try {
+            remoteClientSessionService.disconnect();
+        } catch (RuntimeException e) {
+            log.error("Unable to close the remote session", e);
+        }
+        try {
+            sonoBusClientService.stop();
+        } catch (RuntimeException e) {
+            log.error("Unable to stop client", e);
+            GenericDialogController.error("Unable to stop client", rootCauseMessage(e));
+        } finally {
+            getModel().setSonoBusClientRunning(false);
+        }
+    }
+
+    private void scheduleSonoBusErrorCheck(java.util.function.Supplier<String> errorSupplier, String settingsMenu) {
+        PauseTransition delay = new PauseTransition(Duration.seconds(4));
+        delay.setOnFinished(finished -> {
+            String sonoBusError = errorSupplier.get();
+            if (sonoBusError != null) {
+                log.warn("SonoBus reported an error: {}", sonoBusError);
+                var settings = settingsMenu.contains("Client")
+                        ? remoteAccessSettingsService.getSettings()
+                                .getClient()
+                        : remoteAccessSettingsService.getSettings()
+                                .getServer();
+                GenericDialogController.warn("SonoBus", describeSonoBusError(settings, settingsMenu, sonoBusError));
+            }
+        });
+        delay.play();
+    }
+
+    private String describeSonoBusError(SonoBusLaunchSettings settings, String settingsMenu, String error) {
+        if (error.contains("couldn't join group") && error.contains("wrong password")) {
+            return """
+                    SonoBus could not join the session '%s' on %s: this session name already exists with another password.
+                    Choose a different session name in %s, or use the matching password.
+
+                    SonoBus said: %s""".formatted(settings.getSessionName(), settings.getSonoBusServer(), settingsMenu, error);
+        }
+        if (error.contains("couldn't bind UDP socket")) {
+            return """
+                    SonoBus could not bind UDP port %d (another application may already be using it).
+                    Stop the other application or change the SonoBus UDP port in %s.
+
+                    SonoBus said: %s""".formatted(settings.getSonoBusUdpPort(), settingsMenu, error);
+        }
+        return "SonoBus reported an error:\n%s".formatted(error);
+    }
+
+    @FXML
+    public void onMenuServerSettings(ActionEvent event) {
+        var settings = ServerSettingsDialogController.ask(JavaFXApplication.getMainStage(),
+                remoteAccessSettingsService.getSettings()
+                        .getServer(),
+                "Save");
+        if (settings.isEmpty()) {
+            return;
+        }
+        try {
+            remoteAccessService.updateSettings(settings.get());
+            remoteControlApiService.restartIfChanged();
+        } catch (RuntimeException e) {
+            log.error("Unable to save remote settings", e);
+            GenericDialogController.error("Unable to save server settings", rootCauseMessage(e));
+        }
+    }
+
+    @FXML
+    public void onMenuClientSettings(ActionEvent event) {
+        var settings = ClientSettingsDialogController.ask(JavaFXApplication.getMainStage(),
+                remoteAccessSettingsService.getSettings()
+                        .getClient());
+        if (settings.isEmpty()) {
+            return;
+        }
+        try {
+            remoteAccessSettingsService.mutate(root -> root.setClient(settings.get()
+                    .copy()));
+        } catch (RuntimeException e) {
+            log.error("Unable to save client settings", e);
+            GenericDialogController.error("Unable to save client settings", rootCauseMessage(e));
         }
     }
 
     @FXML
     public void onMenuStopServer(ActionEvent event) {
         try {
-            networkServerService.stop();
+            remoteAccessService.stop();
         } catch (RuntimeException e) {
-            log.error("Unable to stop the MIDI network server", e);
-            GenericDialogController.error("Unable to stop the MIDI network server", rootCauseMessage(e));
+            log.error("Unable to stop remote access", e);
+            GenericDialogController.error("Unable to stop remote access", rootCauseMessage(e));
         }
     }
 

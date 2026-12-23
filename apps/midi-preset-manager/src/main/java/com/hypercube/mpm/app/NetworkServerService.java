@@ -1,15 +1,16 @@
 package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.RemoteAccessSettingsService;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.NetworkServer;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import java.util.Collection;
 
 /**
  * Start and stop the MIDI network server from the JavaFX application.
@@ -23,29 +24,53 @@ import org.springframework.stereotype.Service;
 public class NetworkServerService {
     private final NetworkServer networkServer;
     private final ConfigurationService configurationService;
+    private final RemoteAccessSettingsService settingsService;
     private final MainModel model = MainModel.getObservableInstance();
-    @Getter
-    @Value("${midi.server.port:10192}")
-    private int port;
+    private volatile int configuredPort = 10192;
 
     @PostConstruct
     void init() {
+        configuredPort = settingsService.getSettings()
+                .getServer()
+                .getMpmPort();
         networkServer.addListeningListener(model::setServerListening);
     }
 
     /**
-     * Start listening on the configured port. The project configuration is loaded first so the
-     * server uses the same MIDI ports and device library as the main window.
+     * Start listening on the configured port in manual ({@code ALL}) mode.
      *
      * @throws RuntimeException when the port cannot be bound
      */
     public synchronized void start() {
+        var settings = settingsService.getSettings()
+                .getServer();
+        start(settings.getMpmPort(), settings.getPassword(), settings.getSessionName(), null);
+    }
+
+    /**
+     * Start listening with an explicit managed session configuration.
+     *
+     * @param port           TCP and UDP port to listen on
+     * @param password       session password, empty to disable authentication
+     * @param sessionName    name of the session presented to clients
+     * @param allowedSynths  device allowlist for this session, {@code null} for all devices
+     */
+    public synchronized void start(int port, String password, String sessionName, Collection<String> allowedSynths) {
         if (networkServer.isListening()) {
             return;
         }
         configurationService.getProjectConfiguration();
+        networkServer.setPassword(password);
+        networkServer.setSessionName(sessionName);
+        networkServer.setAllowedDevices(allowedSynths);
         log.info("Starting MIDI network server on port {}", port);
-        networkServer.start(port);
+        try {
+            networkServer.start(port);
+        } finally {
+            if (networkServer.isListening()) {
+                configuredPort = networkServer.getPort();
+            }
+        }
     }
 
     public synchronized void stop() {
@@ -58,6 +83,14 @@ public class NetworkServerService {
 
     public boolean isListening() {
         return networkServer.isListening();
+    }
+
+    public boolean isAuthenticationEnabled() {
+        return networkServer.isAuthenticationEnabled();
+    }
+
+    public int getPort() {
+        return networkServer.isListening() ? networkServer.getPort() : configuredPort;
     }
 
     /**

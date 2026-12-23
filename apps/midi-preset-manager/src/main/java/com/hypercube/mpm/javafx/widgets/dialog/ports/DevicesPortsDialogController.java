@@ -1,6 +1,7 @@
 package com.hypercube.mpm.javafx.widgets.dialog.ports;
 
 import com.hypercube.mpm.app.MidiPortsRefreshService;
+import com.hypercube.mpm.app.RemoteClientSessionService;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.DeviceControllersYaml;
 import com.hypercube.mpm.javafx.error.ApplicationError;
@@ -22,6 +23,7 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerKe
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import javafx.animation.PauseTransition;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -40,6 +42,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextInputControl;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.cell.ComboBoxTableCell;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.HBox;
@@ -81,6 +84,8 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
     MidiPortsRefreshService midiPortsRefreshService;
     @Autowired
     MidiRouter midiRouter;
+    @Autowired
+    RemoteClientSessionService remoteClientSessionService;
 
     private static final PseudoClass FLASH = PseudoClass.getPseudoClass("flash");
     private static final double FLASH_DURATION_MILLIS = 200;
@@ -103,6 +108,8 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
 
     @FXML
     TableColumn<MidiDeviceDefinition, MidiDeviceDefinition> colActivity;
+    @FXML
+    TableColumn<MidiDeviceDefinition, Boolean> colLock;
 
     @FXML
     TableColumn<MidiDeviceDefinition, String> colName;
@@ -222,6 +229,7 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         var cfg = configurationService.getProjectConfiguration();
         refreshPortValues();
         setUpActivityColumn();
+        setUpLockColumn();
         if (midiRouter != null) {
             midiRouter.addActivityListener(activityListener);
             listenActivityInputs();
@@ -421,6 +429,65 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         colActivity.setCellFactory(col -> new ActivityCell());
     }
 
+    private void setUpLockColumn() {
+        colLock.setCellValueFactory(cellData -> new SimpleBooleanProperty(isLocked(cellData.getValue())));
+        colLock.setSortable(false);
+        colLock.setCellFactory(col -> new TableCell<>() {
+            private final Region lockIcon = new Region();
+
+            {
+                lockIcon.getStyleClass()
+                        .addAll("icon-lock", "lock-icon");
+                // TableCell may stretch a graphic: pin the icon to a small fixed size.
+                // Keep the padlock's taller-than-wide ratio so it does not look stretched.
+                lockIcon.setMinSize(9, 12);
+                lockIcon.setPrefSize(9, 12);
+                lockIcon.setMaxSize(9, 12);
+                getStyleClass().add("lock-cell");
+                setAlignment(Pos.CENTER);
+            }
+
+            @Override
+            protected void updateItem(Boolean locked, boolean empty) {
+                super.updateItem(locked, empty);
+                if (empty || !Boolean.TRUE.equals(locked)) {
+                    setGraphic(null);
+                    setTooltip(null);
+                } else {
+                    setGraphic(lockIcon);
+                    setTooltip(new Tooltip("Locked by the active remote session.\nStop the client to edit this device."));
+                }
+            }
+        });
+    }
+
+    private boolean isLocked(MidiDeviceDefinition device) {
+        return device != null && remoteClientSessionService != null
+                && remoteClientSessionService.isRemoteDeviceLocked(device.getDeviceName());
+    }
+
+    private boolean isLockedCell(TableCell<?, ?> cell) {
+        return cell.getTableRow() != null
+                && cell.getTableRow()
+                .getItem() instanceof MidiDeviceDefinition device
+                && isLocked(device);
+    }
+
+    private void warnLockedDevices(List<MidiDeviceDefinition> locked) {
+        if (locked.isEmpty()) {
+            return;
+        }
+        String names = locked.stream()
+                .map(MidiDeviceDefinition::getDeviceName)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(Collectors.joining(", "));
+        GenericDialogController.warn("Locked devices", """
+                These devices are locked by the active remote session:
+                %s
+
+                Stop the client session to edit their MIDI ports.""".formatted(names));
+    }
+
     private class ActivityCell extends TableCell<MidiDeviceDefinition, MidiDeviceDefinition> {
         private final VBox inItem = activityItem("IN");
         private final VBox outItem = activityItem("OUT");
@@ -474,7 +541,19 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         if (selected.isEmpty()) {
             return;
         }
-        String endpoint = commonRemoteEndpoint(selected);
+        List<MidiDeviceDefinition> locked = selected.stream()
+                .filter(this::isLocked)
+                .toList();
+        if (!locked.isEmpty()) {
+            warnLockedDevices(locked);
+        }
+        List<MidiDeviceDefinition> editable = selected.stream()
+                .filter(device -> !isLocked(device))
+                .toList();
+        if (editable.isEmpty()) {
+            return;
+        }
+        String endpoint = commonRemoteEndpoint(editable);
         String host = null;
         String port = null;
         if (endpoint != null) {
@@ -483,22 +562,32 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
             port = parts[1];
         }
         // A password is prefilled only for a single row: for a batch, the user types the shared one.
-        String password = selected.size() == 1 ? selected.getFirst()
+        String password = editable.size() == 1 ? editable.getFirst()
                 .getRemotePassword() : null;
         RemoteAccessDialogController.ask(getDialogStage(), host, port, password)
-                .ifPresent(access -> selected.forEach(device -> applyRemoteAccess(device, access)));
+                .ifPresent(access -> editable.forEach(device -> applyRemoteAccess(device, access)));
     }
 
     @FXML
     public void onRemoveRemote(ActionEvent event) {
-        List.copyOf(deviceList.getSelectionModel()
-                        .getSelectedItems())
-                .stream()
+        List<MidiDeviceDefinition> selected = List.copyOf(deviceList.getSelectionModel()
+                .getSelectedItems());
+        List<MidiDeviceDefinition> locked = selected.stream()
+                .filter(this::isLocked)
+                .toList();
+        if (!locked.isEmpty()) {
+            warnLockedDevices(locked);
+        }
+        selected.stream()
+                .filter(device -> !isLocked(device))
                 .filter(this::isRemote)
                 .forEach(this::clearRemoteAccess);
     }
 
     private void applyRemoteAccess(MidiDeviceDefinition device, RemoteAccess access) {
+        if (isLocked(device)) {
+            return;
+        }
         String previousDefinition = device.getOutputMidiDevice();
         String definition = NetworkMidiOutPort.remoteDefinition(access.host(), access.port(), device.getDeviceName());
         device.setInputMidiDevice(definition);
@@ -517,6 +606,9 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
     }
 
     private void clearRemoteAccess(MidiDeviceDefinition device) {
+        if (isLocked(device)) {
+            return;
+        }
         String previousDefinition = device.getOutputMidiDevice();
         device.setInputMidiDevice(null);
         device.setOutputMidiDevice(null);
@@ -552,6 +644,7 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
         boolean renamed = false;
         List<MidiDeviceDefinition> devicesToSave = devices.stream()
                 .filter(device -> !pendingMerges.containsKey(device))
+                .filter(device -> !isLocked(device))
                 .filter(device -> modifiedDevices.contains(device)
                         || device.getInputMidiDevice() != null
                         || device.getOutputMidiDevice() != null
@@ -748,6 +841,10 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
 
     private void onColumnEditCommit(TableColumn.CellEditEvent<MidiDeviceDefinition, String> event) {
         MidiDeviceDefinition device = event.getRowValue();
+        if (isLocked(device)) {
+            deviceList.refresh();
+            return;
+        }
         String fieldName = (String) event.getTableColumn()
                 .getUserData();
         String newValue = event.getNewValue();
@@ -867,7 +964,8 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
             public void startEdit() {
                 if (getTableRow() != null
                         && getTableRow().getItem() instanceof MidiDeviceDefinition device
-                        && DeviceControllersYaml.isUserOnlyDevice(device)) {
+                        && DeviceControllersYaml.isUserOnlyDevice(device)
+                        && !isLocked(device)) {
                     super.startEdit();
                     if (getGraphic() instanceof Region editor) {
                         bindEditorWidth(editor, this);
@@ -897,6 +995,9 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
 
                 @Override
                 public void startEdit() {
+                    if (isLockedCell(this)) {
+                        return;
+                    }
                     super.startEdit();
                     if (getGraphic() instanceof Region editor) {
                         bindEditorWidth(editor, this);

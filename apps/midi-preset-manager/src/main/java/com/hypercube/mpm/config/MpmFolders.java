@@ -48,8 +48,15 @@ public class MpmFolders {
      */
     public static final String PROPERTY_PACKAGED = MpmDataFolder.PROPERTY_PACKAGED;
     public static final String DEVICES_LIBRARY_FOLDER = MpmDataFolder.DEVICES_LIBRARY_FOLDER;
+    public static final String LOGS_FOLDER = MpmDataFolder.LOGS_FOLDER;
+    public static final String NETWORKING_FOLDER = MpmDataFolder.NETWORKING_FOLDER;
     public static final String FAVORITES_FILE = MpmDataFolder.FAVORITES_FILE;
     public static final String CONFIG_FILE = MpmDataFolder.CONFIG_FILE;
+    public static final String REMOTE_ACCESS_FILE = MpmDataFolder.REMOTE_ACCESS_FILE;
+    public static final String SONOBUS_SERVER_SETUP_FILE = MpmDataFolder.SONOBUS_SERVER_SETUP_FILE;
+    public static final String SONOBUS_CLIENT_SETUP_FILE = MpmDataFolder.SONOBUS_CLIENT_SETUP_FILE;
+    public static final String SONOBUS_SERVER_LOG_FILE = MpmDataFolder.SONOBUS_SERVER_LOG_FILE;
+    public static final String SONOBUS_CLIENT_LOG_FILE = MpmDataFolder.SONOBUS_CLIENT_LOG_FILE;
     public static final String LOG_FILE = MpmDataFolder.LOG_FILE;
     public static final String APPLICATION_FOLDER_NAME = MpmDataFolder.APPLICATION_FOLDER_NAME;
     /**
@@ -64,12 +71,40 @@ public class MpmFolders {
         return MpmDataFolder.getDataFolder();
     }
 
+    public File getLogsFolder() {
+        return MpmDataFolder.getLogsFolder();
+    }
+
+    public File getNetworkingFolder() {
+        return MpmDataFolder.getNetworkingFolder();
+    }
+
     public File getFavoritesFile() {
         return MpmDataFolder.getFavoritesFile();
     }
 
     public File getConfigFile() {
         return MpmDataFolder.getConfigFile();
+    }
+
+    public File getRemoteAccessFile() {
+        return MpmDataFolder.getRemoteAccessFile();
+    }
+
+    public File getSonoBusServerSetupFile() {
+        return MpmDataFolder.getSonoBusServerSetupFile();
+    }
+
+    public File getSonoBusClientSetupFile() {
+        return MpmDataFolder.getSonoBusClientSetupFile();
+    }
+
+    public File getSonoBusServerLogFile() {
+        return MpmDataFolder.getSonoBusServerLogFile();
+    }
+
+    public File getSonoBusClientLogFile() {
+        return MpmDataFolder.getSonoBusClientLogFile();
     }
 
     public File getLogFile() {

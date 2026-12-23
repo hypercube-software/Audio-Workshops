@@ -35,7 +35,7 @@
             <Label minHeight="12.0" minWidth="24.0" maxHeight="12.0" maxWidth="24.0"
                    styleClass="serverIndicatorStopped">
                 <tooltip>
-                    <Tooltip text="MIDI network server stopped"/>
+                    <Tooltip text="No active network session"/>
                 </tooltip>
             </Label>
             <Label minHeight="12.0" minWidth="24.0" maxHeight="12.0" maxWidth="24.0"
@@ -43,6 +43,13 @@
                    visible="${controller.model.serverListening}">
                 <tooltip>
                     <Tooltip text="MIDI network server listening"/>
+                </tooltip>
+            </Label>
+            <Label minHeight="12.0" minWidth="24.0" maxHeight="12.0" maxWidth="24.0"
+                   styleClass="serverIndicatorListening"
+                   visible="${controller.model.sonoBusClientRunning}">
+                <tooltip>
+                    <Tooltip text="Remote client session active"/>
                 </tooltip>
             </Label>
             <HBox.margin>

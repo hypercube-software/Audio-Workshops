@@ -21,6 +21,7 @@
         </columnResizePolicy>
         <columns>
             <TableColumn fx:id="colActivity" text="" minWidth="60.0" prefWidth="60.0" maxWidth="60.0" sortable="false"/>
+            <TableColumn fx:id="colLock" text="" minWidth="20.0" prefWidth="20.0" maxWidth="20.0" sortable="false"/>
             <TableColumn fx:id="colBrand" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Brand"
                          userData="brand"/>
             <TableColumn fx:id="colName" prefWidth="150.0" style="-fx-alignment: CENTER;" text="Name"

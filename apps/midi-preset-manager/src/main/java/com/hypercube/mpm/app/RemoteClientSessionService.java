@@ -1,0 +1,215 @@
+package com.hypercube.mpm.app;
+
+import com.hypercube.mpm.config.ClientSettings;
+import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.ProjectConfiguration;
+import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientCredentials;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkSessionCloseListener;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SessionConfigNetworkMessage;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
+import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+
+/**
+ * Client-side remote synthesizer activation.
+ * <p>When a client starts a remote session, it queries the MPM server for the list of
+ * synthesizers granted to it ({@link SessionConfigNetworkMessage}). Each name found in the local
+ * device library has its MIDI ports overridden <em>in memory only</em> to target the remote MPM
+ * server, even when the client owns the same synthesizer and configured it locally. Unknown
+ * devices are logged and ignored. On disconnect or application shutdown the original local
+ * definitions are restored.</p>
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RemoteClientSessionService {
+    private final ConfigurationService configurationService;
+    private final MidiPortsRefreshService midiPortsRefreshService;
+    private final NetworkSessionQueryClient queryClient;
+
+    private final Map<String, DeviceOverride> overrides = new LinkedHashMap<>();
+    private final List<Consumer<String>> gracefulCloseListeners = new CopyOnWriteArrayList<>();
+    private final NetworkSessionCloseListener networkCloseListener = this::onNetworkSessionClosedByServer;
+    private boolean gracefulCloseNotified;
+
+    private record DeviceOverride(MidiDeviceDefinition device, String inputMidiDevice, String outputMidiDevice,
+                                  String remotePassword, String remoteDefinition) {
+    }
+
+    @PostConstruct
+    void init() {
+        NetworkMidiOutPort.addGracefulCloseListener(networkCloseListener);
+    }
+
+    /**
+     * Register a listener called when the server gracefully closes the remote session.
+     * <p>The listener is invoked on the network thread; UI listeners must dispatch to the
+     * JavaFX thread before touching the model or showing a dialog.</p>
+     */
+    public void addGracefulCloseListener(Consumer<String> listener) {
+        if (listener != null) {
+            gracefulCloseListeners.add(listener);
+        }
+    }
+
+    /**
+     * Query the MPM server and activate the granted synthesizers as remote devices.
+     *
+     * @return the names of the local devices actually activated
+     */
+    public synchronized List<String> connect(ClientSettings settings) {
+        validate(settings);
+        // Drop a previous remote session before querying a new one.
+        disconnect();
+        gracefulCloseNotified = false;
+        String host = settings.getMpmHost()
+                .trim();
+        int port = settings.getMpmPort();
+        String sessionName = settings.getSessionName()
+                .trim();
+        String password = settings.getPassword() == null ? "" : settings.getPassword();
+        SessionConfigNetworkMessage response = queryClient.query(host, port, sessionName, password);
+        if (!response.isOk()) {
+            String reason = response.getErrorMessage() == null ? response.getStatus()
+                    .name() : response.getErrorMessage();
+            throw new RemoteSessionException("The MPM server refused the remote session (%s): %s".formatted(response.getStatus(), reason));
+        }
+        ProjectConfiguration project = configurationService.getProjectConfiguration();
+        MidiDeviceLibrary library = project.getMidiDeviceLibrary();
+        MidiPortsManager portsManager = project.getMidiPortsManager();
+        List<String> activated = new ArrayList<>();
+        for (String deviceName : new LinkedHashSet<>(response.getDevices())) {
+            MidiDeviceDefinition device = library.getDevice(deviceName)
+                    .orElse(null);
+            if (device == null) {
+                log.warn("Remote synthesizer '{}' is not in the local device library, ignored", deviceName);
+                continue;
+            }
+            String definition = NetworkMidiOutPort.remoteDefinition(host, port, device.getDeviceName());
+            overrides.put(device.getDeviceName(), new DeviceOverride(device,
+                    device.getInputMidiDevice(), device.getOutputMidiDevice(), device.getRemotePassword(), definition));
+            device.setInputMidiDevice(definition);
+            device.setOutputMidiDevice(definition);
+            device.setRemotePassword(password);
+            NetworkClientCredentials.setPassword(definition, password);
+            // Drop any cached port built with previous credentials.
+            portsManager.closeOutput(definition);
+            activated.add(device.getDeviceName());
+            log.info("Remote synthesizer '{}' activated on {} (local MIDI ports ignored)", device.getDeviceName(), definition);
+        }
+        if (!overrides.isEmpty()) {
+            midiPortsRefreshService.refreshLibraryState();
+        }
+        log.info("Remote session '{}' active on {}:{} with {} device(s)", sessionName, host, port, activated.size());
+        return List.copyOf(activated);
+    }
+
+    /**
+     * Close the remote session and restore the original local device definitions.
+     */
+    public synchronized void disconnect() {
+        disconnectInternal(true);
+    }
+
+    private void disconnectInternal(boolean refreshUi) {
+        if (overrides.isEmpty()) {
+            return;
+        }
+        ProjectConfiguration project = configurationService.getProjectConfiguration();
+        MidiPortsManager portsManager = project.getMidiPortsManager();
+        for (DeviceOverride override : overrides.values()) {
+            NetworkClientCredentials.setPassword(override.remoteDefinition(), null);
+            portsManager.closeOutput(override.remoteDefinition());
+            override.device()
+                    .setInputMidiDevice(override.inputMidiDevice());
+            override.device()
+                    .setOutputMidiDevice(override.outputMidiDevice());
+            override.device()
+                    .setRemotePassword(override.remotePassword());
+        }
+        overrides.clear();
+        if (refreshUi) {
+            midiPortsRefreshService.refreshLibraryState();
+        }
+        log.info("Remote session closed, local MIDI ports restored");
+    }
+
+    public synchronized boolean isConnected() {
+        return !overrides.isEmpty();
+    }
+
+    /**
+     * @return true when the device is currently overridden by the active remote session
+     */
+    public synchronized boolean isRemoteDeviceLocked(String deviceName) {
+        return deviceName != null && overrides.containsKey(deviceName);
+    }
+
+    public synchronized List<String> getActiveRemoteDevices() {
+        return List.copyOf(overrides.keySet());
+    }
+
+    /**
+     * Handle a graceful close message received by one of the remote device channels.
+     * <p>The server sends one close message per active remote channel; only the first one
+     * triggers the session-wide notification.</p>
+     */
+    synchronized void onNetworkSessionClosedByServer(String definition) {
+        boolean active = overrides.values()
+                .stream()
+                .anyMatch(override -> override.remoteDefinition()
+                        .equals(definition));
+        if (!active || gracefulCloseNotified) {
+            return;
+        }
+        gracefulCloseNotified = true;
+        log.info("Remote session closed gracefully by the server ({})", definition);
+        List<Consumer<String>> listeners = List.copyOf(gracefulCloseListeners);
+        listeners.forEach(listener -> {
+            try {
+                listener.accept(definition);
+            } catch (RuntimeException e) {
+                log.warn("Graceful close listener failed", e);
+            }
+        });
+    }
+
+    private void validate(ClientSettings settings) {
+        if (settings == null) {
+            throw new IllegalArgumentException("The client configuration is required");
+        }
+        if (settings.getMpmHost() == null || settings.getMpmHost()
+                .isBlank()) {
+            throw new IllegalArgumentException("The MPM server host is required");
+        }
+        if (settings.getMpmPort() < 1 || settings.getMpmPort() > 65535) {
+            throw new IllegalArgumentException("The MPM server port must be between 1 and 65535");
+        }
+        if (settings.getSessionName() == null || settings.getSessionName()
+                .isBlank()) {
+            throw new IllegalArgumentException("The session name is required");
+        }
+    }
+
+    @PreDestroy
+    void shutdown() {
+        NetworkMidiOutPort.removeGracefulCloseListener(networkCloseListener);
+        // Do not refresh the JavaFX model while the Spring context is closing: controllers and
+        // cells can no longer be created at that point.
+        disconnectInternal(false);
+    }
+}
