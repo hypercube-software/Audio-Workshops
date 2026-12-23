@@ -23,9 +23,11 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -62,7 +64,19 @@ public class NetworkServer {
     private Thread udpServerThread;
     private Thread dispatcherThread;
     private Thread shutdownHook;
-    private int listenPort;
+    private volatile int listenPort;
+    /**
+     * Optional allowlist of device names for the current session. A {@code null} value allows
+     * every device of the library, an empty set allows none. The filter is configured when the
+     * remote access session starts and does not change while it is running.
+     */
+    private volatile Set<String> allowedDevices;
+    /**
+     * Name of the active remote access session, sent to clients in response to
+     * {@link QuerySessionNetworkMessage}. A client must present the same name to discover the
+     * devices of the session.
+     */
+    private volatile String sessionName;
 
     public NetworkServer(NetworkServerConfig config, @Value("${midi.server.password:}") String password) {
         this.config = config;
@@ -89,9 +103,10 @@ public class NetworkServer {
                 tcpSocket = new ServerSocket();
                 tcpSocket.setReuseAddress(true);
                 tcpSocket.bind(new InetSocketAddress(port));
+                listenPort = tcpSocket.getLocalPort();
                 udpSocket = new DatagramSocket(null);
                 udpSocket.setReuseAddress(true);
-                udpSocket.bind(new InetSocketAddress(port));
+                udpSocket.bind(new InetSocketAddress(listenPort));
             } catch (IOException e) {
                 if (tcpSocket != null) {
                     try {
@@ -306,17 +321,21 @@ public class NetworkServer {
     }
 
     private void disconnectAllSessions() {
-        List.copyOf(sessions.values())
-                .forEach(session -> {
-                    if (sessions.remove(session.getNetworkId(), session)) {
-                        try {
-                            closeSessionResources(session);
-                        } catch (RuntimeException e) {
-                            log.error("Unable to release the resources of session {}", session.getNetworkId(), e);
-                        }
-                        closeSocket(session.getClientSocket());
-                    }
-                });
+        List<NetworkServerSession> removed = new java.util.ArrayList<>();
+        for (NetworkServerSession session : List.copyOf(sessions.values())) {
+            if (sessions.remove(session.getNetworkId(), session)) {
+                removed.add(session);
+                sendMessage(session.getClientSocket(), new CloseSessionNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId()));
+            }
+        }
+        removed.forEach(session -> {
+            try {
+                closeSessionResources(session);
+            } catch (RuntimeException e) {
+                log.error("Unable to release the resources of session {}", session.getNetworkId(), e);
+            }
+            closeSocket(session.getClientSocket());
+        });
     }
 
     private void handleListenerExit() {
@@ -350,6 +369,58 @@ public class NetworkServer {
 
     public boolean isAuthenticationEnabled() {
         return security.isEnabled();
+    }
+
+    /**
+     * Set the name of the active remote access session.
+     */
+    public void setSessionName(String sessionName) {
+        this.sessionName = sessionName;
+    }
+
+    public String getSessionName() {
+        return sessionName;
+    }
+
+    /**
+     * @return TCP/UDP port of the server (configured port before start, bound port afterwards)
+     */
+    public int getPort() {
+        return listenPort;
+    }
+
+    /**
+     * Restrict the devices reachable during the current session.
+     * <p>A {@code null} collection allows every device of the library, an empty collection
+     * allows none. Sessions of devices that become disabled are disconnected immediately.</p>
+     */
+    public void setAllowedDevices(Collection<String> deviceNames) {
+        this.allowedDevices = deviceNames == null ? null : Set.copyOf(deviceNames);
+        log.info("MIDI network server device filter: {}", allowedDevices == null ? "all devices" : allowedDevices);
+        if (isListening()) {
+            for (NetworkServerSession session : List.copyOf(sessions.values())) {
+                MidiDeviceDefinition device;
+                try {
+                    device = config.getDeviceByNetworkId(session.getNetworkId());
+                } catch (RuntimeException e) {
+                    device = null;
+                }
+                if (!isDeviceAllowed(device)) {
+                    forceDisconnect(session, "Device discontinued");
+                }
+            }
+        }
+    }
+
+    /**
+     * @return true when {@code device} is reachable with the current device filter
+     */
+    public boolean isDeviceAllowed(MidiDeviceDefinition device) {
+        Set<String> filter = allowedDevices;
+        if (filter == null) {
+            return true;
+        }
+        return device != null && filter.contains(device.getDeviceName());
     }
 
     private void onNewUDPPacket(DatagramPacket packet) {
@@ -413,7 +484,10 @@ public class NetworkServer {
             while (!shutdown) {
                 try {
                     NetworkMessage msg = NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, in);
-                    if (msg instanceof OpenSesssionNetworkMessage openMsg) {
+                    if (msg instanceof QuerySessionNetworkMessage queryMsg) {
+                        onQuerySession(clientSocket, queryMsg);
+                        break; // the session discovery connection is closed after the response
+                    } else if (msg instanceof OpenSesssionNetworkMessage openMsg) {
                         if (sessionOpened) {
                             log.warn("TCP client {} tried to open a second session", clientSocket.getRemoteSocketAddress());
                             break;
@@ -493,6 +567,16 @@ public class NetworkServer {
         }
 
         MidiDeviceDefinition device = config.getDeviceByNetworkId(msg.getNetworkId());
+        if (device == null) {
+            log.warn("Unknown device for network session {}", msg.getHexNetworkId());
+            forceDisconnect(session, "Unknown device");
+            return;
+        }
+        if (!isDeviceAllowed(device)) {
+            log.warn("Device '{}' is disabled for session {}", device.getDeviceName(), msg.getHexNetworkId());
+            forceDisconnect(session, "Device disabled for this session");
+            return;
+        }
         byte[] data = msg.getEvent()
                 .getMessage()
                 .getMessage();
@@ -568,7 +652,71 @@ public class NetworkServer {
         }
     }
 
+    /**
+     * Answer a {@link QuerySessionNetworkMessage} without opening a MIDI session: authenticate
+     * the client, check that the session name matches the active one, then return the effective
+     * list of devices (all library devices or the granted subset).
+     */
+    private void onQuerySession(Socket clientSocket, QuerySessionNetworkMessage query) {
+        SessionConfigNetworkMessage response;
+        synchronized (passwordLock) {
+            if (query.getVersion() > SessionConfigNetworkMessage.PROTOCOL_VERSION) {
+                response = SessionConfigNetworkMessage.error(SessionConfigStatus.UNSUPPORTED_VERSION,
+                        query.getSessionName(), "Unsupported protocol version " + query.getVersion());
+            } else if (!security.authenticate(query.getPassword())) {
+                log.warn("Rejected session query from {}: invalid password", clientSocket.getRemoteSocketAddress());
+                response = SessionConfigNetworkMessage.error(SessionConfigStatus.AUTHENTICATION_FAILED,
+                        query.getSessionName(), "Invalid password");
+            } else {
+                String activeSessionName = sessionName;
+                if (activeSessionName == null || activeSessionName.isBlank()) {
+                    response = SessionConfigNetworkMessage.error(SessionConfigStatus.SESSION_NOT_ACTIVE,
+                            null, "No remote access session is active");
+                } else if (query.getSessionName() == null || !activeSessionName.equals(query.getSessionName()
+                        .trim())) {
+                    log.warn("Rejected session query from {}: session name '{}' does not match '{}'",
+                            clientSocket.getRemoteSocketAddress(), query.getSessionName(), activeSessionName);
+                    response = SessionConfigNetworkMessage.error(SessionConfigStatus.SESSION_MISMATCH,
+                            activeSessionName, "Unknown session name");
+                } else {
+                    List<String> devices = effectiveDeviceNames();
+                    log.info("Session query from {} accepted: {} device(s) granted", clientSocket.getRemoteSocketAddress(), devices.size());
+                    response = SessionConfigNetworkMessage.ok(activeSessionName, devices);
+                }
+            }
+        }
+        sendMessage(clientSocket, response);
+    }
+
+    private List<String> effectiveDeviceNames() {
+        Set<String> filter = allowedDevices;
+        if (filter != null) {
+            return filter.stream()
+                    .sorted()
+                    .toList();
+        }
+        if (config == null || config.midiDeviceLibrary() == null) {
+            return List.of();
+        }
+        Map<String, MidiDeviceDefinition> devices = config.midiDeviceLibrary()
+                .getDevices();
+        if (devices == null) {
+            return List.of();
+        }
+        return devices.values()
+                .stream()
+                .filter(java.util.Objects::nonNull)
+                .map(MidiDeviceDefinition::getDeviceName)
+                .filter(name -> name != null && !name.isBlank())
+                .sorted()
+                .toList();
+    }
+
     private void sendSessionError(Socket clientSocket, SessionErrorNetworkMessage msg) {
+        sendMessage(clientSocket, msg);
+    }
+
+    private void sendMessage(Socket clientSocket, NetworkMessage msg) {
         if (clientSocket == null || clientSocket.isClosed()) {
             return;
         }
@@ -579,7 +727,7 @@ public class NetworkServer {
                 out.flush();
             }
         } catch (IOException e) {
-            log.warn("Unable to send session error to {}: {}", clientSocket.getRemoteSocketAddress(), e.getMessage());
+            log.warn("Unable to send message {} to {}: {}", msg.getType(), clientSocket.getRemoteSocketAddress(), e.getMessage());
         }
     }
 
@@ -616,6 +764,19 @@ public class NetworkServer {
             }
 
             MidiDeviceDefinition device = config.getDeviceByNetworkId(msg.getNetworkId());
+            if (device == null) {
+                log.warn("Rejected network session {} from {}: unknown device", msg.getHexNetworkId(), clientSocket.getRemoteSocketAddress());
+                sendSessionError(clientSocket, new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, msg.getNetworkId(),
+                        NetworkMessageType.SESSION_EXPIRED, "Unknown device"));
+                return false;
+            }
+            if (!isDeviceAllowed(device)) {
+                log.warn("Rejected network session {} from {}: device '{}' is disabled for this session", msg.getHexNetworkId(),
+                        clientSocket.getRemoteSocketAddress(), device.getDeviceName());
+                sendSessionError(clientSocket, new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, msg.getNetworkId(),
+                        NetworkMessageType.SESSION_EXPIRED, "Device disabled for this session"));
+                return false;
+            }
             MidiInPort inputPort = resolveInputPort(device);
             NetworkServerSession session = new NetworkServerSession(clientSocket, msg.getNetworkId(), null, security.getGeneration());
             getSessions()
@@ -649,6 +810,10 @@ public class NetworkServer {
             } catch (RuntimeException e) {
                 log.warn("Device of network session {} is no longer available: {}", "%08X".formatted(session.getNetworkId()), e.getMessage());
                 forceDisconnect(session, "Device not available");
+                continue;
+            }
+            if (!isDeviceAllowed(device)) {
+                forceDisconnect(session, "Device disabled for this session");
                 continue;
             }
             try {

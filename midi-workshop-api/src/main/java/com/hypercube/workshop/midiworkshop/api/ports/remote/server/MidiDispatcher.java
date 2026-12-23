@@ -29,6 +29,11 @@ public class MidiDispatcher {
             MidiDeviceDefinition device = networkServer.getConfig()
                     .getDeviceByNetworkId(packet.session()
                             .getNetworkId());
+            if (device == null || !networkServer.isDeviceAllowed(device)) {
+                log.warn("Drop MIDI packet for disabled or unknown device (session {})", "%08X".formatted(packet.session()
+                        .getNetworkId()));
+                return;
+            }
 
             networkServer.getConfig()
                     .midiPortsManager()

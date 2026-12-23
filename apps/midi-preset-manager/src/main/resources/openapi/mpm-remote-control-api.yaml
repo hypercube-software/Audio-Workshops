@@ -1,0 +1,285 @@
+openapi: 3.0.3
+info:
+  title: MPM Remote Control API
+  version: 1.0.0
+  description: |
+    Remote control contract for the MIDI Preset Manager (MPM) server.
+
+    The third-party controller uses this API to start and stop a scoped remote access
+    session ("ManagedSession") and to read the synthesizers of the device library.
+    A start request creates the unique active session with the requested session name,
+    password and granted synthesizers; stop ends it. The official SonoBus application is
+    started by MPM with the configured session name, password and UDP port.
+
+    The API is intended for internal use on a trusted network and is not authenticated.
+servers:
+  - url: http://localhost:10193/api/v1
+tags:
+  - name: RemoteControl
+    description: Start, stop and inspect the remote access session
+paths:
+  /server:
+    get:
+      tags:
+        - RemoteControl
+      operationId: getServerStatus
+      summary: Get the current remote access status
+      responses:
+        '200':
+          description: Current status of the MIDI network server and of SonoBus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerStatus'
+  /server/start:
+    post:
+      tags:
+        - RemoteControl
+      operationId: startServer
+      summary: Start a scoped remote access session
+      description: |
+        Create the ManagedSession with the supplied session name, password and the
+        granted synthesizers, then start the MPM MIDI network server and, when enabled,
+        the official SonoBus application. Calling this endpoint while a session is
+        already running (manual or scoped) returns 409 Conflict. To change the
+        configuration, stop the session and start a new one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartServerRequest'
+      responses:
+        '200':
+          description: The ManagedSession has been started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: A remote access session is already running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /server/stop:
+    post:
+      tags:
+        - RemoteControl
+      operationId: stopServer
+      summary: Stop the remote access session
+      description: Stop SonoBus (when MPM started it), the MPM MIDI network server and end the active ManagedSession.
+      responses:
+        '200':
+          description: The ManagedSession has been stopped
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerStatus'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /synths:
+    get:
+      tags:
+        - RemoteControl
+      operationId: listSynths
+      summary: List the synthesizers known by the device library
+      description: |
+        Independent read of the MPM device library. It works whether a session is
+        running or not. The returned device names are the values accepted by
+        `StartServerRequest.grantedSynths`.
+      responses:
+        '200':
+          description: Synthesizers available in the MPM device library
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SynthList'
+components:
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    ManagedSessionScope:
+      type: string
+      description: |
+        Scope of the active ManagedSession: ALL for a manual start, GRANTED for a scoped
+        API session. Null when no session is running.
+      enum:
+        - ALL
+        - GRANTED
+    StartServerRequest:
+      type: object
+      required:
+        - sessionName
+        - password
+        - grantedSynths
+      properties:
+        mpmPort:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 65535
+          description: TCP and UDP port of the MPM MIDI network server. Defaults to the saved value.
+        password:
+          type: string
+          minLength: 1
+          description: Session password imposed by the controller for this session.
+        sessionName:
+          type: string
+          minLength: 1
+          description: SonoBus group name imposed by the controller for this session.
+        sonoBusUdpPort:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 65535
+          description: UDP port used by SonoBus for audio. Defaults to the saved value (55207).
+        launchSonoBus:
+          type: boolean
+          nullable: true
+          description: Start the official SonoBus application with the session configuration.
+        grantedSynths:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          description: |
+            Names of the synthesizers granted to the client for this session. The list must
+            contain at least one synthesizer known by the device library. It is fixed for the
+            lifetime of the session.
+    ServerStatus:
+      type: object
+      required:
+        - running
+        - port
+        - apiPort
+        - authenticationEnabled
+        - sessionName
+        - sonoBus
+      properties:
+        running:
+          type: boolean
+          description: True when the MPM MIDI network server is listening.
+        port:
+          type: integer
+          format: int32
+          description: TCP and UDP port of the MPM MIDI network server.
+        apiPort:
+          type: integer
+          format: int32
+          description: TCP port of this HTTP control API.
+        authenticationEnabled:
+          type: boolean
+          description: True when the MPM MIDI network server requires a password.
+        sessionName:
+          type: string
+          description: Name of the active ManagedSession, or the configured name when stopped.
+        scope:
+          $ref: '#/components/schemas/ManagedSessionScope'
+        grantedSynths:
+          type: array
+          nullable: true
+          description: Synthesizers granted to the client for a GRANTED session, null otherwise.
+          items:
+            type: string
+        sonoBus:
+          $ref: '#/components/schemas/SonoBusStatus'
+    SonoBusStatus:
+      type: object
+      required:
+        - enabled
+        - running
+        - udpPort
+        - headless
+        - sessionName
+        - server
+      properties:
+        enabled:
+          type: boolean
+          description: True when MPM is configured to launch SonoBus.
+        running:
+          type: boolean
+          description: True when the SonoBus process started by MPM is alive.
+        pid:
+          type: integer
+          format: int64
+          nullable: true
+          description: Process id of the SonoBus process, when running.
+        udpPort:
+          type: integer
+          format: int32
+          description: UDP port SonoBus binds for audio.
+        headless:
+          type: boolean
+          description: True when SonoBus runs without a window.
+        sessionName:
+          type: string
+          description: SonoBus group name passed to the application.
+        server:
+          type: string
+          description: SonoBus connection server, host:port.
+        lastError:
+          type: string
+          nullable: true
+          description: Last launch or connection error, when any (for instance a session name already used with another password).
+    SynthInfo:
+      type: object
+      required:
+        - name
+        - networkId
+      properties:
+        name:
+          type: string
+          description: Device name used in the MPM device library.
+        brand:
+          type: string
+          nullable: true
+          description: Device brand, when defined in the library.
+        networkId:
+          type: integer
+          format: int64
+          description: CRC32 network identifier of the device name.
+        inputPort:
+          type: string
+          nullable: true
+          description: MIDI input port bound to the device definition.
+        outputPort:
+          type: string
+          nullable: true
+          description: MIDI output port bound to the device definition.
+    SynthList:
+      type: object
+      required:
+        - synths
+      properties:
+        synths:
+          type: array
+          items:
+            $ref: '#/components/schemas/SynthInfo'
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Short error code.
+        message:
+          type: string
+          description: Human readable error message.

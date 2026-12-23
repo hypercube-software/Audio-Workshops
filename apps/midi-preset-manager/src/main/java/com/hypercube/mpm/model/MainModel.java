@@ -46,6 +46,10 @@ public class MainModel {
      * True when the MIDI network server is listening.
      */
     private boolean serverListening;
+    /**
+     * True when the standalone client SonoBus process is running.
+     */
+    private boolean sonoBusClientRunning;
 
     public static MainModel getObservableInstance() {
         if (observableInstance == null) {

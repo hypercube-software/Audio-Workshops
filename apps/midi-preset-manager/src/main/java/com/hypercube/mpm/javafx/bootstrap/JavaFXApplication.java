@@ -1,7 +1,9 @@
 package com.hypercube.mpm.javafx.bootstrap;
 
 import com.hypercube.mpm.MidiPresetManagerApplication;
-import com.hypercube.mpm.app.NetworkServerService;
+import com.hypercube.mpm.api.RemoteControlApiService;
+import com.hypercube.mpm.app.RemoteAccessService;
+import com.hypercube.mpm.app.SonoBusClientService;
 import com.hypercube.mpm.javafx.event.StageReadyEvent;
 import com.hypercube.mpm.midi.MidiRouter;
 import com.hypercube.mpm.model.MainModel;
@@ -10,6 +12,7 @@ import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.HostServices;
 import javafx.application.Platform;
+import javafx.scene.layout.Pane;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -74,8 +77,15 @@ public class JavaFXApplication extends Application {
 
     @Override
     public void stop() throws Exception {
+        // Detach the scene before closing the Spring context: a final JavaFX layout pulse must
+        // not create new cells/controllers while the context is already closed.
+        detachMainScene();
         try {
-            applicationContext.getBean(NetworkServerService.class)
+            applicationContext.getBean(RemoteControlApiService.class)
+                    .stop();
+            applicationContext.getBean(SonoBusClientService.class)
+                    .stop();
+            applicationContext.getBean(RemoteAccessService.class)
                     .stop();
             MidiRouter midiRouter = applicationContext.getBeanFactory()
                     .getBean(MidiRouter.class);
@@ -96,6 +106,20 @@ public class JavaFXApplication extends Application {
         } finally {
             applicationContext.close();
             Platform.exit();
+        }
+    }
+
+    private void detachMainScene() {
+        try {
+            if (mainStage != null) {
+                mainStage.hide();
+                if (mainStage.getScene() != null) {
+                    mainStage.getScene()
+                            .setRoot(new Pane());
+                }
+            }
+        } catch (RuntimeException e) {
+            log.debug("Unable to detach the main scene before shutdown", e);
         }
     }
 

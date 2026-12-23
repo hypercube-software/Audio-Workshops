@@ -90,3 +90,18 @@
     -fx-font-size: 6px;
     -fx-text-fill: -accent-color;
 }
+
+#deviceList .lock-cell {
+    -fx-alignment: CENTER;
+    -fx-padding: 0;
+}
+
+#deviceList .lock-icon {
+    -fx-background-color: -accent-color;
+    -fx-min-width: 9px;
+    -fx-min-height: 12px;
+    -fx-pref-width: 9px;
+    -fx-pref-height: 12px;
+    -fx-max-width: 9px;
+    -fx-max-height: 12px;
+}

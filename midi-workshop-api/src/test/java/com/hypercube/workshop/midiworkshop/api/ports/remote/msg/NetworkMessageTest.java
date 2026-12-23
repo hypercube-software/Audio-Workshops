@@ -4,10 +4,13 @@ import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NetworkMessageTest {
 
@@ -48,5 +51,78 @@ class NetworkMessageTest {
 
         assertEquals(NetworkMessageType.AUTHENTICATION_FAILED, decoded.getType());
         assertEquals("Invalid password", decoded.getReason());
+    }
+
+    @Test
+    void sessionMessageTypesKeepTheExistingWireOrdinals() {
+        assertEquals(0, NetworkMessageType.OPEN_SESSION.ordinal());
+        assertEquals(1, NetworkMessageType.CLOSE_SESSION.ordinal());
+        assertEquals(2, NetworkMessageType.MIDI_EVENT.ordinal());
+        assertEquals(3, NetworkMessageType.AUTHENTICATION_FAILED.ordinal());
+        assertEquals(4, NetworkMessageType.SESSION_EXPIRED.ordinal());
+        assertEquals(5, NetworkMessageType.QUERY_SESSION.ordinal());
+        assertEquals(6, NetworkMessageType.SESSION_CONFIG.ordinal());
+        assertTrue(NetworkMessageType.OPEN_SESSION.isNetworkId());
+        assertFalse(NetworkMessageType.QUERY_SESSION.isNetworkId());
+        assertFalse(NetworkMessageType.SESSION_CONFIG.isNetworkId());
+    }
+
+    @Test
+    void querySessionRoundTripsWithoutNetworkId() throws Exception {
+        QuerySessionNetworkMessage original = new QuerySessionNetworkMessage(NetWorkMessageOrigin.TCP, "secret", "phonic-garden");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        original.serialize(out);
+        byte[] bytes = out.toByteArray();
+
+        // type + version + string lengths/payloads: no 4-byte networkId between type and version
+        int expectedLength = 1 + 1 + (2 + "secret".length()) + (2 + "phonic-garden".length());
+        assertEquals(expectedLength, bytes.length);
+        assertEquals(NetworkMessageType.QUERY_SESSION.ordinal(), bytes[0]);
+        assertEquals(SessionConfigNetworkMessage.PROTOCOL_VERSION, bytes[1]);
+
+        QuerySessionNetworkMessage decoded = assertInstanceOf(QuerySessionNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, new ByteArrayInputStream(bytes)));
+        assertEquals(NetworkMessageType.QUERY_SESSION, decoded.getType());
+        assertEquals(0L, decoded.getNetworkId());
+        assertEquals(SessionConfigNetworkMessage.PROTOCOL_VERSION, decoded.getVersion());
+        assertEquals("secret", decoded.getPassword());
+        assertEquals("phonic-garden", decoded.getSessionName());
+    }
+
+    @Test
+    void sessionConfigRoundTripsWithoutNetworkId() throws Exception {
+        SessionConfigNetworkMessage original = SessionConfigNetworkMessage.ok("phonic-garden", List.of("Mininova", "Summit"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        original.serialize(out);
+        byte[] bytes = out.toByteArray();
+
+        assertEquals(NetworkMessageType.SESSION_CONFIG.ordinal(), bytes[0]);
+        assertEquals(SessionConfigNetworkMessage.PROTOCOL_VERSION, bytes[1]);
+
+        SessionConfigNetworkMessage decoded = assertInstanceOf(SessionConfigNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, new ByteArrayInputStream(bytes)));
+        assertEquals(NetworkMessageType.SESSION_CONFIG, decoded.getType());
+        assertEquals(0L, decoded.getNetworkId());
+        assertTrue(decoded.isOk());
+        assertEquals("phonic-garden", decoded.getSessionName());
+        assertEquals(List.of("Mininova", "Summit"), decoded.getDevices());
+        assertEquals("", decoded.getErrorMessage());
+    }
+
+    @Test
+    void sessionConfigErrorCarriesStatusAndReason() throws Exception {
+        SessionConfigNetworkMessage original = SessionConfigNetworkMessage.error(
+                SessionConfigStatus.AUTHENTICATION_FAILED, "phonic-garden", "Invalid password");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        original.serialize(out);
+
+        SessionConfigNetworkMessage decoded = assertInstanceOf(SessionConfigNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, new ByteArrayInputStream(out.toByteArray())));
+        assertFalse(decoded.isOk());
+        assertEquals(SessionConfigStatus.AUTHENTICATION_FAILED, decoded.getStatus());
+        assertEquals("Invalid password", decoded.getErrorMessage());
+        assertEquals("phonic-garden", decoded.getSessionName());
+        assertTrue(decoded.getDevices()
+                .isEmpty());
     }
 }

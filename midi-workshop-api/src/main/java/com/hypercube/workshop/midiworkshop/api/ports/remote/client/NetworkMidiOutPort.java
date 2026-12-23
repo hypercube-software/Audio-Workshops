@@ -16,8 +16,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.*;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
@@ -60,6 +62,10 @@ public class NetworkMidiOutPort extends MidiOutPort {
      */
     private final String definition;
     /**
+     * Application-wide listeners notified once a session is gracefully closed by the server.
+     */
+    private static final List<NetworkSessionCloseListener> gracefulCloseListeners = new CopyOnWriteArrayList<>();
+    /**
      * The key of this hashmap is the "definition" string
      * <p>MidiOutNetworkDevice is multi-clients, this mean connections are shared between instances using the same definition
      */
@@ -87,6 +93,11 @@ public class NetworkMidiOutPort extends MidiOutPort {
      */
     private volatile boolean closing = true;
     /**
+     * Set when the server sent a graceful close message: the port must not try to reconnect and
+     * must not answer with another close message.
+     */
+    private volatile boolean closedByServer;
+    /**
      * Prevents a listener from a previous connection from reconnecting after close or reopen.
      */
     private final AtomicLong sessionGeneration = new AtomicLong();
@@ -111,6 +122,26 @@ public class NetworkMidiOutPort extends MidiOutPort {
      */
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public static void addGracefulCloseListener(NetworkSessionCloseListener listener) {
+        if (listener != null && !gracefulCloseListeners.contains(listener)) {
+            gracefulCloseListeners.add(listener);
+        }
+    }
+
+    public static void removeGracefulCloseListener(NetworkSessionCloseListener listener) {
+        gracefulCloseListeners.remove(listener);
+    }
+
+    private void notifyGracefulClose() {
+        for (NetworkSessionCloseListener listener : gracefulCloseListeners) {
+            try {
+                listener.onSessionClosedByServer(definition);
+            } catch (RuntimeException e) {
+                log.warn("Graceful close listener failed for {}", definition, e);
+            }
+        }
     }
 
     public static boolean isRemoteAddress(String name) {
@@ -191,6 +222,7 @@ public class NetworkMidiOutPort extends MidiOutPort {
     @Override
     protected void effectiveOpen() throws IOException {
         closing = false;
+        closedByServer = false;
         long generation = sessionGeneration.incrementAndGet();
         MidiOutConnection connection = null;
         try {
@@ -216,11 +248,11 @@ public class NetworkMidiOutPort extends MidiOutPort {
         closing = true;
         sessionGeneration.incrementAndGet();
         MidiOutConnection connection = connections.get(definition);
-        if (connection != null) {
+        if (connection != null && !closedByServer) {
             try {
                 sendViaTCP(connection, new CloseSessionNetworkMessage(NetWorkMessageOrigin.TCP, networkId));
             } catch (IOException | RuntimeException e) {
-                log.error("Unexpected error closing {}", definition, e);
+                log.debug("Unable to send close session to {}: {}", definition, e.getMessage());
             }
         }
         closeNetworkMidiInPort();
@@ -324,6 +356,10 @@ public class NetworkMidiOutPort extends MidiOutPort {
                     NetworkMessage msg = NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, connection.tcpInputStream());
                     if (msg instanceof MidiNetworkMessage midiNetworkMessage) {
                         networkMidiInPort.onNewMidiEvent(midiNetworkMessage.getEvent());
+                    } else if (msg instanceof CloseSessionNetworkMessage) {
+                        log.info("Network session for {} was gracefully closed by the server", definition);
+                        closeFromServer();
+                        return;
                     } else if (msg instanceof SessionErrorNetworkMessage sessionError) {
                         log.error("Network session rejected by '{}': {} ({})", getEndpoint(), sessionError.getType(), sessionError.getReason());
                         // The server rejected or expired the session: release this side so the next
@@ -353,6 +389,17 @@ public class NetworkMidiOutPort extends MidiOutPort {
             }
         }
         log.info("Network listener for remote device {} terminated", deviceName);
+    }
+
+    private void closeFromServer() {
+        closedByServer = true;
+        try {
+            while (isOpen()) {
+                close();
+            }
+        } finally {
+            notifyGracefulClose();
+        }
     }
 
     private MidiOutConnection reconnect(long generation) {

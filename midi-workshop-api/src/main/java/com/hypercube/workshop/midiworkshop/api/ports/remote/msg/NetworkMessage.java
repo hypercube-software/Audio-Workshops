@@ -7,6 +7,7 @@ import lombok.Getter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 @AllArgsConstructor
 @Getter
@@ -17,13 +18,20 @@ public abstract class NetworkMessage {
 
     public static NetworkMessage deserialize(NetWorkMessageOrigin origin, InputStream in) {
         try {
-            NetworkMessageType type = NetworkMessageType.values()[readInt8(in)];
-            long networkId = readInt32(in);
+            int typeOrdinal = readInt8(in);
+            NetworkMessageType[] types = NetworkMessageType.values();
+            if (typeOrdinal < 0 || typeOrdinal >= types.length) {
+                throw new IOException("Unknown network message type: " + typeOrdinal);
+            }
+            NetworkMessageType type = types[typeOrdinal];
+            long networkId = type.isNetworkId() ? readInt32(in) : 0L;
             NetworkMessage msg = switch (type) {
                 case OPEN_SESSION -> new OpenSesssionNetworkMessage(origin, networkId);
                 case CLOSE_SESSION -> new CloseSessionNetworkMessage(origin, networkId);
                 case MIDI_EVENT -> new MidiNetworkMessage(origin, networkId);
                 case AUTHENTICATION_FAILED, SESSION_EXPIRED -> new SessionErrorNetworkMessage(origin, networkId, type);
+                case QUERY_SESSION -> new QuerySessionNetworkMessage(origin);
+                case SESSION_CONFIG -> new SessionConfigNetworkMessage(origin);
             };
             msg.completeDeserialize(in);
             return msg;
@@ -32,7 +40,7 @@ public abstract class NetworkMessage {
         }
     }
 
-    private static int readInt8(InputStream in) throws IOException {
+    protected static int readInt8(InputStream in) throws IOException {
         int v = in.read();
         if (v == -1) {
             throw new IOException("Connection lost");
@@ -60,6 +68,18 @@ public abstract class NetworkMessage {
         return (a << 8) | b;
     }
 
+    protected static String readString(InputStream in) throws IOException {
+        int size = readInt16(in);
+        if (size == 0) {
+            return "";
+        }
+        byte[] bytes = in.readNBytes(size);
+        if (bytes.length != size) {
+            throw new IOException("Connection lost");
+        }
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
     public String getHexNetworkId() {
         return "%08X".formatted(networkId);
     }
@@ -68,6 +88,10 @@ public abstract class NetworkMessage {
 
     protected void completeDeserialize(InputStream in) throws IOException {
         // does nothing by default
+    }
+
+    protected void writeInt8(OutputStream out, int value) throws IOException {
+        out.write(value & 0xFF);
     }
 
     protected void writeInt32(OutputStream out, long value) throws IOException {
@@ -88,9 +112,17 @@ public abstract class NetworkMessage {
         out.write((byte) b);
     }
 
+    protected void writeString(OutputStream out, String value) throws IOException {
+        byte[] payload = value == null ? new byte[0] : value.getBytes(StandardCharsets.UTF_8);
+        writeInt16(out, payload.length);
+        out.write(payload);
+    }
+
     protected void serializeHeader(OutputStream out) throws IOException {
         out.write(type.ordinal());
-        writeInt32(out, networkId);
+        if (type.isNetworkId()) {
+            writeInt32(out, networkId);
+        }
     }
 
 }

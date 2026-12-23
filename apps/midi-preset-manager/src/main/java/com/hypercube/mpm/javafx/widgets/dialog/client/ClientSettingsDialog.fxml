@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<fx:root xmlns:fx="http://javafx.com/fxml/1" type="com.hypercube.mpm.javafx.widgets.dialog.MpmDialog"
+         fx:controller="com.hypercube.mpm.javafx.widgets.dialog.client.ClientSettingsDialogController"
+         stylesheets="@ClientSettingsDialog.css,@../../button/IconButton.css"
+         xmlns="http://javafx.com/javafx/17.0.12"
+         title="Client Settings" hgap="12.0" vgap="10.0" minWidth="560.0">
+    <columnConstraints>
+        <ColumnConstraints halignment="RIGHT" minWidth="220.0"/>
+        <ColumnConstraints hgrow="ALWAYS" minWidth="300.0"/>
+    </columnConstraints>
+    <rowConstraints>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+    </rowConstraints>
+    <Label text="MPM server host:" GridPane.rowIndex="0"/>
+    <TextField fx:id="mpmHostField" promptText="server hostname or IP" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+    <Label text="MPM server port:" GridPane.rowIndex="1"/>
+    <TextField fx:id="mpmPortField" promptText="10192" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+    <Label text="Session name:" GridPane.rowIndex="2"/>
+    <TextField fx:id="sessionNameField" promptText="phonic-garden" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+    <Label text="Session password:" GridPane.rowIndex="3"/>
+    <PasswordField fx:id="passwordField" promptText="Session password" GridPane.columnIndex="1"
+                   GridPane.rowIndex="3"/>
+    <Label text="SonoBus connection server (optional):" GridPane.rowIndex="4"/>
+    <TextField fx:id="sonoBusServerField" promptText="leave empty for &lt;MPM host&gt;:10999"
+               GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+    <Label text="SonoBus user name:" GridPane.rowIndex="5"/>
+    <TextField fx:id="sonoBusUsernameField" promptText="MPM Client" GridPane.columnIndex="1"
+               GridPane.rowIndex="5"/>
+    <Label text="SonoBus UDP port:" GridPane.rowIndex="6"/>
+    <TextField fx:id="sonoBusUdpPortField" promptText="55207" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+    <CheckBox fx:id="sonoBusHeadlessCheck" text="Run SonoBus without its window (headless)"
+              GridPane.columnSpan="2" GridPane.rowIndex="7"/>
+    <Label text="SonoBus executable:" GridPane.rowIndex="8"/>
+    <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="8">
+        <TextField fx:id="sonoBusExecutableField" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <IconButton iconClass="button-icon,icon-folder" styleClass="small-icon-button"
+                    onAction="#onLocateSonoBus" tooltipText="Choose the SonoBus executable"/>
+    </HBox>
+    <Label styleClass="errorLabel" text="${controller.model.errorMessage}"
+           visible="${controller.model.invalid}" managed="${controller.model.invalid}"
+           wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="9"/>
+    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.columnSpan="2" GridPane.rowIndex="10">
+        <Region HBox.hgrow="ALWAYS"/>
+        <IconButton defaultButton="true" iconClass="button-icon,icon-save" minWidth="120.0"
+                    disable="${controller.model.invalid}"
+                    onAction="#onOk" text="Save" tooltipText="Save client settings"/>
+        <IconButton cancelButton="true" iconClass="button-icon,icon-cancel" minWidth="100.0"
+                    onAction="#onCancel" text="Cancel" tooltipText="Cancel"/>
+    </HBox>
+</fx:root>

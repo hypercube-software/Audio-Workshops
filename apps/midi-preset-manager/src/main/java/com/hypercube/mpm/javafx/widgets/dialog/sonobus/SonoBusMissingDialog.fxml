@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<fx:root xmlns:fx="http://javafx.com/fxml/1" type="com.hypercube.mpm.javafx.widgets.dialog.MpmDialog"
+         fx:controller="com.hypercube.mpm.javafx.widgets.dialog.sonobus.SonoBusMissingDialogController"
+         stylesheets="@../../button/IconButton.css"
+         xmlns="http://javafx.com/javafx/17.0.12"
+         title="SonoBus not found" hgap="12.0" vgap="12.0" minWidth="560.0">
+    <columnConstraints>
+        <ColumnConstraints hgrow="ALWAYS"/>
+    </columnConstraints>
+    <rowConstraints>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+    </rowConstraints>
+    <Label wrapText="true" text="SonoBus was not found on this machine. MPM needs the official SonoBus application to stream synth audio. Install it from the official website, or locate SonoBus.exe manually if it is already installed in a custom folder."
+           GridPane.rowIndex="0"/>
+    <Hyperlink fx:id="downloadLink" onAction="#onDownload" text="https://sonobus.net"
+               GridPane.rowIndex="1"/>
+    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.rowIndex="2">
+        <Region HBox.hgrow="ALWAYS"/>
+        <IconButton iconClass="button-icon,icon-backup" minWidth="165.0"
+                    onAction="#onDownload" text="Download SonoBus" tooltipText="Open the SonoBus download page"/>
+        <IconButton defaultButton="true" iconClass="button-icon,icon-remote" minWidth="165.0"
+                    onAction="#onLocate" text="Locate SonoBus..." tooltipText="Choose the SonoBus executable"/>
+        <IconButton cancelButton="true" iconClass="button-icon,icon-cancel" minWidth="100.0"
+                    onAction="#onCancel" text="Cancel" tooltipText="Cancel"/>
+    </HBox>
+</fx:root>

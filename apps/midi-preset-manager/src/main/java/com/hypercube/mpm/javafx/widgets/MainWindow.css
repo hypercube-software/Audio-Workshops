@@ -35,7 +35,7 @@
     -fx-background-color: #E53935;
     -fx-border-color: #FF8A80;
     -fx-border-width: 1px;
-    -fx-effect: dropshadow(gaussian, rgba(229, 57, 53, 0.8), 8, 0.4, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(229, 57, 53, 0.75), 5, 0.35, 0, 0);
 }
 
 .attributeSelectorHeader {

@@ -1,5 +1,6 @@
 package com.hypercube.mpm;
 
+import com.hypercube.mpm.api.RemoteControlWebConfig;
 import com.hypercube.mpm.cli.MidiPresetManagerCliApplication;
 import com.hypercube.mpm.config.MpmDataFolder;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
@@ -18,7 +19,11 @@ import java.util.Locale;
 @Configuration
 @PropertySource("classpath:application.properties")
 @ComponentScan(basePackages = {"com.hypercube.mpm", "com.hypercube.workshop.midiworkshop.api", "com.hypercube.util.javafx"},
-        excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = MidiPresetManagerCliApplication.class))
+        excludeFilters = {
+                @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = MidiPresetManagerCliApplication.class),
+                // Registered in the child web context only, not in the JavaFX application context
+                @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = RemoteControlWebConfig.class)
+        })
 public class MidiPresetManagerApplication {
 
     @Bean
@@ -32,9 +37,12 @@ public class MidiPresetManagerApplication {
         // logger is created: when Logback configures itself it reads mpm.log.folder once. MpmDataFolder
         // has no logger on purpose; StartupLog.mark("main") below is what initializes Logback.
         try {
-            System.setProperty("mpm.log.folder", MpmDataFolder.getLogFile()
-                    .getParentFile()
-                    .getAbsolutePath());
+            File logFolder = MpmDataFolder.getLogFile()
+                    .getParentFile();
+            if (logFolder != null && !logFolder.exists()) {
+                logFolder.mkdirs();
+            }
+            System.setProperty("mpm.log.folder", logFolder == null ? "." : logFolder.getAbsolutePath());
         } catch (RuntimeException e) {
             System.setProperty("mpm.log.folder", ".");
         }

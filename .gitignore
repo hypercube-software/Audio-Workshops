@@ -46,7 +46,11 @@ hs_err_pid*
 /Manuals/
 apps/synth-ripper/output/**/*.*
 /apps/midi-preset-manager/favorite-patches.yaml
+/apps/midi-preset-manager/favorite-patches.yml
 apps/midi-preset-manager/config/favorite-patches.yaml
+# Runtime MPM user data: server/client settings (hosts, passwords) and generated SonoBus setups
+/apps/midi-preset-manager/networking/
+/apps/midi-preset-manager/logs/
 apps/midi-preset-manager/fonts/
 midi-workshop-api/src/test/resources/devices-library/*/
 /devices-library/Yamaha/*/

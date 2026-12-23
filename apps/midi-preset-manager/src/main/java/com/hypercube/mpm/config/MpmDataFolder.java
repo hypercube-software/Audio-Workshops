@@ -38,8 +38,15 @@ public class MpmDataFolder {
      */
     public static final String PROPERTY_PACKAGED = "mpm-packaged";
     public static final String DEVICES_LIBRARY_FOLDER = "devices-library";
-    public static final String FAVORITES_FILE = "favorite-patches.yaml";
+    public static final String LOGS_FOLDER = "logs";
+    public static final String NETWORKING_FOLDER = "networking";
+    public static final String FAVORITES_FILE = "favorite-patches.yml";
     public static final String CONFIG_FILE = "mpm-config.mpm";
+    public static final String REMOTE_ACCESS_FILE = "remote-access.yml";
+    public static final String SONOBUS_SERVER_SETUP_FILE = "sonobus-mpm-server.sonobus";
+    public static final String SONOBUS_CLIENT_SETUP_FILE = "sonobus-mpm-client.sonobus";
+    public static final String SONOBUS_SERVER_LOG_FILE = "sonobus-server.log";
+    public static final String SONOBUS_CLIENT_LOG_FILE = "sonobus-client.log";
     public static final String LOG_FILE = "MidiPresetManager.log";
     public static final String APPLICATION_FOLDER_NAME = "MidiPresetManager";
 
@@ -50,6 +57,14 @@ public class MpmDataFolder {
         return getExplicitDataFolder().orElseGet(() -> isPackaged() ? getPlatformDataFolder() : getCodeSourceFolder());
     }
 
+    public File getLogsFolder() {
+        return new File(getDataFolder(), LOGS_FOLDER);
+    }
+
+    public File getNetworkingFolder() {
+        return new File(getDataFolder(), NETWORKING_FOLDER);
+    }
+
     public File getFavoritesFile() {
         return new File(getDataFolder(), FAVORITES_FILE);
     }
@@ -58,8 +73,28 @@ public class MpmDataFolder {
         return new File(getDataFolder(), CONFIG_FILE);
     }
 
+    public File getRemoteAccessFile() {
+        return new File(getNetworkingFolder(), REMOTE_ACCESS_FILE);
+    }
+
+    public File getSonoBusServerSetupFile() {
+        return new File(getNetworkingFolder(), SONOBUS_SERVER_SETUP_FILE);
+    }
+
+    public File getSonoBusClientSetupFile() {
+        return new File(getNetworkingFolder(), SONOBUS_CLIENT_SETUP_FILE);
+    }
+
+    public File getSonoBusServerLogFile() {
+        return new File(getLogsFolder(), SONOBUS_SERVER_LOG_FILE);
+    }
+
+    public File getSonoBusClientLogFile() {
+        return new File(getLogsFolder(), SONOBUS_CLIENT_LOG_FILE);
+    }
+
     public File getLogFile() {
-        return new File(getDataFolder(), LOG_FILE);
+        return new File(getLogsFolder(), LOG_FILE);
     }
 
     /**
