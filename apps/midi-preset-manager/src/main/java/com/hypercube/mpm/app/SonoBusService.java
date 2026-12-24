@@ -30,6 +30,7 @@ import java.util.function.Consumer;
 public class SonoBusService {
     public static final String INSTALL_URL = "https://sonobus.net";
     private final SonoBusSetupBuilder setupBuilder;
+    private final SonoBusUserSettings userSettings;
     /**
      * True for the client-side SonoBus process, false for the server-side one. It only selects
      * the log file.
@@ -37,12 +38,13 @@ public class SonoBusService {
     private final boolean clientMode;
 
     @Autowired
-    public SonoBusService(SonoBusSetupBuilder setupBuilder) {
-        this(setupBuilder, false);
+    public SonoBusService(SonoBusSetupBuilder setupBuilder, SonoBusUserSettings userSettings) {
+        this(setupBuilder, userSettings, false);
     }
 
-    public SonoBusService(SonoBusSetupBuilder setupBuilder, boolean clientMode) {
+    public SonoBusService(SonoBusSetupBuilder setupBuilder, SonoBusUserSettings userSettings, boolean clientMode) {
         this.setupBuilder = setupBuilder;
+        this.userSettings = userSettings;
         this.clientMode = clientMode;
     }
     private volatile Process process;
@@ -76,10 +78,14 @@ public class SonoBusService {
                     lastError = message;
                     return new SonoBusNotFoundException(message);
                 });
-        File setupFile = setupBuilder.buildSetupFile(settings);
-        List<String> command = buildCommand(executable, setupFile, settings);
-        log.info("Starting SonoBus: {}", String.join(" ", command));
+        boolean alignUserSettings = !settings.isSonoBusHeadless();
         try {
+            if (alignUserSettings) {
+                userSettings.alignUdpPort(settings.getSonoBusUdpPort());
+            }
+            File setupFile = setupBuilder.buildSetupFile(settings);
+            List<String> command = buildCommand(executable, setupFile, settings);
+            log.info("Starting SonoBus: {}", String.join(" ", command));
             File logFile = getSonoBusLogFile();
             if (logFile.getParentFile() != null) {
                 Files.createDirectories(logFile.getParentFile()
@@ -104,17 +110,28 @@ public class SonoBusService {
             String message = "SonoBus exited immediately (exit code %d). See %s".formatted(exitCode, logFile.getAbsolutePath());
             lastError = message;
             process = null;
+            if (alignUserSettings) {
+                userSettings.restore();
+            }
             throw new IllegalStateException(message);
         } catch (IOException e) {
             String message = "Unable to start SonoBus: " + e.getMessage();
             lastError = message;
             process = null;
+            if (alignUserSettings) {
+                userSettings.restore();
+            }
             throw new IllegalStateException(message, e);
         } catch (InterruptedException e) {
             Thread.currentThread()
                     .interrupt();
             stop();
             throw new IllegalStateException("Interrupted while starting SonoBus", e);
+        } catch (RuntimeException e) {
+            if (alignUserSettings) {
+                userSettings.restore();
+            }
+            throw e;
         }
     }
 
@@ -146,6 +163,8 @@ public class SonoBusService {
             Thread.currentThread()
                     .interrupt();
             current.destroyForcibly();
+        } finally {
+            userSettings.restore();
         }
     }
 
@@ -215,6 +234,7 @@ public class SonoBusService {
         }
         int code = exited.isAlive() ? -1 : exited.exitValue();
         if (unexpected) {
+            userSettings.restore();
             lastError = "SonoBus exited unexpectedly (exit code %d)".formatted(code);
             log.warn("SonoBus process exited unexpectedly (exit code {})", code);
             exitListeners.forEach(listener -> {

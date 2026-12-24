@@ -260,14 +260,11 @@ public class RemoteAccessService {
             throw new IllegalArgumentException("The server configuration is required");
         }
         validatePort("mpmPort", settings.getMpmPort());
+        if (settings.getMpmPort() > 65533) {
+            throw new IllegalArgumentException("mpmPort must be at most 65533 so the control API port (mpmPort + 1) and the SonoBus UDP port (mpmPort + 2) stay valid");
+        }
         validatePort("apiPort", settings.getApiPort());
         validatePort("sonoBusUdpPort", settings.getSonoBusUdpPort());
-        if (settings.getMpmPort() == settings.getApiPort()) {
-            throw new IllegalArgumentException("The MPM port and the API port must be different");
-        }
-        if (settings.getMpmPort() == settings.getSonoBusUdpPort()) {
-            throw new IllegalArgumentException("The MPM port and the SonoBus UDP port must be different");
-        }
         if (settings.getSessionName() == null || settings.getSessionName()
                 .isBlank()) {
             throw new IllegalArgumentException("The SonoBus session name is required");
@@ -276,11 +273,14 @@ public class RemoteAccessService {
                 .isBlank()) {
             throw new IllegalArgumentException("The SonoBus user name is required");
         }
-        if (settings.getSonoBusServer() == null || settings.getSonoBusServer()
-                .isBlank()) {
+        if (settings.getSonoBusServerMode() == null) {
+            throw new IllegalArgumentException("The SonoBus connection server mode is required");
+        }
+        String sonoBusServer = settings.getSonoBusServer();
+        if (sonoBusServer == null || sonoBusServer.isBlank()) {
             throw new IllegalArgumentException("The SonoBus connection server is required");
         }
-        ServerEndpoint endpoint = parseEndpoint(settings.getSonoBusServer());
+        ServerEndpoint endpoint = parseEndpoint(sonoBusServer);
         if (settings.isLaunchSonoBus() && endpoint.local() && settings.isSonoBusHeadless()) {
             throw new IllegalArgumentException(
                     "The SonoBus embedded connection server requires SonoBus to run non-headless (disable headless mode)");

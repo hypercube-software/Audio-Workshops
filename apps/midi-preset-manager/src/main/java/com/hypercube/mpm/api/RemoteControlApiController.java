@@ -63,9 +63,7 @@ public class RemoteControlApiController implements RemoteControlApi {
             config.setSessionName(startServerRequest.getSessionName()
                     .trim());
             config.setPassword(startServerRequest.getPassword());
-            if (startServerRequest.getSonoBusUdpPort() != null) {
-                config.setSonoBusUdpPort(startServerRequest.getSonoBusUdpPort());
-            }
+            // sonoBusUdpPort is derived from mpmPort + 2 and cannot be overridden.
             if (startServerRequest.getLaunchSonoBus() != null) {
                 config.setLaunchSonoBus(startServerRequest.getLaunchSonoBus());
             }

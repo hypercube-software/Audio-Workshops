@@ -133,8 +133,10 @@ components:
           type: integer
           format: int32
           minimum: 1
-          maximum: 65535
-          description: TCP and UDP port of the MPM MIDI network server. Defaults to the saved value.
+          maximum: 65533
+          description: | 
+            TCP and UDP port of the MPM MIDI network server. Defaults to the saved value.
+            The control API port (mpmPort + 1) and the SonoBus UDP port (mpmPort + 2) are derived.
         password:
           type: string
           minLength: 1
@@ -148,7 +150,7 @@ components:
           format: int32
           minimum: 1
           maximum: 65535
-          description: UDP port used by SonoBus for audio. Defaults to the saved value (55207).
+          description: Ignored; the SonoBus UDP port is derived from mpmPort + 2.
         launchSonoBus:
           type: boolean
           nullable: true

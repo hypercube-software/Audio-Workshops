@@ -127,7 +127,7 @@ class RemoteAccessServiceTest {
     void startRejectsLocalConnectionServerInHeadlessMode() {
         ServerSettings settings = new ServerSettings();
         settings.setSessionName("phonic-garden");
-        settings.setSonoBusServer("127.0.0.1:10999");
+        settings.setSonoBusServerMode(com.hypercube.mpm.config.SonoBusServerMode.PRIVATE);
         settings.setSonoBusHeadless(true);
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.setServer(settings);

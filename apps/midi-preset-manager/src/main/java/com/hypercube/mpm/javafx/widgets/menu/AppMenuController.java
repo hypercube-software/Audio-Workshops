@@ -529,7 +529,7 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
         if (error.contains("couldn't bind UDP socket")) {
             return """
                     SonoBus could not bind UDP port %d (another application may already be using it).
-                    Stop the other application or change the SonoBus UDP port in %s.
+                    Stop the other application or choose another MPM server port in %s.
 
                     SonoBus said: %s""".formatted(settings.getSonoBusUdpPort(), settingsMenu, error);
         }

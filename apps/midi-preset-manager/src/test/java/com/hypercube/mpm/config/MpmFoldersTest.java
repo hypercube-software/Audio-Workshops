@@ -65,6 +65,9 @@ class MpmFoldersTest {
         assertEquals(dataFolder.resolve(MpmFolders.NETWORKING_FOLDER)
                 .resolve(MpmFolders.SONOBUS_CLIENT_SETUP_FILE)
                 .toFile(), MpmFolders.getSonoBusClientSetupFile());
+        assertEquals(dataFolder.resolve(MpmFolders.NETWORKING_FOLDER)
+                .resolve(MpmFolders.SONOBUS_USER_SETTINGS_BACKUP_FILE)
+                .toFile(), MpmFolders.getSonoBusUserSettingsBackupFile());
         assertEquals(dataFolder.resolve(MpmFolders.DEVICES_LIBRARY_FOLDER)
                 .toFile(), MpmFolders.getDeviceLibraryFolder());
     }

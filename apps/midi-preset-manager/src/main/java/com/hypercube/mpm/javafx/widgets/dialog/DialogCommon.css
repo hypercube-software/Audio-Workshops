@@ -30,6 +30,36 @@
     -fx-text-fill: -accent-color;
     -fx-alignment: CENTER_LEFT;
 }
+.mpmDialog .sectionHeader {
+    -fx-font-size: 1.35em;
+    -fx-text-fill: -accent-color;
+    -fx-alignment: CENTER_LEFT;
+}
+.mpmDialog .sectionSeparator {
+    -fx-background-color: #FFFFFF33;
+    -fx-min-height: 1px;
+    -fx-max-height: 1px;
+}
+.mpmDialog .readOnlyField {
+    -fx-background-color: #FFFFFF10;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3px;
+    -fx-border-color: #FFFFFF22;
+    -fx-border-insets: 0;
+    -fx-border-radius: 3px;
+    -fx-border-width: 1px;
+    -fx-text-fill: #9A9A9A;
+    -fx-prompt-text-fill: #9A9A9A;
+    -fx-highlight-fill: transparent;
+    -fx-highlight-text-fill: #9A9A9A;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-cursor: default;
+}
+.mpmDialog .readOnlyField:focused {
+    -fx-background-color: #FFFFFF10;
+    -fx-border-color: #FFFFFF22;
+}
 .mpmDialog .button {
     -fx-background-color: -theme-color;
     -fx-text-fill: white;

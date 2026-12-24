@@ -1,6 +1,7 @@
 package com.hypercube.mpm.javafx.widgets.dialog.server;
 
 import com.hypercube.mpm.config.ServerSettings;
+import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.DialogIcon;
@@ -50,23 +51,37 @@ class ServerSettingsDialogTest {
             assertFalse(okButton.isDisabled());
             assertEquals("10192", controller.mpmPortField.getText());
             assertEquals("10193", controller.apiPortField.getText());
-            assertEquals("55207", controller.sonoBusUdpPortField.getText());
+            assertEquals("10194", controller.sonoBusUdpPortField.getText());
+            assertFalse(controller.apiPortField.isEditable());
+            assertFalse(controller.sonoBusUdpPortField.isEditable());
+            assertFalse(controller.sonoBusServerField.isEditable());
             assertEquals("phonic-garden", controller.sessionNameField.getText());
-            assertEquals("127.0.0.1:10999", controller.sonoBusServerField.getText());
+            assertEquals("aoo.sonobus.net:10998", controller.sonoBusServerField.getText());
+            assertEquals(SonoBusServerMode.PUBLIC, controller.serverModeCombo.getValue());
             assertEquals(executablePath, controller.sonoBusExecutableField.getText());
 
             controller.mpmPortField.setText("70000");
             assertTrue(okButton.isDisabled());
             assertTrue(errorLabel.isVisible());
 
-            controller.mpmPortField.setText("10192");
+            controller.mpmPortField.setText("10200");
+            assertEquals("10201", controller.apiPortField.getText());
+            assertEquals("10202", controller.sonoBusUdpPortField.getText());
+            controller.serverModeCombo.setValue(SonoBusServerMode.PRIVATE);
+            assertEquals("127.0.0.1:10999", controller.sonoBusServerField.getText());
             controller.passwordField.setText("newpass");
             controller.sessionNameField.setText("my-session");
             assertFalse(okButton.isDisabled());
             okButton.fire();
             assertNotNull(controller.getResult());
-            assertEquals(10192, controller.getResult()
+            assertEquals(10200, controller.getResult()
                     .getMpmPort());
+            assertEquals(10201, controller.getResult()
+                    .getApiPort());
+            assertEquals(10202, controller.getResult()
+                    .getSonoBusUdpPort());
+            assertEquals(SonoBusServerMode.PRIVATE, controller.getResult()
+                    .getSonoBusServerMode());
             assertEquals("newpass", controller.getResult()
                     .getPassword());
             assertEquals("my-session", controller.getResult()

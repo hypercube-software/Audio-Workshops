@@ -1,5 +1,6 @@
 package com.hypercube.mpm.config;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -11,20 +12,16 @@ import lombok.Setter;
 @Setter
 public class ServerSettings extends SonoBusLaunchSettings {
     /**
-     * TCP and UDP port of the MPM MIDI network server.
+     * TCP and UDP port of the MPM MIDI network server. The control API port and the SonoBus
+     * UDP port are derived from it.
      */
     private int mpmPort = 10192;
-    /**
-     * TCP port of the HTTP remote control API, listening on all network interfaces.
-     */
-    private int apiPort = 10193;
     /**
      * True when MPM starts SonoBus together with the MIDI network server.
      */
     private boolean launchSonoBus = true;
 
     public ServerSettings() {
-        setSonoBusServer("127.0.0.1:10999");
         setSonoBusHeadless(false);
     }
 
@@ -33,11 +30,26 @@ public class ServerSettings extends SonoBusLaunchSettings {
         return false;
     }
 
+    /**
+     * The control API listening port is always the MPM server port plus one.
+     */
+    @JsonIgnore
+    public int getApiPort() {
+        return mpmPort + 1;
+    }
+
+    @Override
+    @JsonIgnore
+    public String getSonoBusServer() {
+        return getSonoBusServerMode() == SonoBusServerMode.PUBLIC
+                ? PUBLIC_SONOBUS_SERVER
+                : PRIVATE_LOCAL_SONOBUS_SERVER;
+    }
+
     public ServerSettings copy() {
         ServerSettings copy = new ServerSettings();
         copySonoBusFieldsTo(copy);
         copy.mpmPort = mpmPort;
-        copy.apiPort = apiPort;
         copy.launchSonoBus = launchSonoBus;
         return copy;
     }

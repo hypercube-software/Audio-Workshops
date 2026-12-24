@@ -20,12 +20,13 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 public class SonoBusClientService {
     private final SonoBusSetupBuilder setupBuilder;
+    private final SonoBusUserSettings userSettings;
     private SonoBusService process;
     private final List<Consumer<Integer>> exitListeners = new CopyOnWriteArrayList<>();
 
     @PostConstruct
     void init() {
-        process = new SonoBusService(setupBuilder, true);
+        process = new SonoBusService(setupBuilder, userSettings, true);
         process.addExitListener(code -> exitListeners.forEach(listener -> listener.accept(code)));
     }
 
@@ -38,7 +39,6 @@ public class SonoBusClientService {
     public synchronized void start(ClientSettings requested) {
         validate(requested);
         ClientSettings settings = requested.copy();
-        settings.setSonoBusServer(settings.resolveSonoBusServer());
         process.start(settings);
         log.info("SonoBus client started: session '{}', server {}, UDP port {}",
                 settings.getSessionName(), settings.getSonoBusServer(), settings.getSonoBusUdpPort());

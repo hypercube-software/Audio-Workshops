@@ -1,6 +1,7 @@
 package com.hypercube.mpm.javafx.widgets.dialog.client;
 
 import com.hypercube.mpm.config.ClientSettings;
+import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.DialogIcon;
@@ -52,7 +53,10 @@ class ClientSettingsDialogTest {
             assertFalse(saveButton.isDisabled());
             assertEquals("192.168.1.10", controller.mpmHostField.getText());
             assertEquals("10192", controller.mpmPortField.getText());
-            assertEquals("", controller.sonoBusServerField.getText());
+            assertEquals("10194", controller.sonoBusUdpPortField.getText());
+            assertEquals("aoo.sonobus.net:10998", controller.sonoBusServerField.getText());
+            assertFalse(controller.sonoBusServerField.isEditable());
+            assertFalse(controller.sonoBusUdpPortField.isEditable());
             assertEquals("phonic-garden", controller.sessionNameField.getText());
             assertEquals("secret", controller.passwordField.getText());
             assertEquals(executablePath, controller.sonoBusExecutableField.getText());
@@ -68,11 +72,9 @@ class ClientSettingsDialogTest {
             assertTrue(errorLabel.isVisible());
 
             controller.mpmPortField.setText("10200");
-            controller.sonoBusServerField.setText("host:70000");
-            assertTrue(saveButton.isDisabled());
-            assertTrue(errorLabel.isVisible());
-
-            controller.sonoBusServerField.setText("192.168.1.10:10999");
+            assertEquals("10202", controller.sonoBusUdpPortField.getText());
+            controller.serverModeCombo.setValue(SonoBusServerMode.PRIVATE);
+            assertEquals("192.168.1.10:10999", controller.sonoBusServerField.getText());
             controller.passwordField.setText("newpass");
             assertFalse(saveButton.isDisabled());
             saveButton.fire();
@@ -81,6 +83,10 @@ class ClientSettingsDialogTest {
                     .getMpmHost());
             assertEquals(10200, controller.getResult()
                     .getMpmPort());
+            assertEquals(10202, controller.getResult()
+                    .getSonoBusUdpPort());
+            assertEquals(SonoBusServerMode.PRIVATE, controller.getResult()
+                    .getSonoBusServerMode());
             assertEquals("192.168.1.10:10999", controller.getResult()
                     .getSonoBusServer());
             assertEquals("phonic-garden", controller.getResult()
@@ -93,7 +99,7 @@ class ClientSettingsDialogTest {
     }
 
     @Test
-    void anEmptySonoBusServerIsAcceptedAndDerivedFromTheMpmHost() throws Exception {
+    void publicModeIsTheDefault() throws Exception {
         JavaFxTestSupport.runOnFxThread(() -> {
             ClientSettings current = new ClientSettings();
             current.setMpmHost("phonic.example.com");
@@ -104,12 +110,14 @@ class ClientSettingsDialogTest {
             Button saveButton = findButton(view, "Save");
             assertNotNull(saveButton);
             assertFalse(saveButton.isDisabled());
+            assertEquals(SonoBusServerMode.PUBLIC, controller.serverModeCombo.getValue());
+            assertEquals("aoo.sonobus.net:10998", controller.sonoBusServerField.getText());
             saveButton.fire();
             assertNotNull(controller.getResult());
-            assertEquals("", controller.getResult()
+            assertEquals(SonoBusServerMode.PUBLIC, controller.getResult()
+                    .getSonoBusServerMode());
+            assertEquals("aoo.sonobus.net:10998", controller.getResult()
                     .getSonoBusServer());
-            assertEquals("phonic.example.com:10999", controller.getResult()
-                    .resolveSonoBusServer());
         });
     }
 

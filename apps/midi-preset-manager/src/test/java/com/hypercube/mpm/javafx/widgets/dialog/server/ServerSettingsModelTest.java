@@ -1,6 +1,7 @@
 package com.hypercube.mpm.javafx.widgets.dialog.server;
 
 import com.hypercube.mpm.config.ServerSettings;
+import com.hypercube.mpm.config.SonoBusServerMode;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -9,8 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ServerSettingsModelTest {
     private static final String MPM_PORT = "10192";
-    private static final String API_PORT = "10193";
-    private static final String UDP_PORT = "55207";
 
     @Test
     void acceptsAValidDraftAndKeepsTheOtherSettings() {
@@ -20,7 +19,8 @@ class ServerSettingsModelTest {
         base.setSonoBusSetupFile("C:/asio.sonobus");
 
         ServerSettingsModel model = ServerSettingsModel.fromSettings(base);
-        model.updateFromDraft(MPM_PORT, API_PORT, "motdepasse", "session-1", true, false, UDP_PORT, "MPM", "aoo.sonobus.net:10998", "C:/SonoBus/SonoBus.exe");
+        model.updateFromDraft(MPM_PORT, "motdepasse", "session-1", true, false, "MPM", "C:/SonoBus/SonoBus.exe",
+                SonoBusServerMode.PRIVATE);
 
         assertFalse(model.isInvalid());
         var result = model.toSettings(base)
@@ -31,7 +31,9 @@ class ServerSettingsModelTest {
         assertEquals("session-1", result.getSessionName());
         assertTrue(result.isLaunchSonoBus());
         assertFalse(result.isSonoBusHeadless());
-        assertEquals(55207, result.getSonoBusUdpPort());
+        assertEquals(10194, result.getSonoBusUdpPort());
+        assertEquals(SonoBusServerMode.PRIVATE, result.getSonoBusServerMode());
+        assertEquals("127.0.0.1:10999", result.getSonoBusServer());
         assertEquals("C:/SonoBus/SonoBus.exe", result.getSonoBusExecutable());
         assertEquals("C:/asio.sonobus", result.getSonoBusSetupFile());
     }
@@ -41,38 +43,41 @@ class ServerSettingsModelTest {
         ServerSettingsModel defaults = ServerSettingsModel.fromSettings(new ServerSettings());
         assertFalse(defaults.isInvalid());
         ServerSettingsModel model = ServerSettingsModel.fromSettings(new ServerSettings());
-        model.updateFromDraft(MPM_PORT, API_PORT, "", "session", true, true, UDP_PORT, "MPM", "aoo.sonobus.net:10998", "");
+        model.updateFromDraft(MPM_PORT, "", "session", true, true, "MPM", "", SonoBusServerMode.PUBLIC);
         assertFalse(model.isInvalid());
 
-        model.updateFromDraft("70000", API_PORT, "", "session", true, true, UDP_PORT, "MPM", "aoo.sonobus.net:10998", "");
+        model.updateFromDraft("70000", "", "session", true, true, "MPM", "", SonoBusServerMode.PUBLIC);
         assertTrue(model.isInvalid());
         assertEquals(10192, model.getMpmPort());
 
-        model.updateFromDraft(MPM_PORT, MPM_PORT, "", "session", true, true, UDP_PORT, "MPM", "aoo.sonobus.net:10998", "");
+        model.updateFromDraft("65534", "", "session", true, true, "MPM", "", SonoBusServerMode.PUBLIC);
         assertTrue(model.isInvalid());
         assertEquals(10193, model.getApiPort());
 
-        model.updateFromDraft(MPM_PORT, API_PORT, "", "session", true, true, MPM_PORT, "MPM", "aoo.sonobus.net:10998", "");
-        assertTrue(model.isInvalid());
-        assertEquals(55207, model.getSonoBusUdpPort());
+        model.updateFromDraft(MPM_PORT, "", "session", true, true, "MPM", "", SonoBusServerMode.PUBLIC);
+        assertFalse(model.isInvalid());
+        assertEquals(10194, model.getSonoBusUdpPort());
     }
 
     @Test
-    void rejectsBlankSessionNameLocalHeadlessAndInvalidServer() {
+    void rejectsBlankSessionNamePrivateHeadlessAndInvalidUsername() {
         ServerSettingsModel model = ServerSettingsModel.fromSettings(new ServerSettings());
-        model.updateFromDraft(MPM_PORT, API_PORT, "", "  ", false, false, UDP_PORT, "MPM", "aoo.sonobus.net:10998", "");
+        model.updateFromDraft(MPM_PORT, "", "  ", false, false, "MPM", "", SonoBusServerMode.PUBLIC);
         assertTrue(model.isInvalid());
         assertTrue(model.getErrorMessage()
                 .contains("session name"));
 
-        model.updateFromDraft(MPM_PORT, API_PORT, "", "phonic-garden", true, true, UDP_PORT, "MPM", "127.0.0.1:10999", "");
+        model.updateFromDraft(MPM_PORT, "", "phonic-garden", true, true, "MPM", "", SonoBusServerMode.PRIVATE);
         assertTrue(model.isInvalid());
         assertTrue(model.getErrorMessage()
                 .contains("non-headless"));
 
-        model.updateFromDraft(MPM_PORT, API_PORT, "", "phonic-garden", true, false, UDP_PORT, "MPM", "host:70000", "");
+        model.updateFromDraft(MPM_PORT, "", "phonic-garden", true, true, "MPM", "", SonoBusServerMode.PUBLIC);
+        assertFalse(model.isInvalid());
+
+        model.updateFromDraft(MPM_PORT, "", "phonic-garden", false, false, " ", "", SonoBusServerMode.PUBLIC);
         assertTrue(model.isInvalid());
         assertTrue(model.getErrorMessage()
-                .contains("connection server"));
+                .contains("user name"));
     }
 }
