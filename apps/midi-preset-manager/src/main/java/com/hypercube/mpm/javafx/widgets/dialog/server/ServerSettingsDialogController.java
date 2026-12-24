@@ -46,6 +46,8 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
     @FXML
     TextField sonoBusServerField;
     @FXML
+    TextField sonoBusPublicHostField;
+    @FXML
     TextField sonoBusExecutableField;
     @FXML
     CheckBox launchSonoBusCheck;
@@ -86,6 +88,7 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
         PropertiesHelper.onChange(passwordField, this::onFormChange);
         PropertiesHelper.onChange(sessionNameField, this::onFormChange);
         PropertiesHelper.onChange(sonoBusUsernameField, this::onFormChange);
+        PropertiesHelper.onChange(sonoBusPublicHostField, this::onFormChange);
         PropertiesHelper.onChange(sonoBusExecutableField, this::onFormChange);
         PropertiesHelper.onChange(serverModeCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(launchSonoBusCheck, (oldValue, newValue) -> onFormChange());
@@ -98,6 +101,7 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
             getView().setActionLabel(actionLabel);
         }
         mpmHostField.setText(baseSettings.getMpmHost() == null ? "" : baseSettings.getMpmHost());
+        sonoBusPublicHostField.setText(baseSettings.getSonoBusPublicHost() == null ? "" : baseSettings.getSonoBusPublicHost());
         mpmPortField.setText(Integer.toString(baseSettings.getMpmPort()));
         passwordField.setText(baseSettings.getPassword() == null ? "" : baseSettings.getPassword());
         sessionNameField.setText(baseSettings.getSessionName() == null ? "" : baseSettings.getSessionName());
@@ -123,7 +127,8 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
                 Boolean.TRUE.equals(headlessCombo.getValue()),
                 sonoBusUsernameField.getText(),
                 sonoBusExecutableField.getText(),
-                currentServerMode());
+                currentServerMode(),
+                sonoBusPublicHostField.getText());
         updateComputedFields();
     }
 

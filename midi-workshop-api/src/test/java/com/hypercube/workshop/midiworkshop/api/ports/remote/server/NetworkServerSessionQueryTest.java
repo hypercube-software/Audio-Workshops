@@ -112,6 +112,17 @@ class NetworkServerSessionQueryTest {
     }
 
     @Test
+    void sendsTheConfiguredSonoBusEndpointToGrantedClients() throws IOException {
+        server.setSonoBusPublicServer("203.0.113.42:10999");
+        server.start(0);
+
+        SessionConfigNetworkMessage response = query("secret", "phonic-garden");
+
+        assertTrue(response.isOk());
+        assertEquals("203.0.113.42:10999", response.getSonoBusServer());
+    }
+
+    @Test
     void reportsWhenNoSessionNameIsConfigured() throws IOException {
         server.setSessionName(null);
         server.start(0);

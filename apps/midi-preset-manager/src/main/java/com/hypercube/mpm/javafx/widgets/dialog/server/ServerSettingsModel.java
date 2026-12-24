@@ -22,6 +22,7 @@ public class ServerSettingsModel {
     private boolean invalid = true;
     private String errorMessage = "MPM listening port is required.";
     private String mpmHost = "";
+    private String sonoBusPublicHost = "";
     private int mpmPort = 10192;
     private int apiPort = 10193;
     private String password = "";
@@ -37,6 +38,7 @@ public class ServerSettingsModel {
     public static ServerSettingsModel fromSettings(ServerSettings settings) {
         ServerSettingsModel model = new ServerSettingsModel();
         model.mpmHost = settings.getMpmHost() == null ? "" : settings.getMpmHost();
+        model.sonoBusPublicHost = settings.getSonoBusPublicHost() == null ? "" : settings.getSonoBusPublicHost();
         model.mpmPort = settings.getMpmPort();
         model.apiPort = settings.getApiPort();
         model.password = settings.getPassword() == null ? "" : settings.getPassword();
@@ -67,8 +69,24 @@ public class ServerSettingsModel {
                                 String sonoBusUsernameDraft,
                                 String sonoBusExecutableDraft,
                                 SonoBusServerMode sonoBusServerModeDraft) {
+        updateFromDraft(mpmHostDraft, mpmPortDraft, passwordDraft, sessionNameDraft, launchSonoBusDraft,
+                sonoBusHeadlessDraft, sonoBusUsernameDraft, sonoBusExecutableDraft, sonoBusServerModeDraft,
+                sonoBusPublicHost);
+    }
+
+    public void updateFromDraft(String mpmHostDraft,
+                                String mpmPortDraft,
+                                String passwordDraft,
+                                String sessionNameDraft,
+                                boolean launchSonoBusDraft,
+                                boolean sonoBusHeadlessDraft,
+                                String sonoBusUsernameDraft,
+                                String sonoBusExecutableDraft,
+                                SonoBusServerMode sonoBusServerModeDraft,
+                                String sonoBusPublicHostDraft) {
         Integer mpmPortValue = parsePort(mpmPortDraft);
         String mpmHostValue = trimToNull(mpmHostDraft);
+        String sonoBusPublicHostValue = sonoBusPublicHostDraft == null ? "" : sonoBusPublicHostDraft.trim();
         String sessionNameValue = trimToNull(sessionNameDraft);
         String usernameValue = trimToNull(sonoBusUsernameDraft);
         String executableValue = trimToNull(sonoBusExecutableDraft);
@@ -82,6 +100,7 @@ public class ServerSettingsModel {
         setErrorMessage(error);
         if (error == null) {
             setMpmHost(mpmHostValue == null ? "" : mpmHostValue);
+            setSonoBusPublicHost(sonoBusPublicHostValue);
             setMpmPort(mpmPortValue);
             setApiPort(mpmPortValue + 1);
             setSonoBusUdpPort(mpmPortValue + 2);
@@ -102,6 +121,7 @@ public class ServerSettingsModel {
         }
         ServerSettings settings = base == null ? new ServerSettings() : base.copy();
         settings.setMpmHost(mpmHost == null ? "" : mpmHost);
+        settings.setSonoBusPublicHost(sonoBusPublicHost == null ? "" : sonoBusPublicHost);
         settings.setMpmPort(mpmPort);
         settings.setPassword(password == null ? "" : password);
         settings.setSessionName(sessionName);

@@ -179,6 +179,11 @@ public class RemoteAccessSettingsService {
                     .setMpmPort(defaults.getServer()
                             .getMpmPort());
         }
+        if (loaded.getServer()
+                .getSonoBusPublicHost() == null) {
+            loaded.getServer()
+                    .setSonoBusPublicHost("");
+        }
         return loaded;
     }
 

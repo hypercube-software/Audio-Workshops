@@ -101,6 +101,18 @@ The client discovers the synthesizers to activate with one TCP exchange on the M
    - `deviceCount` (`uint16`) followed by `deviceCount` device names (UTF-8 strings)
 3. When the status is `OK`, the device list is the effective scope of the `ManagedSession`:
    every library synthesizer for `ALL`, only `grantedSynths` for `GRANTED`.
+4. The response also carries `sonoBusServer`, the direct SonoBus connection server endpoint
+   (`host:port`) the client must use in `PRIVATE` SonoBus mode. It is empty when SonoBus is
+   disabled, uses the public AOO server, or when no public endpoint could be determined.
+
+   The server resolves this endpoint when a session starts: the `server.sonoBusPublicHost`
+   setting wins when set (IP address, DDNS hostname, optionally with a port); otherwise MPM
+   detects its public IPv4 address (cached for a few minutes) and appends port `10999`. In
+   WebSocket mode this gives the client the server's real public SonoBus address instead of the
+   Cloudflare hostname, without putting it in the client settings. The client applies the
+   endpoint as a non-persisted runtime override; when the field is empty it keeps deriving
+   `<mpmHost>:10999`. This is not an anonymity feature: authorized clients and SonoBus peers can
+   still observe the server IP.
 
 UDP is only used for time-critical MIDI events; configuration never travels over UDP.
 

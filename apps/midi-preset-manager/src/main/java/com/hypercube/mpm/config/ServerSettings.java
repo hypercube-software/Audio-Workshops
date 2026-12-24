@@ -20,6 +20,12 @@ public class ServerSettings extends SonoBusLaunchSettings {
      */
     private String mpmHost = "";
     /**
+     * Optional host name or IP address advertised to clients for the direct SonoBus connection
+     * server in {@link SonoBusServerMode#PRIVATE} mode. Empty means MPM detects its public IPv4
+     * address automatically.
+     */
+    private String sonoBusPublicHost = "";
+    /**
      * TCP and UDP port of the MPM MIDI network server. The control API port and the SonoBus
      * UDP port are derived from it.
      */
@@ -60,6 +66,7 @@ public class ServerSettings extends SonoBusLaunchSettings {
         ServerSettings copy = new ServerSettings();
         copySonoBusFieldsTo(copy);
         copy.mpmHost = mpmHost;
+        copy.sonoBusPublicHost = sonoBusPublicHost;
         copy.mpmPort = mpmPort;
         copy.launchSonoBus = launchSonoBus;
         return copy;

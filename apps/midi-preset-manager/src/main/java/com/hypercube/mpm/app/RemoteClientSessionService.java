@@ -3,6 +3,7 @@ package com.hypercube.mpm.app;
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.ProjectConfiguration;
+import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientCredentials;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
@@ -101,6 +102,7 @@ public class RemoteClientSessionService {
                     .name() : response.getErrorMessage();
             throw new RemoteSessionException("The MPM server refused the remote session (%s): %s".formatted(response.getStatus(), reason));
         }
+        applySonoBusServerFromServer(settings, response);
         ProjectConfiguration project = configurationService.getProjectConfiguration();
         MidiDeviceLibrary library = project.getMidiDeviceLibrary();
         MidiPortsManager portsManager = project.getMidiPortsManager();
@@ -199,6 +201,24 @@ public class RemoteClientSessionService {
                 log.warn("Graceful close listener failed", e);
             }
         });
+    }
+
+    /**
+     * The server may advertise the direct SonoBus connection server endpoint in the session
+     * discovery response (for example its public IP when MIDI goes through Cloudflare). Apply it
+     * to the caller's runtime settings copy only; it is never persisted.
+     */
+    private void applySonoBusServerFromServer(ClientSettings settings, SessionConfigNetworkMessage response) {
+        if (settings.getSonoBusServerMode() != SonoBusServerMode.PRIVATE) {
+            return;
+        }
+        String endpoint = response.getSonoBusServer();
+        if (endpoint == null || endpoint.isBlank()) {
+            settings.setSonoBusServerOverride("");
+            return;
+        }
+        settings.setSonoBusServerOverride(endpoint.trim());
+        log.info("Using SonoBus connection server advertised by MPM server: {}", endpoint);
     }
 
     private void validate(ClientSettings settings) {

@@ -80,6 +80,12 @@ public class NetworkServer {
      * devices of the session.
      */
     private volatile String sessionName;
+    /**
+     * Optional direct SonoBus connection server endpoint ({@code host:port}) sent to clients in
+     * the {@code SESSION_CONFIG} response. Empty when SonoBus is disabled, uses the public AOO
+     * server, or when the server could not resolve its public endpoint.
+     */
+    private volatile String sonoBusPublicServer;
 
     public NetworkServer(NetworkServerConfig config, @Value("${midi.server.password:}") String password) {
         this.config = config;
@@ -189,6 +195,7 @@ public class NetworkServer {
         Thread hook;
         synchronized (lifecycleLock) {
             shutdown = true;
+            sonoBusPublicServer = null;
             closeServerSockets();
             shutdownExecutor();
             disconnectAllSessions();
@@ -400,6 +407,20 @@ public class NetworkServer {
 
     public String getSessionName() {
         return sessionName;
+    }
+
+    /**
+     * Set the direct SonoBus connection server endpoint advertised to clients during session
+     * discovery. A null or blank value clears it.
+     */
+    public void setSonoBusPublicServer(String sonoBusPublicServer) {
+        this.sonoBusPublicServer = sonoBusPublicServer == null || sonoBusPublicServer.isBlank()
+                ? null
+                : sonoBusPublicServer.trim();
+    }
+
+    public String getSonoBusPublicServer() {
+        return sonoBusPublicServer;
     }
 
     /**
@@ -696,7 +717,7 @@ public class NetworkServer {
                 } else {
                     List<String> devices = effectiveDeviceNames();
                     log.info("Session query from {} accepted: {} device(s) granted", String.valueOf(connection.remoteAddress()), devices.size());
-                    response = SessionConfigNetworkMessage.ok(activeSessionName, devices);
+                    response = SessionConfigNetworkMessage.ok(activeSessionName, devices, sonoBusPublicServer);
                 }
             }
         }
