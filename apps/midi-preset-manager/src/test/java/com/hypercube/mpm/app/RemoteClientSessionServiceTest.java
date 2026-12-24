@@ -163,6 +163,34 @@ class RemoteClientSessionServiceTest {
     }
 
     @Test
+    void appliesTheSonoBusEndpointAdvertisedByTheServerToTheRuntimeSettingsCopy() {
+        when(queryClient.query(HOST, PORT, "phonic-garden", "secret"))
+                .thenReturn(SessionConfigNetworkMessage.ok("phonic-garden", List.of("Mininova"),
+                        "203.0.113.42:10999"));
+        ClientSettings settings = clientSettings();
+        settings.setSonoBusServerMode(com.hypercube.mpm.config.SonoBusServerMode.PRIVATE);
+
+        service.connect(settings);
+
+        assertEquals("203.0.113.42:10999", settings.getSonoBusServer());
+        assertEquals("203.0.113.42:10999", settings.copy()
+                .getSonoBusServer());
+        assertEquals(HOST, settings.getMpmHost());
+    }
+
+    @Test
+    void keepsTheHistoricalSonoBusDerivationWhenTheServerAdvertisesNoEndpoint() {
+        when(queryClient.query(HOST, PORT, "phonic-garden", "secret"))
+                .thenReturn(SessionConfigNetworkMessage.ok("phonic-garden", List.of("Mininova")));
+        ClientSettings settings = clientSettings();
+        settings.setSonoBusServerMode(com.hypercube.mpm.config.SonoBusServerMode.PRIVATE);
+
+        service.connect(settings);
+
+        assertEquals(HOST + ":10999", settings.getSonoBusServer());
+    }
+
+    @Test
     void connectingAgainDropsThePreviousRemoteSession() {
         when(queryClient.query(HOST, PORT, "phonic-garden", "secret"))
                 .thenReturn(SessionConfigNetworkMessage.ok("phonic-garden", List.of("Mininova")));

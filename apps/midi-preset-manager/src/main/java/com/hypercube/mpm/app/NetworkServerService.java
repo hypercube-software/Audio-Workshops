@@ -100,6 +100,13 @@ public class NetworkServerService {
     }
 
     /**
+     * Advertise the direct SonoBus connection server endpoint to clients in session discovery.
+     */
+    public void setSonoBusPublicServer(String endpoint) {
+        networkServer.setSonoBusPublicServer(endpoint);
+    }
+
+    /**
      * Rebind the active network sessions after the MIDI ports or the device library changed.
      */
     public void refreshActiveSessions() {

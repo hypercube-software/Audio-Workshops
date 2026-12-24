@@ -43,6 +43,12 @@ public class ClientSettings extends SonoBusLaunchSettings {
      * True to use wss:// (Cloudflare public hostname), false for ws:// (local test).
      */
     private boolean webSocketTls = true;
+    /**
+     * Runtime-only SonoBus connection server endpoint sent by the MPM server during session
+     * discovery. Never persisted; empty means the historical derivation from {@link #mpmHost}.
+     */
+    @JsonIgnore
+    private String sonoBusServerOverride = "";
 
     public ClientSettings() {
         setSonoBusUsername("MPM Client");
@@ -58,6 +64,9 @@ public class ClientSettings extends SonoBusLaunchSettings {
     public String getSonoBusServer() {
         if (getSonoBusServerMode() == SonoBusServerMode.PUBLIC) {
             return PUBLIC_SONOBUS_SERVER;
+        }
+        if (sonoBusServerOverride != null && !sonoBusServerOverride.isBlank()) {
+            return sonoBusServerOverride.trim();
         }
         return formatServer(mpmHost, PRIVATE_SONOBUS_PORT);
     }
@@ -79,6 +88,7 @@ public class ClientSettings extends SonoBusLaunchSettings {
         copy.webSocketPort = webSocketPort;
         copy.webSocketPath = webSocketPath;
         copy.webSocketTls = webSocketTls;
+        copy.sonoBusServerOverride = sonoBusServerOverride;
         return copy;
     }
 }

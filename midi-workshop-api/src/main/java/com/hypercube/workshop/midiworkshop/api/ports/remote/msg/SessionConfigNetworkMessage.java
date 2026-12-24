@@ -13,6 +13,9 @@ import java.util.List;
  * Server response carrying the list of synthesizers a client must activate as remote devices.
  * <p>This message has no {@code networkId}: it is the response to
  * {@link QuerySessionNetworkMessage}.</p>
+ * <p>{@code sonoBusServer} is the direct SonoBus connection server endpoint ({@code host:port})
+ * the client should use. It is empty when SonoBus is disabled, uses the public AOO server, or
+ * when the server could not determine its public endpoint.</p>
  */
 @Getter
 public class SessionConfigNetworkMessage extends NetworkMessage {
@@ -22,14 +25,21 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
     private String errorMessage;
     private String sessionName;
     private List<String> devices = List.of();
+    private String sonoBusServer = "";
 
     public SessionConfigNetworkMessage(NetWorkMessageOrigin origin, SessionConfigStatus status, String errorMessage,
                                        String sessionName, List<String> devices) {
+        this(origin, status, errorMessage, sessionName, devices, "");
+    }
+
+    public SessionConfigNetworkMessage(NetWorkMessageOrigin origin, SessionConfigStatus status, String errorMessage,
+                                       String sessionName, List<String> devices, String sonoBusServer) {
         super(origin, NetworkMessageType.SESSION_CONFIG, 0L);
         this.status = status;
         this.errorMessage = errorMessage;
         this.sessionName = sessionName;
         this.devices = devices == null ? List.of() : List.copyOf(devices);
+        this.sonoBusServer = sonoBusServer == null ? "" : sonoBusServer;
     }
 
     SessionConfigNetworkMessage(NetWorkMessageOrigin origin) {
@@ -37,11 +47,16 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
     }
 
     public static SessionConfigNetworkMessage ok(String sessionName, List<String> devices) {
-        return new SessionConfigNetworkMessage(NetWorkMessageOrigin.TCP, SessionConfigStatus.OK, null, sessionName, devices);
+        return ok(sessionName, devices, "");
+    }
+
+    public static SessionConfigNetworkMessage ok(String sessionName, List<String> devices, String sonoBusServer) {
+        return new SessionConfigNetworkMessage(NetWorkMessageOrigin.TCP, SessionConfigStatus.OK, null, sessionName, devices,
+                sonoBusServer);
     }
 
     public static SessionConfigNetworkMessage error(SessionConfigStatus status, String sessionName, String errorMessage) {
-        return new SessionConfigNetworkMessage(NetWorkMessageOrigin.TCP, status, errorMessage, sessionName, List.of());
+        return new SessionConfigNetworkMessage(NetWorkMessageOrigin.TCP, status, errorMessage, sessionName, List.of(), "");
     }
 
     public boolean isOk() {
@@ -60,6 +75,7 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
             for (String device : devices) {
                 writeString(out, device);
             }
+            writeString(out, sonoBusServer);
         } catch (IOException e) {
             throw new MidiError(e);
         }
@@ -83,5 +99,6 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
             names.add(readString(in));
         }
         devices = List.copyOf(names);
+        sonoBusServer = readString(in);
     }
 }

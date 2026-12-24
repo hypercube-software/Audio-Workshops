@@ -14,6 +14,7 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDe
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -44,6 +45,8 @@ public class RemoteAccessService {
     private final RemoteAccessSettingsService settingsService;
     private final ConfigurationService configurationService;
     private final MidiDeviceLibrary midiDeviceLibrary;
+    @Autowired(required = false)
+    private PublicIpResolver publicIpResolver;
 
     private volatile ManagedSession session;
     private final List<Consumer<Integer>> sonoBusExitListeners = new CopyOnWriteArrayList<>();
@@ -120,7 +123,9 @@ public class RemoteAccessService {
         }
         ServerSettings settings = requested.copy();
         Set<String> allowedDevices = scope == ManagedSessionScope.GRANTED ? new HashSet<>(grantedSynths) : null;
+        String sonoBusEndpoint = resolveSonoBusPublicServer(settings);
         try {
+            networkServerService.setSonoBusPublicServer(sonoBusEndpoint);
             networkServerService.start(settings.getMpmPort(), settings.getPassword(), settings.getSessionName(), allowedDevices);
             if (settings.isLaunchSonoBus()) {
                 sonoBusService.start(settings);
@@ -147,6 +152,7 @@ public class RemoteAccessService {
     public synchronized ServerStatus stop() {
         sonoBusService.stop();
         networkServerService.stop();
+        networkServerService.setSonoBusPublicServer(null);
         session = null;
         log.info("Remote access stopped");
         return getStatus();
@@ -381,6 +387,20 @@ public class RemoteAccessService {
         if (port < 1 || port > 65535) {
             throw new IllegalArgumentException(name + " must be between 1 and 65535");
         }
+    }
+
+    /**
+     * Direct SonoBus endpoint sent to clients in SESSION_CONFIG. Only applicable in PRIVATE
+     * SonoBus mode with a launched SonoBus process.
+     */
+    private String resolveSonoBusPublicServer(ServerSettings settings) {
+        if (!settings.isLaunchSonoBus()
+                || settings.getSonoBusServerMode() != com.hypercube.mpm.config.SonoBusServerMode.PRIVATE
+                || publicIpResolver == null) {
+            return null;
+        }
+        return publicIpResolver.resolveEndpoint(settings)
+                .orElse(null);
     }
 
     private record ServerEndpoint(String host, int port) {
