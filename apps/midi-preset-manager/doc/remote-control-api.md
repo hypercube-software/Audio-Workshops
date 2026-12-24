@@ -25,10 +25,10 @@ a new one: there is no hot password rotation endpoint.
 
 | Action | Behaviour |
 |--------|-----------|
-| `Start server` / `Stop server` | Start/stop a manual `ManagedSession` (`ALL` scope) with the `server` settings |
-| `Server settings...` | Edit the `server` settings, including the optional SonoBus executable path (`Locate...`) |
 | `Start client` / `Stop client` | Start/stop the client side: SonoBus with the `client` settings, then query the MPM server and activate the granted synthesizers as remote devices |
 | `Client settings...` | Edit the `client` settings, including the optional SonoBus executable path (`Locate...`) |
+| `Start server` / `Stop server` | Start/stop a manual `ManagedSession` (`ALL` scope) with the `server` settings |
+| `Server settings...` | Edit the `server` settings, including the optional SonoBus executable path (`Locate...`) |
 
 Starting a server or client never opens a settings dialog: the dialog is only used to edit and
 save the configuration first. Server and client modes are mutually exclusive: stop the active
@@ -42,19 +42,27 @@ the server stops its `ManagedSession` and MIDI network server.
 
 ## Server settings (`server` section)
 
+Only `mpmPort` is entered by the user; the other ports and the connection address are derived:
+
 | Field | Default | Description |
 |-------|---------|-------------|
-| `mpmPort` | `10192` | TCP and UDP port of the MPM MIDI network server |
-| `apiPort` | `10193` | TCP port of the HTTP control API, listening on all interfaces (LAN only) |
+| `mpmPort` | `10192` | TCP and UDP port of the MPM MIDI network server (1 to 65533) |
+| `apiPort` (derived) | `mpmPort + 1` | TCP port of the HTTP control API, listening on all interfaces (LAN only) |
+| `sonoBusUdpPort` (derived) | `mpmPort + 2` | UDP audio port, applied in headless and non-headless mode |
+| `sonoBusServerMode` | `PUBLIC` | `PUBLIC` uses `aoo.sonobus.net:10998`; `PRIVATE` uses the embedded SonoBus connection server shown as `127.0.0.1:10999` (listening on all interfaces) |
 | `sessionName` | empty | SonoBus group name for a manual start; required |
 | `password` | empty | Session password used by MPM and SonoBus for a manual start |
 | `launchSonoBus` | `true` | Launch SonoBus with the server |
-| `sonoBusServer` | `127.0.0.1:10999` | Connection server used by the server SonoBus: local embedded server for the reservation scenario, or `aoo.sonobus.net:10998` for the public-server scenario |
-| `sonoBusHeadless` | `false` | Must be `false` when `sonoBusServer` is local: the embedded AOO server on port 10999 only exists when the SonoBus window runs |
-| `sonoBusUdpPort` | `55207` | UDP audio port (forced in headless mode; the non-headless server keeps the current SonoBus port to preserve its embedded connection server) |
+| `sonoBusHeadless` | `false` | Must be `false` in `PRIVATE` mode: the embedded AOO server on port 10999 only exists when the SonoBus window runs |
 | `sonoBusUsername` | `MPM` | Displayed SonoBus user name |
 | `sonoBusExecutable` | empty | Optional explicit path to `SonoBus.exe` (also editable with `Locate...` in `Server settings...`) |
 | `sonoBusSetupFile` | empty | Optional base `.sonobus` setup (ASIO driver and stereo ports) |
+
+Before a non-headless SonoBus launch, MPM temporarily writes `UseUdpPort = mpmPort + 2` into the
+SonoBus startup settings file and backs it up in `networking/sonobus-user-settings.backup`. The
+setup file in `networking/` uses the same port, so SonoBus does not restart its AOO server and the
+embedded connection server stays available in `PRIVATE` mode. The original settings are restored
+when SonoBus stops.
 
 ## Client settings (`client` section)
 
@@ -63,13 +71,13 @@ A client only needs the MPM server host, its port, the session name and the sess
 | Field | Default | Description |
 |-------|---------|-------------|
 | `mpmHost` | empty | Host name or IP address of the MPM server |
-| `mpmPort` | `10192` | TCP and UDP port of the MPM MIDI network server |
+| `mpmPort` | `10192` | TCP and UDP port of the MPM MIDI network server (1 to 65533) |
+| `sonoBusUdpPort` (derived) | `mpmPort + 2` | UDP audio port |
+| `sonoBusServerMode` | `PUBLIC` | `PUBLIC` uses `aoo.sonobus.net:10998`; `PRIVATE` uses `<mpmHost>:10999` |
 | `sessionName` | empty | Session name entered by the client |
 | `password` | empty | Session password used by MPM and SonoBus |
-| `sonoBusServer` | empty | Optional SonoBus connection server override. Empty derives `<mpmHost>:10999` (embedded server of the MPM server); set `aoo.sonobus.net:10998` for the public-server scenario |
 | `sonoBusUsername` | `MPM Client` | Displayed SonoBus user name |
 | `sonoBusHeadless` | `true` | Run client SonoBus without its window |
-| `sonoBusUdpPort` | `55207` | UDP audio port |
 | `sonoBusExecutable` | empty | Optional explicit path to `SonoBus.exe` (also editable with `Locate...` in `Client settings...`) |
 | `sonoBusSetupFile` | empty | Optional base `.sonobus` setup |
 

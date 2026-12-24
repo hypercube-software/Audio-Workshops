@@ -47,17 +47,17 @@
                   onAction="#onMenuScanMidiPorts"/>
     </Menu>
     <Menu text="Networking">
-        <MenuItem text="Start server" onAction="#onMenuStartServer"
-                  disable="${controller.model.serverListening || controller.model.sonoBusClientRunning}"/>
-        <MenuItem text="Stop server" onAction="#onMenuStopServer"
-                  disable="${!controller.model.serverListening}"/>
-        <MenuItem text="Server settings..." onAction="#onMenuServerSettings"/>
-        <SeparatorMenuItem/>
         <MenuItem text="Start client" onAction="#onMenuStartSonoBus"
                   disable="${controller.model.sonoBusClientRunning || controller.model.serverListening}"/>
         <MenuItem text="Stop client" onAction="#onMenuStopSonoBus"
                   disable="${!controller.model.sonoBusClientRunning}"/>
         <MenuItem text="Client settings..." onAction="#onMenuClientSettings"/>
+        <SeparatorMenuItem/>
+        <MenuItem text="Start server" onAction="#onMenuStartServer"
+                  disable="${controller.model.serverListening || controller.model.sonoBusClientRunning}"/>
+        <MenuItem text="Stop server" onAction="#onMenuStopServer"
+                  disable="${!controller.model.serverListening}"/>
+        <MenuItem text="Server settings..." onAction="#onMenuServerSettings"/>
     </Menu>
     <Menu text="Help">
         <MenuItem text="Application log..." onAction="#onMenuApplicationLog"/>

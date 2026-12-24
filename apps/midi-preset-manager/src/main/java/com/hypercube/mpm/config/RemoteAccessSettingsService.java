@@ -91,6 +91,7 @@ public class RemoteAccessSettingsService {
                 RemoteAccessSettings loaded;
                 if (root.has("server") || root.has("client")) {
                     loaded = mapper.treeToValue(root, RemoteAccessSettings.class);
+                    applyLegacySonoBusServerModes(root, loaded);
                 } else {
                     loaded = migrateLegacy(mapper.treeToValue(root, LegacySettings.class));
                 }
@@ -147,12 +148,6 @@ public class RemoteAccessSettingsService {
                     .setMpmPort(defaults.getServer()
                             .getMpmPort());
         }
-        if (loaded.getServer()
-                .getApiPort() <= 0) {
-            loaded.getServer()
-                    .setApiPort(defaults.getServer()
-                            .getApiPort());
-        }
         return loaded;
     }
 
@@ -163,16 +158,12 @@ public class RemoteAccessSettingsService {
         if (loaded.getSessionName() == null) {
             loaded.setSessionName(defaults.getSessionName());
         }
-        if (loaded.getSonoBusUdpPort() <= 0) {
-            loaded.setSonoBusUdpPort(defaults.getSonoBusUdpPort());
+        if (loaded.getSonoBusServerMode() == null) {
+            loaded.setSonoBusServerMode(defaults.getSonoBusServerMode());
         }
         if (loaded.getSonoBusUsername() == null || loaded.getSonoBusUsername()
                 .isBlank()) {
             loaded.setSonoBusUsername(defaults.getSonoBusUsername());
-        }
-        if (loaded.getSonoBusServer() == null || loaded.getSonoBusServer()
-                .isBlank()) {
-            loaded.setSonoBusServer(defaults.getSonoBusServer());
         }
         if (loaded.getSonoBusExecutable() == null) {
             loaded.setSonoBusExecutable("");
@@ -180,6 +171,39 @@ public class RemoteAccessSettingsService {
         if (loaded.getSonoBusSetupFile() == null) {
             loaded.setSonoBusSetupFile("");
         }
+    }
+
+    /**
+     * Earlier structured files stored the SonoBus connection server as a free {@code host:port}.
+     * Map it to the new public/private mode when the mode itself is absent.
+     */
+    private void applyLegacySonoBusServerModes(JsonNode root, RemoteAccessSettings loaded) {
+        applyLegacySonoBusServerMode(root.get("server"), loaded.getServer());
+        applyLegacySonoBusServerMode(root.get("client"), loaded.getClient());
+    }
+
+    private void applyLegacySonoBusServerMode(JsonNode section, SonoBusLaunchSettings target) {
+        if (section == null || !section.isObject() || target == null) {
+            return;
+        }
+        if (section.has("sonoBusServerMode")) {
+            return;
+        }
+        JsonNode legacyServer = section.get("sonoBusServer");
+        if (legacyServer == null || !legacyServer.isString() || legacyServer.asString()
+                .isBlank()) {
+            return;
+        }
+        target.setSonoBusServerMode(modeFromServer(legacyServer.asString()));
+    }
+
+    private SonoBusServerMode modeFromServer(String server) {
+        if (server == null) {
+            return SonoBusServerMode.PUBLIC;
+        }
+        return server.contains("aoo.sonobus.net")
+                ? SonoBusServerMode.PUBLIC
+                : SonoBusServerMode.PRIVATE;
     }
 
     private RemoteAccessSettings migrateLegacy(LegacySettings legacy) {
@@ -192,9 +216,6 @@ public class RemoteAccessSettingsService {
         if (legacy.getMpmPort() > 0) {
             server.setMpmPort(legacy.getMpmPort());
         }
-        if (legacy.getApiPort() > 0) {
-            server.setApiPort(legacy.getApiPort());
-        }
         if (legacy.getPassword() != null) {
             server.setPassword(legacy.getPassword());
             client.setPassword(legacy.getPassword());
@@ -205,16 +226,13 @@ public class RemoteAccessSettingsService {
         }
         if (legacy.getSonoBusServer() != null && !legacy.getSonoBusServer()
                 .isBlank()) {
-            server.setSonoBusServer(legacy.getSonoBusServer());
-            client.setSonoBusServer(legacy.getSonoBusServer());
+            SonoBusServerMode mode = modeFromServer(legacy.getSonoBusServer());
+            server.setSonoBusServerMode(mode);
+            client.setSonoBusServerMode(mode);
         }
         if (legacy.getSonoBusHeadless() != null) {
             server.setSonoBusHeadless(legacy.getSonoBusHeadless());
             client.setSonoBusHeadless(legacy.getSonoBusHeadless());
-        }
-        if (legacy.getSonoBusUdpPort() > 0) {
-            server.setSonoBusUdpPort(legacy.getSonoBusUdpPort());
-            client.setSonoBusUdpPort(legacy.getSonoBusUdpPort());
         }
         if (legacy.getSonoBusUsername() != null && !legacy.getSonoBusUsername()
                 .isBlank()) {
@@ -243,12 +261,10 @@ public class RemoteAccessSettingsService {
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     private static class LegacySettings {
         private int mpmPort = 10192;
-        private int apiPort = 10193;
         private String password = "";
         private String sessionName = "";
         private Boolean launchSonoBus = true;
         private Boolean sonoBusHeadless = true;
-        private int sonoBusUdpPort = 55207;
         private String sonoBusUsername = "MPM";
         private String sonoBusServer = "";
         private String sonoBusExecutable = "";

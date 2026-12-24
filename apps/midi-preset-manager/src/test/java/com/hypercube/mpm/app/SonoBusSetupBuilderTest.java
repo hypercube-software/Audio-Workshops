@@ -23,7 +23,7 @@ class SonoBusSetupBuilderTest {
         withDataFolder(tempDir, () -> {
             ClientSettings settings = new ClientSettings();
             settings.setSonoBusHeadless(true);
-            settings.setSonoBusUdpPort(55444);
+            settings.setMpmPort(55442);
             File setup = new SonoBusSetupBuilder().buildSetupFile(settings);
 
             assertEquals(new File(new File(tempDir.toFile(), MpmDataFolder.NETWORKING_FOLDER), MpmDataFolder.SONOBUS_CLIENT_SETUP_FILE), setup);
@@ -43,14 +43,13 @@ class SonoBusSetupBuilderTest {
     }
 
     @Test
-    void serverSetupKeepsTheEmbeddedServerAliveAndSendsAudio(@TempDir Path tempDir) throws Exception {
+    void serverSetupForcesTheUdpPortAndSendsAudio(@TempDir Path tempDir) throws Exception {
         withDataFolder(tempDir, () -> {
-            // Loading a setup with a different UseUdpPort stops the embedded AOO connection
-            // server in SonoBus (cleanupAoo() calls stopAooServer() and never restarts it):
-            // the non-headless server uses UseUdpPort=0 so SonoBus keeps its active UDP port.
+            // The non-headless SonoBus startup settings are aligned on the same UDP port before
+            // launch, so the setup can force the MPM derived port without stopping AOO (10999).
             ServerSettings settings = new ServerSettings();
             settings.setSonoBusHeadless(false);
-            settings.setSonoBusUdpPort(55444);
+            settings.setMpmPort(55442);
             File setup = new SonoBusSetupBuilder().buildSetupFile(settings);
 
             assertEquals(new File(new File(tempDir.toFile(), MpmDataFolder.NETWORKING_FOLDER), MpmDataFolder.SONOBUS_SERVER_SETUP_FILE), setup);
@@ -58,7 +57,7 @@ class SonoBusSetupBuilderTest {
             Document document = DocumentBuilderFactory.newInstance()
                     .newDocumentBuilder()
                     .parse(setup);
-            assertEquals("0", extraState(document).getAttribute("UseUdpPort"));
+            assertEquals("55444", extraState(document).getAttribute("UseUdpPort"));
             assertEquals("0.0", param(document, "mastsendmute"));
             assertEquals("0.0", param(document, "mastrecvmute"));
             assertFalse(document.getElementsByTagName("RecentConnections")
@@ -94,7 +93,7 @@ class SonoBusSetupBuilderTest {
 
             ServerSettings settings = new ServerSettings();
             settings.setSonoBusHeadless(true);
-            settings.setSonoBusUdpPort(55444);
+            settings.setMpmPort(55442);
             new SonoBusSetupBuilder().buildSetupFile(settings);
 
             Document document = DocumentBuilderFactory.newInstance()

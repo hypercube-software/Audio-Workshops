@@ -61,17 +61,10 @@ public class SonoBusSetupBuilder {
                 throw new IllegalStateException("The SonoBus setup file has no filterStateXML value");
             }
             Element sonoBus = importElement(output, filterState);
-            if (settings.isSonoBusHeadless()) {
-                configureUdpPort(output, sonoBus, settings.getSonoBusUdpPort());
-            } else {
-                // In the standalone GUI application, loading a setup whose UseUdpPort differs
-                // from the active one triggers SonoBusAudioProcessor.setUseSpecificUdpPort(),
-                // which calls cleanupAoo() and stops the embedded AOO connection server on port
-                // 10999 without restarting it. The GUI then cannot connect to its own server.
-                // Setting UseUdpPort to 0 makes setUseSpecificUdpPort() a no-op, so SonoBus
-                // keeps its currently bound UDP port and the embedded server stays alive.
-                configureUdpPort(output, sonoBus, 0);
-            }
+            // The SonoBus startup settings are aligned on the same port before a non-headless
+            // launch, so loading this setup does not trigger setUseSpecificUdpPort()/cleanupAoo()
+            // and the embedded connection server on port 10999 stays alive.
+            configureUdpPort(output, sonoBus, settings.getSonoBusUdpPort());
             removeRecentData(sonoBus);
             applyRoleAudioSettings(output, sonoBus, clientMode);
             Element filterValue = output.createElement("VALUE");
@@ -98,13 +91,8 @@ public class SonoBusSetupBuilder {
             transformer.setOutputProperty(OutputKeys.INDENT, "yes");
             transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
             transformer.transform(new DOMSource(output), new StreamResult(setupFile));
-            if (settings.isSonoBusHeadless()) {
-                log.info("SonoBus {} setup written to {} (UDP port {})", clientMode ? "client" : "server",
-                        setupFile.getAbsolutePath(), settings.getSonoBusUdpPort());
-            } else {
-                log.info("SonoBus {} setup written to {} (UDP port left to the current SonoBus setting to keep the embedded connection server)",
-                        clientMode ? "client" : "server", setupFile.getAbsolutePath());
-            }
+            log.info("SonoBus {} setup written to {} (UDP port {})", clientMode ? "client" : "server",
+                    setupFile.getAbsolutePath(), settings.getSonoBusUdpPort());
             return setupFile;
         } catch (Exception e) {
             throw new IllegalStateException("Unable to generate the SonoBus setup file", e);
@@ -279,22 +267,8 @@ public class SonoBusSetupBuilder {
     }
 
     private Optional<File> findUserSonoBusSettings() {
-        List<File> candidates = new ArrayList<>();
-        String home = System.getProperty("user.home", ".");
-        String os = System.getProperty("os.name", "")
-                .toLowerCase(Locale.ROOT);
-        if (os.contains("win")) {
-            String appData = Optional.ofNullable(System.getenv("APPDATA"))
-                    .orElse(home + "\\AppData\\Roaming");
-            candidates.add(new File(appData, "SonoBus/SonoBus.settings"));
-        } else if (os.contains("mac")) {
-            candidates.add(new File(home, "Library/Application Support/SonoBus/SonoBus.settings"));
-        } else {
-            candidates.add(new File(home, ".config/sonobus/SonoBus.settings"));
-        }
-        return candidates.stream()
-                .filter(File::isFile)
-                .findFirst();
+        return Optional.of(SonoBusUserSettings.defaultSettingsFile())
+                .filter(File::isFile);
     }
 
     private Optional<String> blankToNull(String value) {

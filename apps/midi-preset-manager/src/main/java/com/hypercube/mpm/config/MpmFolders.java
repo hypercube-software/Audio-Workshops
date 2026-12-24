@@ -55,6 +55,7 @@ public class MpmFolders {
     public static final String REMOTE_ACCESS_FILE = MpmDataFolder.REMOTE_ACCESS_FILE;
     public static final String SONOBUS_SERVER_SETUP_FILE = MpmDataFolder.SONOBUS_SERVER_SETUP_FILE;
     public static final String SONOBUS_CLIENT_SETUP_FILE = MpmDataFolder.SONOBUS_CLIENT_SETUP_FILE;
+    public static final String SONOBUS_USER_SETTINGS_BACKUP_FILE = MpmDataFolder.SONOBUS_USER_SETTINGS_BACKUP_FILE;
     public static final String SONOBUS_SERVER_LOG_FILE = MpmDataFolder.SONOBUS_SERVER_LOG_FILE;
     public static final String SONOBUS_CLIENT_LOG_FILE = MpmDataFolder.SONOBUS_CLIENT_LOG_FILE;
     public static final String LOG_FILE = MpmDataFolder.LOG_FILE;
@@ -97,6 +98,10 @@ public class MpmFolders {
 
     public File getSonoBusClientSetupFile() {
         return MpmDataFolder.getSonoBusClientSetupFile();
+    }
+
+    public File getSonoBusUserSettingsBackupFile() {
+        return MpmDataFolder.getSonoBusUserSettingsBackupFile();
     }
 
     public File getSonoBusServerLogFile() {

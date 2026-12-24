@@ -20,15 +20,19 @@ class RemoteAccessSettingsServiceTest {
             RemoteAccessSettings settings = first.getSettings();
             assertEquals(10192, settings.getServer()
                     .getMpmPort());
-            assertEquals(55207, settings.getServer()
+            assertEquals(10194, settings.getServer()
                     .getSonoBusUdpPort());
             assertEquals(10193, settings.getServer()
                     .getApiPort());
-            assertEquals("127.0.0.1:10999", settings.getServer()
+            assertEquals(SonoBusServerMode.PUBLIC, settings.getServer()
+                    .getSonoBusServerMode());
+            assertEquals("aoo.sonobus.net:10998", settings.getServer()
                     .getSonoBusServer());
             assertFalse(settings.getServer()
                     .isSonoBusHeadless());
-            assertEquals("", settings.getClient()
+            assertEquals(SonoBusServerMode.PUBLIC, settings.getClient()
+                    .getSonoBusServerMode());
+            assertEquals("aoo.sonobus.net:10998", settings.getClient()
                     .getSonoBusServer());
             assertEquals(10192, settings.getClient()
                     .getMpmPort());
@@ -41,17 +45,17 @@ class RemoteAccessSettingsServiceTest {
             updated.getServer()
                     .setSessionName("phonic-garden");
             updated.getServer()
-                    .setSonoBusUdpPort(55444);
+                    .setSonoBusServerMode(SonoBusServerMode.PRIVATE);
             updated.getClient()
                     .setMpmHost("192.168.1.10");
             updated.getClient()
                     .setMpmPort(10200);
             updated.getClient()
+                    .setSonoBusServerMode(SonoBusServerMode.PRIVATE);
+            updated.getClient()
                     .setSessionName("phonic-garden");
             updated.getClient()
                     .setPassword("secret");
-            updated.getClient()
-                    .setSonoBusServer("192.168.1.10:10999");
             first.update(updated);
 
             Path file = MpmFolders.getRemoteAccessFile()
@@ -66,6 +70,9 @@ class RemoteAccessSettingsServiceTest {
             assertTrue(yaml.contains("server:"), yaml);
             assertTrue(yaml.contains("client:"), yaml);
             assertTrue(yaml.contains("phonic-garden"), yaml);
+            assertTrue(yaml.contains("sonoBusServerMode: \"PRIVATE\""), yaml);
+            assertFalse(yaml.contains("apiPort:"), yaml);
+            assertFalse(yaml.contains("sonoBusUdpPort:"), yaml);
 
             RemoteAccessSettingsService second = new RemoteAccessSettingsService();
             RemoteAccessSettings reloaded = second.getSettings();
@@ -73,18 +80,24 @@ class RemoteAccessSettingsServiceTest {
                     .getPassword());
             assertEquals("phonic-garden", reloaded.getServer()
                     .getSessionName());
-            assertEquals(55444, reloaded.getServer()
+            assertEquals(10194, reloaded.getServer()
                     .getSonoBusUdpPort());
+            assertEquals("127.0.0.1:10999", reloaded.getServer()
+                    .getSonoBusServer());
             assertTrue(reloaded.getServer()
                     .isLaunchSonoBus());
             assertEquals("192.168.1.10", reloaded.getClient()
                     .getMpmHost());
             assertEquals(10200, reloaded.getClient()
                     .getMpmPort());
+            assertEquals(10202, reloaded.getClient()
+                    .getSonoBusUdpPort());
             assertEquals("phonic-garden", reloaded.getClient()
                     .getSessionName());
             assertEquals("secret", reloaded.getClient()
                     .getPassword());
+            assertEquals(SonoBusServerMode.PRIVATE, reloaded.getClient()
+                    .getSonoBusServerMode());
             assertEquals("192.168.1.10:10999", reloaded.getClient()
                     .getSonoBusServer());
         } finally {
@@ -97,15 +110,18 @@ class RemoteAccessSettingsServiceTest {
     }
 
     @Test
-    void derivesTheEmbeddedSonoBusServerFromTheMpmHostWhenNotSet(@TempDir Path tempDir) throws Exception {
+    void derivesThePrivateSonoBusServerFromTheMpmHost(@TempDir Path tempDir) throws Exception {
         String previous = System.getProperty(MpmDataFolder.PROPERTY_DATA_FOLDER);
         System.setProperty(MpmDataFolder.PROPERTY_DATA_FOLDER, tempDir.toString());
         try {
             ClientSettings client = new ClientSettings();
             client.setMpmHost("phonic.example.com");
+            assertEquals("aoo.sonobus.net:10998", client.resolveSonoBusServer());
+
+            client.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
             assertEquals("phonic.example.com:10999", client.resolveSonoBusServer());
 
-            client.setSonoBusServer("aoo.sonobus.net:10998");
+            client.setSonoBusServerMode(SonoBusServerMode.PUBLIC);
             assertEquals("aoo.sonobus.net:10998", client.resolveSonoBusServer());
         } finally {
             if (previous == null) {
@@ -153,12 +169,52 @@ class RemoteAccessSettingsServiceTest {
                     .isLaunchSonoBus());
             assertFalse(settings.getServer()
                     .isSonoBusHeadless());
-            assertEquals(55333, settings.getServer()
+            assertEquals(10202, settings.getServer()
                     .getSonoBusUdpPort());
+            assertEquals(SonoBusServerMode.PUBLIC, settings.getServer()
+                    .getSonoBusServerMode());
             assertEquals("aoo.sonobus.net:10998", settings.getServer()
                     .getSonoBusServer());
             assertEquals("phonic-garden", settings.getClient()
                     .getSessionName());
+            assertEquals("aoo.sonobus.net:10998", settings.getClient()
+                    .getSonoBusServer());
+        } finally {
+            if (previous == null) {
+                System.clearProperty(MpmDataFolder.PROPERTY_DATA_FOLDER);
+            } else {
+                System.setProperty(MpmDataFolder.PROPERTY_DATA_FOLDER, previous);
+            }
+        }
+    }
+
+    @Test
+    void infersTheModeFromALegacyStructuredServerValue(@TempDir Path tempDir) throws Exception {
+        String previous = System.getProperty(MpmDataFolder.PROPERTY_DATA_FOLDER);
+        System.setProperty(MpmDataFolder.PROPERTY_DATA_FOLDER, tempDir.toString());
+        try {
+            Path file = MpmFolders.getRemoteAccessFile()
+                    .toPath();
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, """
+                    server:
+                      mpmPort: 10192
+                      apiPort: 10193
+                      sonoBusUdpPort: 55207
+                      sonoBusServer: "127.0.0.1:10999"
+                    client:
+                      mpmHost: "192.168.1.10"
+                      mpmPort: 10192
+                      sonoBusServer: "aoo.sonobus.net:10998"
+                    """);
+            RemoteAccessSettings settings = new RemoteAccessSettingsService()
+                    .getSettings();
+            assertEquals(SonoBusServerMode.PRIVATE, settings.getServer()
+                    .getSonoBusServerMode());
+            assertEquals("127.0.0.1:10999", settings.getServer()
+                    .getSonoBusServer());
+            assertEquals(SonoBusServerMode.PUBLIC, settings.getClient()
+                    .getSonoBusServerMode());
             assertEquals("aoo.sonobus.net:10998", settings.getClient()
                     .getSonoBusServer());
         } finally {

@@ -7,7 +7,7 @@
          fx:controller="com.hypercube.mpm.javafx.widgets.dialog.server.ServerSettingsDialogController"
          stylesheets="@ServerSettingsDialog.css,@../../button/IconButton.css"
          xmlns="http://javafx.com/javafx/17.0.12"
-         title="Server Settings" hgap="12.0" vgap="10.0" minWidth="560.0">
+         title="Server Settings" hgap="12.0" vgap="8.0" minWidth="560.0">
     <!-- DEFINE PROPERTY String:actionLabel -->
     <columnConstraints>
         <ColumnConstraints halignment="RIGHT" minWidth="190.0"/>
@@ -26,39 +26,50 @@
         <RowConstraints minHeight="-Infinity"/>
         <RowConstraints minHeight="-Infinity"/>
         <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
     </rowConstraints>
-    <Label text="MPM listening port:" GridPane.rowIndex="0"/>
-    <TextField fx:id="mpmPortField" promptText="10192" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
-    <Label text="Session password:" GridPane.rowIndex="1"/>
+    <Label styleClass="sectionHeader" text="MPM" GridPane.columnSpan="2" GridPane.rowIndex="0"/>
+    <Label text="Listening port:" GridPane.rowIndex="1"/>
+    <TextField fx:id="mpmPortField" promptText="10192" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+    <Label text="Session password:" GridPane.rowIndex="2"/>
     <PasswordField fx:id="passwordField" promptText="Used by MPM and SonoBus" GridPane.columnIndex="1"
-                   GridPane.rowIndex="1"/>
-    <Label text="Control API port:" GridPane.rowIndex="2"/>
-    <TextField fx:id="apiPortField" promptText="10193" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-    <CheckBox fx:id="launchSonoBusCheck" text="Launch SonoBus with the server"
-              GridPane.columnSpan="2" GridPane.rowIndex="3"/>
-    <Label text="SonoBus session name:" GridPane.rowIndex="4"/>
+                   GridPane.rowIndex="2"/>
+    <Label text="Control API port:" GridPane.rowIndex="3"/>
+    <TextField fx:id="apiPortField" styleClass="readOnlyField" editable="false" focusTraversable="false"
+               GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+    <Region styleClass="sectionSeparator" GridPane.columnSpan="2" GridPane.rowIndex="4"/>
+    <Label styleClass="sectionHeader" text="SonoBus" GridPane.columnSpan="2" GridPane.rowIndex="5"/>
+    <CheckBox fx:id="launchSonoBusCheck" text="Launch with the server"
+              GridPane.columnSpan="2" GridPane.rowIndex="6"/>
+    <Label text="Session name:" GridPane.rowIndex="7"/>
     <TextField fx:id="sessionNameField" promptText="phonic-garden" GridPane.columnIndex="1"
-               GridPane.rowIndex="4"/>
-    <Label text="SonoBus UDP port:" GridPane.rowIndex="5"/>
-    <TextField fx:id="sonoBusUdpPortField" promptText="55207" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
-    <Label text="SonoBus user name:" GridPane.rowIndex="6"/>
-    <TextField fx:id="sonoBusUsernameField" promptText="MPM" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
-    <Label text="SonoBus connection server:" GridPane.rowIndex="7"/>
-    <TextField fx:id="sonoBusServerField" promptText="127.0.0.1:10999" GridPane.columnIndex="1"
                GridPane.rowIndex="7"/>
-    <CheckBox fx:id="sonoBusHeadlessCheck" text="Run SonoBus without its window (headless)"
-              GridPane.columnSpan="2" GridPane.rowIndex="8"/>
-    <Label text="SonoBus executable:" GridPane.rowIndex="9"/>
-    <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="9">
+    <Label text="User name:" GridPane.rowIndex="8"/>
+    <TextField fx:id="sonoBusUsernameField" promptText="MPM" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
+    <Label text="Connection server:" GridPane.rowIndex="9"/>
+    <ComboBox fx:id="serverModeCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="9"/>
+    <Label text="Window:" GridPane.rowIndex="10"/>
+    <ComboBox fx:id="headlessCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="10"/>
+    <Label text="Executable:" GridPane.rowIndex="11"/>
+    <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="11">
         <TextField fx:id="sonoBusExecutableField" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
         <IconButton iconClass="button-icon,icon-folder" styleClass="small-icon-button"
                     onAction="#onLocateSonoBus" tooltipText="Choose the SonoBus executable"/>
     </HBox>
+    <Label text="UDP port:" GridPane.rowIndex="12"/>
+    <TextField fx:id="sonoBusUdpPortField" styleClass="readOnlyField" editable="false" focusTraversable="false"
+               GridPane.columnIndex="1" GridPane.rowIndex="12"/>
+    <Label text="Connection address:" GridPane.rowIndex="13"/>
+    <TextField fx:id="sonoBusServerField" styleClass="readOnlyField" editable="false" focusTraversable="false"
+               GridPane.columnIndex="1" GridPane.rowIndex="13"/>
     <!-- A local SonoBus connection server requires the SonoBus window (non-headless). -->
     <Label styleClass="errorLabel" text="${controller.model.errorMessage}"
            visible="${controller.model.invalid}" managed="${controller.model.invalid}"
-           wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="10"/>
-    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.columnSpan="2" GridPane.rowIndex="11">
+           wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="14"/>
+    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.columnSpan="2" GridPane.rowIndex="15">
         <Region HBox.hgrow="ALWAYS"/>
         <IconButton defaultButton="true" iconClass="button-icon,icon-save" minWidth="150.0"
                     disable="${controller.model.invalid}"

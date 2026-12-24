@@ -45,6 +45,7 @@ public class MpmDataFolder {
     public static final String REMOTE_ACCESS_FILE = "remote-access.yml";
     public static final String SONOBUS_SERVER_SETUP_FILE = "sonobus-mpm-server.sonobus";
     public static final String SONOBUS_CLIENT_SETUP_FILE = "sonobus-mpm-client.sonobus";
+    public static final String SONOBUS_USER_SETTINGS_BACKUP_FILE = "sonobus-user-settings.backup";
     public static final String SONOBUS_SERVER_LOG_FILE = "sonobus-server.log";
     public static final String SONOBUS_CLIENT_LOG_FILE = "sonobus-client.log";
     public static final String LOG_FILE = "MidiPresetManager.log";
@@ -83,6 +84,10 @@ public class MpmDataFolder {
 
     public File getSonoBusClientSetupFile() {
         return new File(getNetworkingFolder(), SONOBUS_CLIENT_SETUP_FILE);
+    }
+
+    public File getSonoBusUserSettingsBackupFile() {
+        return new File(getNetworkingFolder(), SONOBUS_USER_SETTINGS_BACKUP_FILE);
     }
 
     public File getSonoBusServerLogFile() {

@@ -2,6 +2,10 @@ package com.hypercube.mpm.javafx.widgets.dialog.server;
 
 import com.hypercube.mpm.app.SonoBusService;
 import com.hypercube.mpm.config.ServerSettings;
+import com.hypercube.mpm.config.SonoBusLaunchSettings;
+import com.hypercube.mpm.config.SonoBusServerMode;
+import com.hypercube.mpm.javafx.widgets.dialog.HeadlessModeConverter;
+import com.hypercube.mpm.javafx.widgets.dialog.SonoBusServerModeConverter;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.DialogIcon;
 import com.hypercube.util.javafx.controller.JavaFXSpringController;
@@ -10,6 +14,7 @@ import com.hypercube.util.javafx.view.properties.PropertiesHelper;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.FileChooser;
@@ -35,13 +40,15 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
     @FXML
     TextField sonoBusUsernameField;
     @FXML
+    ComboBox<SonoBusServerMode> serverModeCombo;
+    @FXML
     TextField sonoBusServerField;
     @FXML
     TextField sonoBusExecutableField;
     @FXML
     CheckBox launchSonoBusCheck;
     @FXML
-    CheckBox sonoBusHeadlessCheck;
+    ComboBox<Boolean> headlessCombo;
 
     @Getter
     @Setter
@@ -66,16 +73,20 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
     public void onViewLoaded() {
         super.onViewLoaded();
         setModel(ModelHelper.forgeMMVM(new ServerSettingsModel()));
+        serverModeCombo.getItems()
+                .setAll(SonoBusServerMode.values());
+        serverModeCombo.setConverter(SonoBusServerModeConverter.INSTANCE);
+        headlessCombo.getItems()
+                .setAll(Boolean.FALSE, Boolean.TRUE);
+        headlessCombo.setConverter(HeadlessModeConverter.INSTANCE);
         PropertiesHelper.onChange(mpmPortField, this::onFormChange);
-        PropertiesHelper.onChange(apiPortField, this::onFormChange);
         PropertiesHelper.onChange(passwordField, this::onFormChange);
         PropertiesHelper.onChange(sessionNameField, this::onFormChange);
-        PropertiesHelper.onChange(sonoBusUdpPortField, this::onFormChange);
         PropertiesHelper.onChange(sonoBusUsernameField, this::onFormChange);
-        PropertiesHelper.onChange(sonoBusServerField, this::onFormChange);
         PropertiesHelper.onChange(sonoBusExecutableField, this::onFormChange);
+        PropertiesHelper.onChange(serverModeCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(launchSonoBusCheck, (oldValue, newValue) -> onFormChange());
-        PropertiesHelper.onChange(sonoBusHeadlessCheck, (oldValue, newValue) -> onFormChange());
+        PropertiesHelper.onChange(headlessCombo, (oldValue, newValue) -> onFormChange());
     }
 
     public void initialize(ServerSettings current, String actionLabel) {
@@ -84,32 +95,62 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
             getView().setActionLabel(actionLabel);
         }
         mpmPortField.setText(Integer.toString(baseSettings.getMpmPort()));
-        apiPortField.setText(Integer.toString(baseSettings.getApiPort()));
         passwordField.setText(baseSettings.getPassword() == null ? "" : baseSettings.getPassword());
         sessionNameField.setText(baseSettings.getSessionName() == null ? "" : baseSettings.getSessionName());
-        sonoBusUdpPortField.setText(Integer.toString(baseSettings.getSonoBusUdpPort()));
         sonoBusUsernameField.setText(baseSettings.getSonoBusUsername() == null ? "" : baseSettings.getSonoBusUsername());
-        sonoBusServerField.setText(baseSettings.getSonoBusServer() == null ? "" : baseSettings.getSonoBusServer());
         sonoBusExecutableField.setText(SonoBusService.resolveExecutable(baseSettings)
                 .map(File::getAbsolutePath)
                 .orElse(""));
         launchSonoBusCheck.setSelected(baseSettings.isLaunchSonoBus());
-        sonoBusHeadlessCheck.setSelected(baseSettings.isSonoBusHeadless());
+        headlessCombo.setValue(baseSettings.isSonoBusHeadless());
+        serverModeCombo.setValue(baseSettings.getSonoBusServerMode() == null
+                ? SonoBusServerMode.PUBLIC
+                : baseSettings.getSonoBusServerMode());
         onFormChange();
     }
 
     private void onFormChange() {
         getModel().updateFromDraft(
                 mpmPortField.getText(),
-                apiPortField.getText(),
                 passwordField.getText(),
                 sessionNameField.getText(),
                 launchSonoBusCheck.isSelected(),
-                sonoBusHeadlessCheck.isSelected(),
-                sonoBusUdpPortField.getText(),
+                Boolean.TRUE.equals(headlessCombo.getValue()),
                 sonoBusUsernameField.getText(),
-                sonoBusServerField.getText(),
-                sonoBusExecutableField.getText());
+                sonoBusExecutableField.getText(),
+                currentServerMode());
+        updateComputedFields();
+    }
+
+    private SonoBusServerMode currentServerMode() {
+        SonoBusServerMode mode = serverModeCombo.getValue();
+        return mode == null ? SonoBusServerMode.PUBLIC : mode;
+    }
+
+    private void updateComputedFields() {
+        Integer port = parsePort(mpmPortField.getText());
+        if (port != null) {
+            apiPortField.setText(Integer.toString(port + 1));
+            sonoBusUdpPortField.setText(Integer.toString(port + 2));
+        } else {
+            apiPortField.setText("");
+            sonoBusUdpPortField.setText("");
+        }
+        sonoBusServerField.setText(currentServerMode() == SonoBusServerMode.PUBLIC
+                ? SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER
+                : SonoBusLaunchSettings.PRIVATE_LOCAL_SONOBUS_SERVER);
+    }
+
+    private Integer parsePort(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            int port = Integer.parseInt(value.trim());
+            return port >= 1 && port <= ServerSettingsModel.MAX_MPM_PORT ? port : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     @FXML
