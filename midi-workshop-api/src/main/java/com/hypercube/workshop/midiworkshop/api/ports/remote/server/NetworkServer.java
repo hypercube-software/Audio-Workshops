@@ -15,8 +15,6 @@ import org.springframework.stereotype.Service;
 import javax.sound.midi.ShortMessage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
@@ -49,6 +47,11 @@ public class NetworkServer {
     private final List<Consumer<Boolean>> listeningListeners = new CopyOnWriteArrayList<>();
     @Getter
     private final Map<Long, NetworkServerSession> sessions = new ConcurrentHashMap<>();
+    /**
+     * Active physical connections. Direct TCP connections carry one session, WebSocket
+     * connections can carry several sessions through the same {@link NetworkConnection}.
+     */
+    private final Map<NetworkConnection, ServerConnectionContext> connections = new ConcurrentHashMap<>();
     /**
      * Guards the password generation and the session map when a session is opened or expired.
      * <p>This closes the race where a password change happens between the authentication check and
@@ -320,22 +323,39 @@ public class NetworkServer {
         }
     }
 
-    private void disconnectAllSessions() {
-        List<NetworkServerSession> removed = new java.util.ArrayList<>();
-        for (NetworkServerSession session : List.copyOf(sessions.values())) {
-            if (sessions.remove(session.getNetworkId(), session)) {
-                removed.add(session);
-                sendMessage(session.getClientSocket(), new CloseSessionNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId()));
-            }
+    /**
+     * Register a physical connection with the protocol engine. Transport adapters (the TCP
+     * acceptor, the WebSocket endpoint) call this method once per physical connection.
+     */
+    public NetworkServerConnection openConnection(NetworkConnection connection) {
+        if (connection == null) {
+            throw new IllegalArgumentException("connection is required");
         }
+        ServerConnectionContext context = new ServerConnectionContext(connection);
+        connections.put(connection, context);
+        return context;
+    }
+
+    private void disconnectAllSessions() {
+        List<NetworkServerSession> removed = List.copyOf(sessions.values());
+        sessions.clear();
+        removed.forEach(session -> {
+            untrack(session);
+            NetworkConnection connection = session.getConnection();
+            if (connection != null) {
+                connection.send(new CloseSessionNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId()));
+            }
+        });
         removed.forEach(session -> {
             try {
                 closeSessionResources(session);
             } catch (RuntimeException e) {
                 log.error("Unable to release the resources of session {}", session.getNetworkId(), e);
             }
-            closeSocket(session.getClientSocket());
         });
+        List<ServerConnectionContext> activeConnections = List.copyOf(connections.values());
+        connections.clear();
+        activeConnections.forEach(ServerConnectionContext::closeFromServer);
     }
 
     private void handleListenerExit() {
@@ -474,62 +494,52 @@ public class NetworkServer {
     }
 
     private void tcpThread(Socket clientSocket) {
-        log.info("TCP Client connected: {}", clientSocket.getRemoteSocketAddress()
-                .toString());
-        Long networkId = null;
-        String hexNetworkId = null;
-        boolean sessionOpened = false;
+        TcpConnection connection = new TcpConnection(clientSocket);
+        NetworkServerConnection handle = openConnection(connection);
+        log.info("TCP Client connected: {}", String.valueOf(connection.remoteAddress()));
         try {
             var in = clientSocket.getInputStream();
             while (!shutdown) {
                 try {
                     NetworkMessage msg = NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, in);
-                    if (msg instanceof QuerySessionNetworkMessage queryMsg) {
-                        onQuerySession(clientSocket, queryMsg);
+                    handle.receive(msg);
+                    if (msg instanceof QuerySessionNetworkMessage) {
                         break; // the session discovery connection is closed after the response
-                    } else if (msg instanceof OpenSesssionNetworkMessage openMsg) {
-                        if (sessionOpened) {
-                            log.warn("TCP client {} tried to open a second session", clientSocket.getRemoteSocketAddress());
-                            break;
-                        }
-                        // The password is checked before any resource is allocated.
-                        if (!onOpenSession(clientSocket, openMsg)) {
-                            break;
-                        }
-                        networkId = openMsg.getNetworkId();
-                        hexNetworkId = openMsg.getHexNetworkId();
-                        sessionOpened = true;
-                    } else if (msg instanceof CloseSessionNetworkMessage closeMsg) {
-                        onCloseSession(closeMsg.getNetworkId(), clientSocket);
-                        networkId = null;
-                        hexNetworkId = null;
-                        sessionOpened = false;
-                        break; // session close event received, exit this thread
-                    } else if (msg instanceof MidiNetworkMessage midiMsg) {
-                        onNetworkMidiEvent(midiMsg);
-                    } else if (msg instanceof SessionErrorNetworkMessage) {
-                        log.warn("Unexpected session error message received from {}", clientSocket.getRemoteSocketAddress());
+                    }
+                    if (msg instanceof CloseSessionNetworkMessage || msg instanceof SessionErrorNetworkMessage) {
                         break;
                     }
                 } catch (Exception e) {
-                    log.error("Error processing TCP network packet from {}: {}", clientSocket.getRemoteSocketAddress()
-                            .toString(), e.getMessage());
+                    log.error("Error processing TCP network packet from {}: {}", String.valueOf(connection.remoteAddress()), e.getMessage());
                     break;
                 }
             }
         } catch (Exception e) {
-            log.error("Fatal error in TCP thread {}", clientSocket.getRemoteSocketAddress()
-                    .toString(), e);
+            log.error("Fatal error in TCP thread {}", String.valueOf(connection.remoteAddress()), e);
         } finally {
-            if (sessionOpened) {
-                // Unexpected termination, clean up the session
-                log.warn("TCP thread for networkId {} terminated unexpectedly, cleaning up session", hexNetworkId);
-                onCloseSession(networkId, clientSocket);
-            }
-            closeSocket(clientSocket);
+            handle.closed();
+            connection.close();
         }
-        log.info("TCP thread {} terminated", clientSocket.getRemoteSocketAddress()
-                .toString());
+        log.info("TCP thread {} terminated", String.valueOf(connection.remoteAddress()));
+    }
+
+    private void handleMessage(NetworkConnection connection, ServerConnectionContext context, NetworkMessage msg) {
+        if (msg instanceof QuerySessionNetworkMessage queryMsg) {
+            onQuerySession(connection, queryMsg);
+        } else if (msg instanceof OpenSesssionNetworkMessage openMsg) {
+            onOpenSession(connection, context, openMsg);
+        } else if (msg instanceof CloseSessionNetworkMessage closeMsg) {
+            onCloseSession(closeMsg.getNetworkId(), connection);
+        } else if (msg instanceof MidiNetworkMessage midiMsg) {
+            NetworkServerSession session = sessions.get(midiMsg.getNetworkId());
+            if (session != null && session.getConnection() != connection) {
+                log.warn("Drop MIDI packet for session {} from another connection", midiMsg.getHexNetworkId());
+                return;
+            }
+            onNetworkMidiEvent(midiMsg);
+        } else if (msg instanceof SessionErrorNetworkMessage) {
+            log.warn("Unexpected session error message received from {}", String.valueOf(connection.remoteAddress()));
+        }
     }
 
     private void onRealMidiEvent(NetworkServerSession session, CustomMidiEvent customMidiEvent) {
@@ -542,11 +552,11 @@ public class NetworkServer {
             }
             MidiNetworkMessage msg = new MidiNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId(), session.getNextSentPacketCounter()
                     .incrementAndGet(), customMidiEvent);
-            synchronized (session.getClientSocket()) {
-                msg.serialize(session.getClientSocket()
-                        .getOutputStream());
+            NetworkConnection connection = session.getConnection();
+            if (connection != null) {
+                connection.send(msg);
             }
-        } catch (IOException e) {
+        } catch (RuntimeException e) {
             log.error("Unable to serialize midi event to TCP", e);
         }
     }
@@ -602,36 +612,41 @@ public class NetworkServer {
         session.addNewPacket(msg.getOrigin(), msg.getPacketId(), data);
     }
 
-
     /**
-     * Close the session only when it still belongs to this TCP connection.
-     * <p>This prevents an old TCP thread from removing a newer session that reused the same
+     * Close the session only when it still belongs to this connection.
+     * <p>This prevents an old connection from removing a newer session that reused the same
      * network id.</p>
      */
-    private void onCloseSession(long networkId, Socket clientSocket) {
+    private void onCloseSession(long networkId, NetworkConnection connection) {
         log.info("close session %08X".formatted(networkId));
         NetworkServerSession session = getSessions().get(networkId);
-        if (session != null && session.getClientSocket() == clientSocket) {
+        if (session != null && session.getConnection() == connection) {
             if (getSessions().remove(networkId, session)) {
+                untrack(session);
                 closeSessionResources(session);
             }
         }
     }
 
     /**
-     * Expire a session after a password change. The TCP client is notified, then the socket is
-     * closed so it cannot send anything else. UDP packets from this session are dropped because the
-     * session is no longer in the map.
+     * Expire a session after a password change. The client is notified, then the connection is
+     * closed once it no longer carries any session.
      */
     private void forceDisconnect(NetworkServerSession session, String reason) {
         if (!getSessions().remove(session.getNetworkId(), session)) {
             return;
         }
         log.info("Expire network session {}: {}", session.getNetworkId(), reason);
-        sendSessionError(session.getClientSocket(), new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId(),
-                NetworkMessageType.SESSION_EXPIRED, reason));
+        untrack(session);
+        NetworkConnection connection = session.getConnection();
+        if (connection != null) {
+            connection.send(new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId(),
+                    NetworkMessageType.SESSION_EXPIRED, reason));
+        }
         closeSessionResources(session);
-        closeSocket(session.getClientSocket());
+        if (connection != null) {
+            closeConnectionIfUnused(connection);
+        }
     }
 
     private static void closeSessionResources(NetworkServerSession session) {
@@ -657,14 +672,14 @@ public class NetworkServer {
      * the client, check that the session name matches the active one, then return the effective
      * list of devices (all library devices or the granted subset).
      */
-    private void onQuerySession(Socket clientSocket, QuerySessionNetworkMessage query) {
+    private void onQuerySession(NetworkConnection connection, QuerySessionNetworkMessage query) {
         SessionConfigNetworkMessage response;
         synchronized (passwordLock) {
             if (query.getVersion() > SessionConfigNetworkMessage.PROTOCOL_VERSION) {
                 response = SessionConfigNetworkMessage.error(SessionConfigStatus.UNSUPPORTED_VERSION,
                         query.getSessionName(), "Unsupported protocol version " + query.getVersion());
             } else if (!security.authenticate(query.getPassword())) {
-                log.warn("Rejected session query from {}: invalid password", clientSocket.getRemoteSocketAddress());
+                log.warn("Rejected session query from {}: invalid password", String.valueOf(connection.remoteAddress()));
                 response = SessionConfigNetworkMessage.error(SessionConfigStatus.AUTHENTICATION_FAILED,
                         query.getSessionName(), "Invalid password");
             } else {
@@ -675,17 +690,17 @@ public class NetworkServer {
                 } else if (query.getSessionName() == null || !activeSessionName.equals(query.getSessionName()
                         .trim())) {
                     log.warn("Rejected session query from {}: session name '{}' does not match '{}'",
-                            clientSocket.getRemoteSocketAddress(), query.getSessionName(), activeSessionName);
+                            String.valueOf(connection.remoteAddress()), query.getSessionName(), activeSessionName);
                     response = SessionConfigNetworkMessage.error(SessionConfigStatus.SESSION_MISMATCH,
                             activeSessionName, "Unknown session name");
                 } else {
                     List<String> devices = effectiveDeviceNames();
-                    log.info("Session query from {} accepted: {} device(s) granted", clientSocket.getRemoteSocketAddress(), devices.size());
+                    log.info("Session query from {} accepted: {} device(s) granted", String.valueOf(connection.remoteAddress()), devices.size());
                     response = SessionConfigNetworkMessage.ok(activeSessionName, devices);
                 }
             }
         }
-        sendMessage(clientSocket, response);
+        connection.send(response);
     }
 
     private List<String> effectiveDeviceNames() {
@@ -712,41 +727,11 @@ public class NetworkServer {
                 .toList();
     }
 
-    private void sendSessionError(Socket clientSocket, SessionErrorNetworkMessage msg) {
-        sendMessage(clientSocket, msg);
-    }
-
-    private void sendMessage(Socket clientSocket, NetworkMessage msg) {
-        if (clientSocket == null || clientSocket.isClosed()) {
-            return;
-        }
-        try {
-            synchronized (clientSocket) {
-                OutputStream out = clientSocket.getOutputStream();
-                msg.serialize(out);
-                out.flush();
-            }
-        } catch (IOException e) {
-            log.warn("Unable to send message {} to {}: {}", msg.getType(), clientSocket.getRemoteSocketAddress(), e.getMessage());
-        }
-    }
-
-    private static void closeSocket(Socket socket) {
-        if (socket == null || socket.isClosed()) {
-            return;
-        }
-        try {
-            socket.close();
-        } catch (IOException e) {
-            log.error("Error closing socket", e);
-        }
-    }
-
-    private boolean onOpenSession(Socket clientSocket, OpenSesssionNetworkMessage msg) {
+    private boolean onOpenSession(NetworkConnection connection, ServerConnectionContext context, OpenSesssionNetworkMessage msg) {
         synchronized (passwordLock) {
             if (!security.authenticate(msg.getPassword())) {
-                log.warn("Rejected network session {} from {}: invalid password", msg.getHexNetworkId(), clientSocket.getRemoteSocketAddress());
-                sendSessionError(clientSocket, new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, msg.getNetworkId(),
+                log.warn("Rejected network session {} from {}: invalid password", msg.getHexNetworkId(), String.valueOf(connection.remoteAddress()));
+                connection.send(new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, msg.getNetworkId(),
                         NetworkMessageType.AUTHENTICATION_FAILED, "Invalid password"));
                 return false;
             }
@@ -755,41 +740,65 @@ public class NetworkServer {
             NetworkServerSession previous = getSessions().remove(msg.getNetworkId());
             if (previous != null) {
                 log.info("Clean up existing session for {}", msg.getHexNetworkId());
-                if (previous.getClientSocket() != null && previous.getClientSocket() != clientSocket) {
-                    sendSessionError(previous.getClientSocket(), new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, previous.getNetworkId(),
+                untrack(previous);
+                NetworkConnection previousConnection = previous.getConnection();
+                if (previousConnection != null && previousConnection != connection) {
+                    previousConnection.send(new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, previous.getNetworkId(),
                             NetworkMessageType.SESSION_EXPIRED, "Session replaced"));
-                    closeSocket(previous.getClientSocket());
                 }
                 closeSessionResources(previous);
+                if (previousConnection != null && previousConnection != connection) {
+                    closeConnectionIfUnused(previousConnection);
+                }
             }
 
             MidiDeviceDefinition device = config.getDeviceByNetworkId(msg.getNetworkId());
             if (device == null) {
-                log.warn("Rejected network session {} from {}: unknown device", msg.getHexNetworkId(), clientSocket.getRemoteSocketAddress());
-                sendSessionError(clientSocket, new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, msg.getNetworkId(),
+                log.warn("Rejected network session {} from {}: unknown device", msg.getHexNetworkId(), String.valueOf(connection.remoteAddress()));
+                connection.send(new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, msg.getNetworkId(),
                         NetworkMessageType.SESSION_EXPIRED, "Unknown device"));
                 return false;
             }
             if (!isDeviceAllowed(device)) {
                 log.warn("Rejected network session {} from {}: device '{}' is disabled for this session", msg.getHexNetworkId(),
-                        clientSocket.getRemoteSocketAddress(), device.getDeviceName());
-                sendSessionError(clientSocket, new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, msg.getNetworkId(),
+                        String.valueOf(connection.remoteAddress()), device.getDeviceName());
+                connection.send(new SessionErrorNetworkMessage(NetWorkMessageOrigin.TCP, msg.getNetworkId(),
                         NetworkMessageType.SESSION_EXPIRED, "Device disabled for this session"));
                 return false;
             }
             MidiInPort inputPort = resolveInputPort(device);
-            NetworkServerSession session = new NetworkServerSession(clientSocket, msg.getNetworkId(), null, security.getGeneration());
+            NetworkServerSession session = new NetworkServerSession(connection, msg.getNetworkId(), null, security.getGeneration());
             getSessions()
                     .put(msg.getNetworkId(), session);
+            context.openedNetworkIds.add(msg.getNetworkId());
             try {
                 log.info("open session {}", msg.getHexNetworkId());
                 bindSessionInputPort(session, inputPort);
             } catch (RuntimeException e) {
                 getSessions().remove(msg.getNetworkId(), session);
+                context.openedNetworkIds.remove(msg.getNetworkId());
                 closeSessionResources(session);
                 throw e;
             }
             return true;
+        }
+    }
+
+    private void untrack(NetworkServerSession session) {
+        NetworkConnection connection = session.getConnection();
+        if (connection == null) {
+            return;
+        }
+        ServerConnectionContext context = connections.get(connection);
+        if (context != null) {
+            context.openedNetworkIds.remove(session.getNetworkId());
+        }
+    }
+
+    private void closeConnectionIfUnused(NetworkConnection connection) {
+        ServerConnectionContext context = connections.get(connection);
+        if (context != null && context.openedNetworkIds.isEmpty()) {
+            context.closeFromServer();
         }
     }
 
@@ -887,7 +896,6 @@ public class NetworkServer {
         }
     }
 
-
     private void udpListener(DatagramSocket serverSocket) {
         log.info("UDP Listener started, Wait UDP clients on port {}", listenPort);
         try (serverSocket) {
@@ -951,5 +959,52 @@ public class NetworkServer {
             log.info("DispatcherThread terminated");
         }
         handleListenerExit();
+    }
+
+    /**
+     * Protocol context bound to one physical connection. It tracks the sessions opened on that
+     * connection so a single WebSocket can carry several devices and close only its own sessions.
+     */
+    private final class ServerConnectionContext implements NetworkServerConnection {
+        private final NetworkConnection connection;
+        private final Set<Long> openedNetworkIds = ConcurrentHashMap.newKeySet();
+        private final AtomicBoolean closed = new AtomicBoolean(false);
+
+        private ServerConnectionContext(NetworkConnection connection) {
+            this.connection = connection;
+        }
+
+        @Override
+        public void receive(NetworkMessage message) {
+            if (closed.get()) {
+                return;
+            }
+            try {
+                handleMessage(connection, this, message);
+            } catch (RuntimeException e) {
+                log.error("Error processing network message {} from {}", message.getType(), String.valueOf(connection.remoteAddress()), e);
+            }
+        }
+
+        @Override
+        public void closed() {
+            if (!closed.compareAndSet(false, true)) {
+                return;
+            }
+            connections.remove(connection, this);
+            for (Long networkId : List.copyOf(openedNetworkIds)) {
+                NetworkServerSession session = sessions.get(networkId);
+                if (session != null && session.getConnection() == connection && sessions.remove(networkId, session)) {
+                    closeSessionResources(session);
+                }
+            }
+            openedNetworkIds.clear();
+        }
+
+        private void closeFromServer() {
+            closed.set(true);
+            connections.remove(connection, this);
+            connection.close();
+        }
     }
 }

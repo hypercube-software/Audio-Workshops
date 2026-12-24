@@ -21,6 +21,7 @@ public class ServerSettingsModel {
 
     private boolean invalid = true;
     private String errorMessage = "MPM listening port is required.";
+    private String mpmHost = "";
     private int mpmPort = 10192;
     private int apiPort = 10193;
     private String password = "";
@@ -35,6 +36,7 @@ public class ServerSettingsModel {
 
     public static ServerSettingsModel fromSettings(ServerSettings settings) {
         ServerSettingsModel model = new ServerSettingsModel();
+        model.mpmHost = settings.getMpmHost() == null ? "" : settings.getMpmHost();
         model.mpmPort = settings.getMpmPort();
         model.apiPort = settings.getApiPort();
         model.password = settings.getPassword() == null ? "" : settings.getPassword();
@@ -56,7 +58,8 @@ public class ServerSettingsModel {
     /**
      * Validate the draft and commit it to the model only when the whole form is valid.
      */
-    public void updateFromDraft(String mpmPortDraft,
+    public void updateFromDraft(String mpmHostDraft,
+                                String mpmPortDraft,
                                 String passwordDraft,
                                 String sessionNameDraft,
                                 boolean launchSonoBusDraft,
@@ -65,6 +68,7 @@ public class ServerSettingsModel {
                                 String sonoBusExecutableDraft,
                                 SonoBusServerMode sonoBusServerModeDraft) {
         Integer mpmPortValue = parsePort(mpmPortDraft);
+        String mpmHostValue = trimToNull(mpmHostDraft);
         String sessionNameValue = trimToNull(sessionNameDraft);
         String usernameValue = trimToNull(sonoBusUsernameDraft);
         String executableValue = trimToNull(sonoBusExecutableDraft);
@@ -72,11 +76,12 @@ public class ServerSettingsModel {
                 ? SonoBusServerMode.PUBLIC
                 : sonoBusServerModeDraft;
 
-        String error = validationError(mpmPortValue, sessionNameValue, usernameValue, launchSonoBusDraft,
+        String error = validationError(mpmPortValue, mpmHostValue, sessionNameValue, usernameValue, launchSonoBusDraft,
                 sonoBusHeadlessDraft, modeValue);
         setInvalid(error != null);
         setErrorMessage(error);
         if (error == null) {
+            setMpmHost(mpmHostValue == null ? "" : mpmHostValue);
             setMpmPort(mpmPortValue);
             setApiPort(mpmPortValue + 1);
             setSonoBusUdpPort(mpmPortValue + 2);
@@ -86,9 +91,7 @@ public class ServerSettingsModel {
             setSonoBusHeadless(sonoBusHeadlessDraft);
             setSonoBusUsername(usernameValue);
             setSonoBusServerMode(modeValue);
-            setSonoBusServer(modeValue == SonoBusServerMode.PUBLIC
-                    ? SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER
-                    : SonoBusLaunchSettings.PRIVATE_LOCAL_SONOBUS_SERVER);
+            setSonoBusServer(sonoBusServer(modeValue, mpmHostValue));
             setSonoBusExecutable(executableValue == null ? "" : executableValue);
         }
     }
@@ -98,6 +101,7 @@ public class ServerSettingsModel {
             return Optional.empty();
         }
         ServerSettings settings = base == null ? new ServerSettings() : base.copy();
+        settings.setMpmHost(mpmHost == null ? "" : mpmHost);
         settings.setMpmPort(mpmPort);
         settings.setPassword(password == null ? "" : password);
         settings.setSessionName(sessionName);
@@ -110,6 +114,7 @@ public class ServerSettingsModel {
     }
 
     private String validationError(Integer mpmPortValue,
+                                   String mpmHostValue,
                                    String sessionNameValue,
                                    String usernameValue,
                                    boolean launchSonoBusValue,
@@ -127,7 +132,18 @@ public class ServerSettingsModel {
         if (launchSonoBusValue && headlessValue && modeValue == SonoBusServerMode.PRIVATE) {
             return "The SonoBus embedded connection server requires SonoBus to run non-headless.";
         }
+        if (launchSonoBusValue && modeValue == SonoBusServerMode.PRIVATE && mpmHostValue == null) {
+            return "MPM server host is required in PRIVATE SonoBus mode.";
+        }
         return null;
+    }
+
+    private String sonoBusServer(SonoBusServerMode modeValue, String mpmHostValue) {
+        if (modeValue == SonoBusServerMode.PUBLIC) {
+            return SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER;
+        }
+        return (mpmHostValue == null || mpmHostValue.isBlank() ? "127.0.0.1" : mpmHostValue)
+                + ":" + SonoBusLaunchSettings.PRIVATE_SONOBUS_PORT;
     }
 
     private Integer parsePort(String value) {

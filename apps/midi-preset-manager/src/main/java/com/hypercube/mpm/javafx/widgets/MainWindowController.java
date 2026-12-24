@@ -151,8 +151,13 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
 
 
     private void forceDeviceChange(String deviceName) {
-        var selectedIndexes = List.of(getModel().getDevices()
-                .indexOf(deviceName));
+        int index = getModel().getDevices()
+                .indexOf(deviceName);
+        if (index < 0) {
+            log.warn("Configured device '{}' is not available on any MIDI port, selection ignored", deviceName);
+            return;
+        }
+        var selectedIndexes = List.of(index);
         List<String> selectedDevice = List.of(deviceName);
         log.info("MainWindowController::forceDeviceChange: {} at index {}", deviceName, selectedIndexes.getFirst());
         fireEvent(SelectionChangedEvent.class, WidgetIdentifiers.WIDGET_ID_DEVICE, selectedIndexes, selectedDevice);

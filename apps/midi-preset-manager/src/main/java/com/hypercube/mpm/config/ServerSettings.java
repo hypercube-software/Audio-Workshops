@@ -12,6 +12,14 @@ import lombok.Setter;
 @Setter
 public class ServerSettings extends SonoBusLaunchSettings {
     /**
+     * Public host name or IP address that clients use to reach this MPM server.
+     * <p>In {@link SonoBusServerMode#PRIVATE} mode the server's own SonoBus process also connects
+     * to the embedded connection server through this host instead of {@code 127.0.0.1}, so the
+     * address advertised to remote peers is reachable (provided the router supports NAT
+     * loopback/hairpin).</p>
+     */
+    private String mpmHost = "";
+    /**
      * TCP and UDP port of the MPM MIDI network server. The control API port and the SonoBus
      * UDP port are derived from it.
      */
@@ -41,14 +49,17 @@ public class ServerSettings extends SonoBusLaunchSettings {
     @Override
     @JsonIgnore
     public String getSonoBusServer() {
-        return getSonoBusServerMode() == SonoBusServerMode.PUBLIC
-                ? PUBLIC_SONOBUS_SERVER
-                : PRIVATE_LOCAL_SONOBUS_SERVER;
+        if (getSonoBusServerMode() == SonoBusServerMode.PUBLIC) {
+            return PUBLIC_SONOBUS_SERVER;
+        }
+        String host = mpmHost == null ? "" : mpmHost.trim();
+        return formatServer(host.isEmpty() ? "127.0.0.1" : host, PRIVATE_SONOBUS_PORT);
     }
 
     public ServerSettings copy() {
         ServerSettings copy = new ServerSettings();
         copySonoBusFieldsTo(copy);
+        copy.mpmHost = mpmHost;
         copy.mpmPort = mpmPort;
         copy.launchSonoBus = launchSonoBus;
         return copy;

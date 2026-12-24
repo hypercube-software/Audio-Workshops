@@ -4,6 +4,7 @@ import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.RemoteAccessSettingsService;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.NetworkServer;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.server.WebSocketNetworkServer;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import java.util.Collection;
 @RequiredArgsConstructor
 public class NetworkServerService {
     private final NetworkServer networkServer;
+    private final WebSocketNetworkServer webSocketNetworkServer;
     private final ConfigurationService configurationService;
     private final RemoteAccessSettingsService settingsService;
     private final MainModel model = MainModel.getObservableInstance();
@@ -66,6 +68,7 @@ public class NetworkServerService {
         log.info("Starting MIDI network server on port {}", port);
         try {
             networkServer.start(port);
+            webSocketNetworkServer.start(settingsService.getSettings().getServer().getApiPort());
         } finally {
             if (networkServer.isListening()) {
                 configuredPort = networkServer.getPort();
@@ -78,7 +81,10 @@ public class NetworkServerService {
             return;
         }
         log.info("Stopping MIDI network server");
+        // Stop the protocol server first so every active WebSocket session receives CLOSE_SESSION
+        // before the endpoint is detached, like the direct TCP clients.
         networkServer.stop();
+        webSocketNetworkServer.stop();
     }
 
     public boolean isListening() {

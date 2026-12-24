@@ -138,6 +138,22 @@ class RemoteAccessServiceTest {
     }
 
     @Test
+    void startRejectsPrivateSonoBusModeWithoutServerHost() {
+        ServerSettings settings = new ServerSettings();
+        settings.setSessionName("phonic-garden");
+        settings.setSonoBusServerMode(com.hypercube.mpm.config.SonoBusServerMode.PRIVATE);
+        settings.setSonoBusHeadless(false);
+        RemoteAccessSettings root = new RemoteAccessSettings();
+        root.setServer(settings);
+        RemoteAccessService service = new RemoteAccessService(mock(NetworkServerService.class),
+                mock(SonoBusService.class), mock(SonoBusClientService.class), mockSettingsService(root), mock(ConfigurationService.class),
+                mock(MidiDeviceLibrary.class));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> service.start(settings));
+        assertTrue(error.getMessage()
+                .contains("MPM server host"));
+    }
+
+    @Test
     void startFailsWhenAClientSessionIsAlreadyRunning() {
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.getServer()

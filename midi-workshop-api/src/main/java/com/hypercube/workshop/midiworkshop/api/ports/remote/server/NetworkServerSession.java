@@ -7,7 +7,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
-import java.net.Socket;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -15,19 +14,21 @@ import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * A network session is bound to a specific device
+ * A network session is bound to a specific device.
+ * <p>The physical transport is abstracted by {@link NetworkConnection}: a direct TCP connection
+ * carries one session, while a WebSocket connection carries several sessions, one per
+ * {@code networkId}.</p>
  */
 @Getter
 @Slf4j
 public final class NetworkServerSession {
     /**
-     * TCP socket bound to this session
+     * Connection carrying this session
      */
-    private final Socket clientSocket;
+    private final NetworkConnection connection;
     /**
      * Which device is bound to this session
      */
@@ -64,12 +65,12 @@ public final class NetworkServerSession {
      */
     private final long authGeneration;
 
-    public NetworkServerSession(Socket clientSocket, long networkId, MidiInPort hardwareMidiInPort) {
-        this(clientSocket, networkId, hardwareMidiInPort, 0);
+    public NetworkServerSession(NetworkConnection connection, long networkId, MidiInPort hardwareMidiInPort) {
+        this(connection, networkId, hardwareMidiInPort, 0);
     }
 
-    public NetworkServerSession(Socket clientSocket, long networkId, MidiInPort hardwareMidiInPort, long authGeneration) {
-        this.clientSocket = clientSocket;
+    public NetworkServerSession(NetworkConnection connection, long networkId, MidiInPort hardwareMidiInPort, long authGeneration) {
+        this.connection = connection;
         this.networkId = networkId;
         this.hardwareMidiInPort = hardwareMidiInPort;
         this.authGeneration = authGeneration;

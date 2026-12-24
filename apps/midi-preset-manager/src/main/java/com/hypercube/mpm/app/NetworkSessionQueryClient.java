@@ -5,6 +5,9 @@ import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.NetWorkMessageOr
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.NetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.QuerySessionNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SessionConfigNetworkMessage;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportRegistry;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.WebSocketSessionQuery;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -26,6 +29,13 @@ public class NetworkSessionQueryClient {
     private static final int READ_TIMEOUT_MS = 5000;
 
     public SessionConfigNetworkMessage query(String host, int port, String sessionName, String password) {
+        if (RemoteTransportRegistry.getMode() == RemoteTransportMode.WEBSOCKET) {
+            try {
+                return WebSocketSessionQuery.query(host, port, sessionName, password);
+            } catch (RuntimeException e) {
+                throw new RemoteSessionException("Unable to query the MPM session at %s:%d: %s".formatted(host, port, e.getMessage()), e);
+            }
+        }
         try (Socket socket = new Socket()) {
             try {
                 socket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);

@@ -3,6 +3,7 @@ package com.hypercube.mpm.javafx.widgets.dialog.client;
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
 import com.hypercube.mpm.config.SonoBusServerMode;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -21,6 +22,11 @@ public class ClientSettingsModel {
     private String errorMessage = "MPM server host is required.";
     private String mpmHost = "";
     private int mpmPort = 10192;
+    private RemoteTransportMode transport = RemoteTransportMode.DIRECT;
+    private String webSocketHost = "";
+    private int webSocketPort = 443;
+    private String webSocketPath = "/mpm";
+    private boolean webSocketTls = true;
     private String sessionName = "";
     private String password = "";
     private String sonoBusServer = SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER;
@@ -34,6 +40,11 @@ public class ClientSettingsModel {
         ClientSettingsModel model = new ClientSettingsModel();
         model.mpmHost = settings.getMpmHost() == null ? "" : settings.getMpmHost();
         model.mpmPort = settings.getMpmPort();
+        model.transport = settings.getTransport() == null ? RemoteTransportMode.DIRECT : settings.getTransport();
+        model.webSocketHost = settings.getWebSocketHost() == null ? "" : settings.getWebSocketHost();
+        model.webSocketPort = settings.getWebSocketPort();
+        model.webSocketPath = settings.getWebSocketPath() == null ? "/mpm" : settings.getWebSocketPath();
+        model.webSocketTls = settings.isWebSocketTls();
         model.sessionName = settings.getSessionName() == null ? "" : settings.getSessionName();
         model.password = settings.getPassword() == null ? "" : settings.getPassword();
         model.sonoBusServerMode = settings.getSonoBusServerMode() == null
@@ -49,6 +60,20 @@ public class ClientSettingsModel {
         return model;
     }
 
+    /**
+     * Derived flag used by the dialog to disable the WebSocket fields in direct mode.
+     */
+    public boolean isWebSocketMode() {
+        return transport == RemoteTransportMode.WEBSOCKET;
+    }
+
+    /**
+     * Derived flag used by the dialog to disable the WebSocket fields in direct mode.
+     */
+    public boolean isDirectMode() {
+        return transport != RemoteTransportMode.WEBSOCKET;
+    }
+
     public void updateFromDraft(String mpmHostDraft,
                                 String mpmPortDraft,
                                 String sessionNameDraft,
@@ -57,20 +82,53 @@ public class ClientSettingsModel {
                                 String sonoBusUsernameDraft,
                                 boolean sonoBusHeadlessDraft,
                                 String sonoBusExecutableDraft) {
-        Integer mpmPortValue = parsePort(mpmPortDraft);
+        updateFromDraft(mpmHostDraft, mpmPortDraft, sessionNameDraft, passwordDraft, sonoBusServerModeDraft,
+                sonoBusUsernameDraft, sonoBusHeadlessDraft, sonoBusExecutableDraft,
+                transport, webSocketHost, Integer.toString(webSocketPort), webSocketPath, webSocketTls);
+    }
+
+    public void updateFromDraft(String mpmHostDraft,
+                                String mpmPortDraft,
+                                String sessionNameDraft,
+                                String passwordDraft,
+                                SonoBusServerMode sonoBusServerModeDraft,
+                                String sonoBusUsernameDraft,
+                                boolean sonoBusHeadlessDraft,
+                                String sonoBusExecutableDraft,
+                                RemoteTransportMode transportDraft,
+                                String webSocketHostDraft,
+                                String webSocketPortDraft,
+                                String webSocketPathDraft,
+                                boolean webSocketTlsDraft) {
+        Integer mpmPortValue = parsePort(mpmPortDraft, MAX_MPM_PORT);
+        Integer webSocketPortValue = parsePort(webSocketPortDraft, 65535);
         String mpmHostValue = trimToNull(mpmHostDraft);
         String sessionNameValue = trimToNull(sessionNameDraft);
         String usernameValue = trimToNull(sonoBusUsernameDraft);
         String executableValue = trimToNull(sonoBusExecutableDraft);
+        String webSocketHostValue = webSocketHostDraft == null ? "" : webSocketHostDraft.trim();
+        String webSocketPathValue = trimToNull(webSocketPathDraft);
+        if (webSocketPathValue == null) {
+            webSocketPathValue = "/mpm";
+        } else if (!webSocketPathValue.startsWith("/")) {
+            webSocketPathValue = "/" + webSocketPathValue;
+        }
         SonoBusServerMode modeValue = sonoBusServerModeDraft == null
                 ? SonoBusServerMode.PUBLIC
                 : sonoBusServerModeDraft;
-        String error = validationError(mpmPortValue, mpmHostValue, sessionNameValue, usernameValue);
+        RemoteTransportMode transportValue = transportDraft == null ? RemoteTransportMode.DIRECT : transportDraft;
+        String error = validationError(mpmPortValue, mpmHostValue, sessionNameValue, usernameValue,
+                transportValue, webSocketPortValue);
         setInvalid(error != null);
         setErrorMessage(error);
         if (error == null) {
             setMpmHost(mpmHostValue);
             setMpmPort(mpmPortValue);
+            setTransport(transportValue);
+            setWebSocketHost(webSocketHostValue);
+            setWebSocketPort(webSocketPortValue);
+            setWebSocketPath(webSocketPathValue);
+            setWebSocketTls(webSocketTlsDraft);
             setSonoBusUdpPort(mpmPortValue + 2);
             setSessionName(sessionNameValue);
             setPassword(passwordDraft == null ? "" : passwordDraft);
@@ -97,6 +155,11 @@ public class ClientSettingsModel {
         ClientSettings settings = base == null ? new ClientSettings() : base.copy();
         settings.setMpmHost(mpmHost);
         settings.setMpmPort(mpmPort);
+        settings.setTransport(transport);
+        settings.setWebSocketHost(webSocketHost == null ? "" : webSocketHost);
+        settings.setWebSocketPort(webSocketPort);
+        settings.setWebSocketPath(webSocketPath == null ? "/mpm" : webSocketPath);
+        settings.setWebSocketTls(webSocketTls);
         settings.setSessionName(sessionName);
         settings.setPassword(password == null ? "" : password);
         settings.setSonoBusServerMode(sonoBusServerMode);
@@ -109,12 +172,17 @@ public class ClientSettingsModel {
     private String validationError(Integer mpmPortValue,
                                    String mpmHostValue,
                                    String sessionNameValue,
-                                   String usernameValue) {
+                                   String usernameValue,
+                                   RemoteTransportMode transportValue,
+                                   Integer webSocketPortValue) {
         if (mpmHostValue == null) {
             return "MPM server host is required.";
         }
         if (mpmPortValue == null) {
             return "MPM server port must be a number between 1 and " + MAX_MPM_PORT + ".";
+        }
+        if (transportValue == RemoteTransportMode.WEBSOCKET && webSocketPortValue == null) {
+            return "WebSocket port must be a number between 1 and 65535.";
         }
         if (sessionNameValue == null) {
             return "SonoBus session name is required.";
@@ -125,14 +193,14 @@ public class ClientSettingsModel {
         return null;
     }
 
-    private Integer parsePort(String value) {
+    private Integer parsePort(String value, int max) {
         String trimmed = trimToNull(value);
         if (trimmed == null) {
             return null;
         }
         try {
             int parsed = Integer.parseInt(trimmed);
-            return parsed >= 1 && parsed <= MAX_MPM_PORT ? parsed : null;
+            return parsed >= 1 && parsed <= max ? parsed : null;
         } catch (NumberFormatException e) {
             return null;
         }
