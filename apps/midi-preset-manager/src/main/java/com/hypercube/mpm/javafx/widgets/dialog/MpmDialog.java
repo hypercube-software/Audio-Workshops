@@ -10,9 +10,14 @@ import lombok.Setter;
  * {@link MpmDialogLayout} when {@code DialogController.buildDialog} opens the dialog. A dialog
  * FXML extends this class, declares its content rows only and sets its {@code title} attribute;
  * it must not redeclare the shadow, card, title label or outer padding.</p>
+ * <p>This class is concrete on purpose: SceneBuilder loads a {@code <fx:root type="...">} FXML
+ * without a pre-built root, so it instantiates the declared {@code type} directly with
+ * {@code FXMLLoader}. An abstract base class would fail with an {@code InstantiationException}.
+ * The application still uses the generated subclass (for example {@code ClientSettingsDialog}),
+ * not this class.</p>
  */
 @Getter
 @Setter
-public abstract class MpmDialog extends GridPane {
+public class MpmDialog extends GridPane {
     private String title;
 }

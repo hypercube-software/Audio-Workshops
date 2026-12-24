@@ -210,6 +210,10 @@ Layout, sizing and grid constraints are declared in the FXML (`GridPane.rowIndex
 - Opening `Xxx.fxml` alone must render: the root type, the controller and the stylesheet are
   enough. A missing generated class breaks parent FXML previews, so build before previewing a
   screen that nests custom widgets.
+- The `fx:root` `type` must be a concrete class with a public no-argument constructor:
+  SceneBuilder instantiates it directly with `FXMLLoader` (an abstract base class fails with
+  `InstantiationException`). This is why `MpmDialog` is concrete even though the application
+  only uses its generated subclasses.
 
 ## 4. Controller rules
 

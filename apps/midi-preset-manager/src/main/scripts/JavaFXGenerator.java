@@ -69,6 +69,7 @@ public class JavaFXGenerator {
                             if (fxRoot != null && fxRoot.hasAttribute("type")) {
                                 String typeAttribute = fxRoot.getAttribute("type");
                                 String className = calculateClassName(path);
+                                checkRootTypeInstantiable(typeAttribute, path);
 
                                 List<String> widgetProperties = extractPropertiesDefinitions(fxRoot);
 
@@ -101,6 +102,31 @@ public class JavaFXGenerator {
                             throw new RuntimeException(e);
                         }
                     });
+        }
+    }
+
+    /**
+     * SceneBuilder instantiates the {@code type} of {@code <fx:root>} directly with FXMLLoader.
+     * An abstract class or interface in the module cannot be instantiated and breaks the preview
+     * with an InstantiationException, so reject it at generation time.
+     */
+    private static void checkRootTypeInstantiable(String typeAttribute, Path fxmlPath) throws IOException {
+        if (!typeAttribute.contains(".")) {
+            return;
+        }
+        Path sourceFile = Paths.get(BASE_DIR, typeAttribute.replace('.', File.separatorChar) + ".java");
+        if (!Files.isRegularFile(sourceFile)) {
+            return;
+        }
+        String simpleName = typeAttribute.substring(typeAttribute.lastIndexOf('.') + 1);
+        String source = Files.readString(sourceFile);
+        Pattern abstractType = Pattern.compile("\\babstract\\s+(?:class|record)\\s+" + Pattern.quote(simpleName) + "\\b");
+        Pattern interfaceType = Pattern.compile("\\binterface\\s+" + Pattern.quote(simpleName) + "\\b");
+        if (abstractType.matcher(source)
+                .find() || interfaceType.matcher(source)
+                        .find()) {
+            throw new IllegalStateException("Invalid fx:root type in " + fxmlPath + ": " + typeAttribute
+                    + " is abstract. SceneBuilder instantiates the fx:root type directly and cannot instantiate an abstract class.");
         }
     }
 
