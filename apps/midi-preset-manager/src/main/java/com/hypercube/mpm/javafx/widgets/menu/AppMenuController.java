@@ -18,6 +18,7 @@ import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.MpmFolders;
 import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.config.RemoteAccessSettingsService;
+import com.hypercube.mpm.config.SonoBusClientMode;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.event.SelectionChangedEvent;
@@ -36,6 +37,7 @@ import com.hypercube.mpm.javafx.widgets.dialog.client.ClientSettingsDialogContro
 import com.hypercube.mpm.javafx.widgets.dialog.project.ProjectDialog;
 import com.hypercube.mpm.javafx.widgets.dialog.server.ServerSettingsDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.sonobus.SonoBusMissingDialogController;
+import com.hypercube.mpm.javafx.widgets.dialog.sonobus.SonoBusVstDialogController;
 import com.hypercube.mpm.javafx.widgets.dialog.sysex.SysexToolboxDialog;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.util.javafx.controller.Controller;
@@ -450,6 +452,13 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
                     .getClient()
                     .copy();
             remoteClientSessionService.connect(settings);
+            if (settings.getSonoBusMode() == SonoBusClientMode.VST) {
+                getModel().setSonoBusClientRunning(true);
+                log.info("Remote client session started in VST mode: session '{}', server {}",
+                        settings.getSessionName(), settings.resolveSonoBusServer());
+                SonoBusVstDialogController.show(JavaFXApplication.getMainStage(), settings);
+                return;
+            }
             try {
                 sonoBusClientService.start(settings);
             } catch (RuntimeException e) {

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import com.hypercube.mpm.javafx.widgets.button.IconButton?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+<fx:root xmlns:fx="http://javafx.com/fxml/1" type="com.hypercube.mpm.javafx.widgets.dialog.MpmDialog"
+         fx:controller="com.hypercube.mpm.javafx.widgets.dialog.sonobus.SonoBusVstDialogController"
+         stylesheets="@SonoBusVstDialog.css,@../../button/IconButton.css"
+         xmlns="http://javafx.com/javafx/17.0.12"
+         title="SonoBus VST" hgap="12.0" vgap="8.0" minWidth="660.0">
+    <columnConstraints>
+        <ColumnConstraints hgrow="ALWAYS" minWidth="600.0"/>
+    </columnConstraints>
+    <rowConstraints>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+    </rowConstraints>
+    <Label styleClass="instructionLabel" wrapText="true" maxWidth="Infinity"
+           text="MPM connected the remote synthesizers and did not launch SonoBus. Configure the SonoBus VST plug-in in your DAW with the connection link below."
+           GridPane.rowIndex="0"/>
+    <Label styleClass="sectionHeader" text="Connection link" GridPane.rowIndex="1"/>
+    <HBox alignment="CENTER_LEFT" spacing="8.0" maxWidth="Infinity" GridPane.rowIndex="2">
+        <TextField fx:id="linkField" styleClass="readOnlyField" editable="false" HBox.hgrow="ALWAYS"
+                   maxWidth="Infinity"/>
+        <IconButton iconClass="button-icon,icon-copy" minWidth="100.0" onAction="#onCopy" text="Copy"
+                    tooltipText="Copy the connection link to the clipboard"/>
+    </HBox>
+    <Label fx:id="copyStatusLabel" styleClass="statusLabel" wrapText="true" maxWidth="Infinity"
+           GridPane.rowIndex="3"/>
+    <Label styleClass="sectionHeader" text="In the SonoBus VST" GridPane.rowIndex="4"/>
+    <Label styleClass="instructionLabel" wrapText="true" maxWidth="Infinity"
+           text="1. In your DAW, open the SonoBus plug-in and press Ctrl+N (Cmd+N on Mac) to show the Connect page."
+           GridPane.rowIndex="5"/>
+    <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.rowIndex="6">
+        <Label styleClass="instructionLabel"
+               text="2. On the Private Group page, click this button next to the status line:"/>
+        <ImageView fitHeight="32.0" fitWidth="32.0" preserveRatio="true">
+            <Image url="@sonobus-paste-icon.png"/>
+        </ImageView>
+        <Label styleClass="instructionLabel" text="(Paste Share Link)"/>
+    </HBox>
+    <Label styleClass="instructionLabel" wrapText="true" maxWidth="Infinity"
+           text="3. Enter your user name and click Connect to Group!."
+           GridPane.rowIndex="7"/>
+    <Label styleClass="instructionLabel" wrapText="true" maxWidth="Infinity"
+           text="4. Press M or Ctrl+M to mute all input/sending: the MPM client receives audio only."
+           GridPane.rowIndex="8"/>
+    <Label fx:id="udpHintLabel" styleClass="instructionLabel" wrapText="true" maxWidth="Infinity"
+           GridPane.rowIndex="9"/>
+    <HBox alignment="CENTER_RIGHT" spacing="10.0" maxWidth="Infinity" GridPane.rowIndex="10">
+        <IconButton defaultButton="true" cancelButton="true" iconClass="button-icon,icon-cancel" minWidth="100.0"
+                    onAction="#onClose" text="Close" tooltipText="Close"/>
+    </HBox>
+</fx:root>

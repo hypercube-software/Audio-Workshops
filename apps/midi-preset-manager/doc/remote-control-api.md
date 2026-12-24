@@ -25,8 +25,8 @@ a new one: there is no hot password rotation endpoint.
 
 | Action | Behaviour |
 |--------|-----------|
-| `Start client` / `Stop client` | Start/stop the client side: SonoBus with the `client` settings, then query the MPM server and activate the granted synthesizers as remote devices |
-| `Client settings...` | Edit the `client` settings, including the optional SonoBus executable path (`Locate...`) |
+| `Start client` / `Stop client` | Start/stop the client side: query the MPM server and activate the granted synthesizers as remote devices; in `STANDALONE` mode also launch SonoBus with the `client` settings, in `VST` mode show the connection details for the SonoBus plug-in |
+| `Client settings...` | Edit the `client` settings, including the SonoBus mode (`STANDALONE` or `VST`) and the optional SonoBus executable path (`Locate...`) |
 | `Start server` / `Stop server` | Start/stop a manual `ManagedSession` (`ALL` scope) with the `server` settings |
 | `Server settings...` | Edit the `server` settings, including the optional SonoBus executable path (`Locate...`) |
 
@@ -77,10 +77,21 @@ A client only needs the MPM server host, its port, the session name and the sess
 | `sonoBusServerMode` | `PUBLIC` | `PUBLIC` uses `aoo.sonobus.net:10998`; `PRIVATE` uses `<mpmHost>:10999` |
 | `sessionName` | empty | Session name entered by the client |
 | `password` | empty | Session password used by MPM and SonoBus |
+| `sonoBusMode` | `STANDALONE` | `STANDALONE` launches the SonoBus application; `VST` leaves the audio to the SonoBus plug-in in the user's DAW and only shows the connection details |
 | `sonoBusUsername` | `MPM Client` | Displayed SonoBus user name |
-| `sonoBusHeadless` | `true` | Run client SonoBus without its window |
-| `sonoBusExecutable` | empty | Optional explicit path to `SonoBus.exe` (also editable with `Locate...` in `Client settings...`) |
-| `sonoBusSetupFile` | empty | Optional base `.sonobus` setup |
+| `sonoBusHeadless` | `true` | Run client SonoBus without its window (standalone mode only) |
+| `sonoBusExecutable` | empty | Optional explicit path to `SonoBus.exe` (standalone mode only, also editable with `Locate...` in `Client settings...`) |
+| `sonoBusSetupFile` | empty | Optional base `.sonobus` setup (standalone mode only) |
+
+In `VST` mode MPM does not launch SonoBus and does not generate a `.sonobus` file: the SonoBus plug-in
+cannot load setup files (SonoBus disables Load Setup/Save Setup outside the standalone application).
+MPM instead shows a share link
+`http://go.sonobus.net/sblaunch?s=<server>&g=<group>&p=<password>` that can be pasted in the plug-in
+Connect page (Ctrl+N, then the paste button) to fill the server, group and password. The parameter
+values are fully percent-encoded so the server address and credentials do not appear in clear in the
+URL; SonoBus decodes the standard `%XX` escapes. The user name,
+the receive-only mute (M or Ctrl+M) and, optionally, the specific UDP port (`mpmPort + 2`) are entered
+in the plug-in.
 
 ## Session discovery protocol (TCP)
 
@@ -174,9 +185,9 @@ MPM invokes the installed SonoBus application with:
 SonoBus.exe [-q] -l <generated setup> -c <host:port> -n <username> -g <session> -p <password>
 ```
 
-The local UDP port is stored in `ExtraState/@UseUdpPort` of the plugin state. MPM generates
-two distinct setup files in the `networking/` folder of its data folder so server and client
-settings never mix:
+The local UDP port is stored in `ExtraState/@UseUdpPort` of the plugin state. In standalone client
+mode MPM generates two distinct setup files in the `networking/` folder of its data folder so server
+and client settings never mix:
 
 - `networking/sonobus-mpm-server.sonobus` for the server (sends audio to the client);
 - `networking/sonobus-mpm-client.sonobus` for the client (receive-only: `mastsendmute=1.0`, all

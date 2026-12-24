@@ -1,0 +1,10 @@
+.mpmDialog .instructionLabel {
+    -fx-font-size: 1.0em;
+    -fx-font-weight: normal;
+}
+
+.mpmDialog .statusLabel {
+    -fx-font-size: 1.0em;
+    -fx-font-weight: normal;
+    -fx-text-fill: -accent-color;
+}

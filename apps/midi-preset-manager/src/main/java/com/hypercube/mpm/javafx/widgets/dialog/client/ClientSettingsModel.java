@@ -1,6 +1,7 @@
 package com.hypercube.mpm.javafx.widgets.dialog.client;
 
 import com.hypercube.mpm.config.ClientSettings;
+import com.hypercube.mpm.config.SonoBusClientMode;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
 import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
@@ -29,6 +30,15 @@ public class ClientSettingsModel {
     private boolean webSocketTls = true;
     private String sessionName = "";
     private String password = "";
+    private SonoBusClientMode sonoBusMode = SonoBusClientMode.STANDALONE;
+    /**
+     * Derived flag used by the dialog to disable the standalone SonoBus fields in VST mode.
+     */
+    private boolean vstMode;
+    /**
+     * Derived flag used by the dialog to disable the standalone SonoBus fields in VST mode.
+     */
+    private boolean standaloneMode = true;
     private String sonoBusServer = SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER;
     private SonoBusServerMode sonoBusServerMode = SonoBusServerMode.PUBLIC;
     private String sonoBusUsername = "MPM Client";
@@ -47,6 +57,11 @@ public class ClientSettingsModel {
         model.webSocketTls = settings.isWebSocketTls();
         model.sessionName = settings.getSessionName() == null ? "" : settings.getSessionName();
         model.password = settings.getPassword() == null ? "" : settings.getPassword();
+        model.sonoBusMode = settings.getSonoBusMode() == null
+                ? SonoBusClientMode.STANDALONE
+                : settings.getSonoBusMode();
+        model.vstMode = model.sonoBusMode == SonoBusClientMode.VST;
+        model.standaloneMode = !model.vstMode;
         model.sonoBusServerMode = settings.getSonoBusServerMode() == null
                 ? SonoBusServerMode.PUBLIC
                 : settings.getSonoBusServerMode();
@@ -78,12 +93,13 @@ public class ClientSettingsModel {
                                 String mpmPortDraft,
                                 String sessionNameDraft,
                                 String passwordDraft,
+                                SonoBusClientMode sonoBusModeDraft,
                                 SonoBusServerMode sonoBusServerModeDraft,
                                 String sonoBusUsernameDraft,
                                 boolean sonoBusHeadlessDraft,
                                 String sonoBusExecutableDraft) {
-        updateFromDraft(mpmHostDraft, mpmPortDraft, sessionNameDraft, passwordDraft, sonoBusServerModeDraft,
-                sonoBusUsernameDraft, sonoBusHeadlessDraft, sonoBusExecutableDraft,
+        updateFromDraft(mpmHostDraft, mpmPortDraft, sessionNameDraft, passwordDraft, sonoBusModeDraft,
+                sonoBusServerModeDraft, sonoBusUsernameDraft, sonoBusHeadlessDraft, sonoBusExecutableDraft,
                 transport, webSocketHost, Integer.toString(webSocketPort), webSocketPath, webSocketTls);
     }
 
@@ -91,6 +107,7 @@ public class ClientSettingsModel {
                                 String mpmPortDraft,
                                 String sessionNameDraft,
                                 String passwordDraft,
+                                SonoBusClientMode sonoBusModeDraft,
                                 SonoBusServerMode sonoBusServerModeDraft,
                                 String sonoBusUsernameDraft,
                                 boolean sonoBusHeadlessDraft,
@@ -113,6 +130,9 @@ public class ClientSettingsModel {
         } else if (!webSocketPathValue.startsWith("/")) {
             webSocketPathValue = "/" + webSocketPathValue;
         }
+        SonoBusClientMode clientModeValue = sonoBusModeDraft == null
+                ? SonoBusClientMode.STANDALONE
+                : sonoBusModeDraft;
         SonoBusServerMode modeValue = sonoBusServerModeDraft == null
                 ? SonoBusServerMode.PUBLIC
                 : sonoBusServerModeDraft;
@@ -132,6 +152,9 @@ public class ClientSettingsModel {
             setSonoBusUdpPort(mpmPortValue + 2);
             setSessionName(sessionNameValue);
             setPassword(passwordDraft == null ? "" : passwordDraft);
+            setSonoBusMode(clientModeValue);
+            setVstMode(clientModeValue == SonoBusClientMode.VST);
+            setStandaloneMode(clientModeValue != SonoBusClientMode.VST);
             setSonoBusServerMode(modeValue);
             setSonoBusServer(computeSonoBusServer(modeValue, mpmHostValue));
             setSonoBusUsername(usernameValue);
@@ -162,6 +185,7 @@ public class ClientSettingsModel {
         settings.setWebSocketTls(webSocketTls);
         settings.setSessionName(sessionName);
         settings.setPassword(password == null ? "" : password);
+        settings.setSonoBusMode(sonoBusMode);
         settings.setSonoBusServerMode(sonoBusServerMode);
         settings.setSonoBusUsername(sonoBusUsername);
         settings.setSonoBusHeadless(sonoBusHeadless);

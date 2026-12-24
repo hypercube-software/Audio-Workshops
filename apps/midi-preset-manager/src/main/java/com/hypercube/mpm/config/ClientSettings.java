@@ -44,6 +44,11 @@ public class ClientSettings extends SonoBusLaunchSettings {
      */
     private boolean webSocketTls = true;
     /**
+     * How SonoBus is used on the client: the standalone application launched by MPM, or the
+     * SonoBus plug-in running in the user's DAW.
+     */
+    private SonoBusClientMode sonoBusMode = SonoBusClientMode.STANDALONE;
+    /**
      * Runtime-only SonoBus connection server endpoint sent by the MPM server during session
      * discovery. Never persisted; empty means the historical derivation from {@link #mpmHost}.
      */
@@ -88,6 +93,7 @@ public class ClientSettings extends SonoBusLaunchSettings {
         copy.webSocketPort = webSocketPort;
         copy.webSocketPath = webSocketPath;
         copy.webSocketTls = webSocketTls;
+        copy.sonoBusMode = sonoBusMode;
         copy.sonoBusServerOverride = sonoBusServerOverride;
         return copy;
     }

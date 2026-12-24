@@ -207,6 +207,9 @@ public class RemoteAccessSettingsService {
         if (loaded.getSonoBusSetupFile() == null) {
             loaded.setSonoBusSetupFile("");
         }
+        if (loaded instanceof ClientSettings clientSettings && clientSettings.getSonoBusMode() == null) {
+            clientSettings.setSonoBusMode(SonoBusClientMode.STANDALONE);
+        }
     }
 
     /**
