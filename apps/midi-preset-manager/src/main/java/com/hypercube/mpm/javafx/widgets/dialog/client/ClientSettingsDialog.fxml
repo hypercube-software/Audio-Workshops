@@ -33,6 +33,7 @@
         <RowConstraints minHeight="-Infinity"/>
         <RowConstraints minHeight="-Infinity"/>
         <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
     </rowConstraints>
     <Label styleClass="sectionHeader" text="MPM" GridPane.columnSpan="2" GridPane.rowIndex="0"/>
     <Label text="Server host:" GridPane.rowIndex="1"/>
@@ -60,29 +61,33 @@
                    GridPane.rowIndex="9"/>
     <Region styleClass="sectionSeparator" GridPane.columnSpan="2" GridPane.rowIndex="10"/>
     <Label styleClass="sectionHeader" text="SonoBus" GridPane.columnSpan="2" GridPane.rowIndex="11"/>
-    <Label text="Connection server:" GridPane.rowIndex="12"/>
-    <ComboBox fx:id="serverModeCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="12"/>
-    <Label text="User name:" GridPane.rowIndex="13"/>
+    <Label text="Mode:" GridPane.rowIndex="12"/>
+    <ComboBox fx:id="sonoBusModeCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="12"/>
+    <Label text="Connection server:" GridPane.rowIndex="13"/>
+    <ComboBox fx:id="serverModeCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="13"/>
+    <Label text="User name:" GridPane.rowIndex="14"/>
     <TextField fx:id="sonoBusUsernameField" promptText="MPM Client" GridPane.columnIndex="1"
-               GridPane.rowIndex="13"/>
-    <Label text="Window:" GridPane.rowIndex="14"/>
-    <ComboBox fx:id="headlessCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="14"/>
-    <Label text="Executable:" GridPane.rowIndex="15"/>
-    <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="15">
+               GridPane.rowIndex="14"/>
+    <Label text="Window:" GridPane.rowIndex="15"/>
+    <ComboBox fx:id="headlessCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="15"
+              disable="${controller.model.vstMode}"/>
+    <Label text="Executable:" GridPane.rowIndex="16"/>
+    <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="16"
+          disable="${controller.model.vstMode}">
         <TextField fx:id="sonoBusExecutableField" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
         <IconButton iconClass="button-icon,icon-folder" styleClass="small-icon-button"
                     onAction="#onLocateSonoBus" tooltipText="Choose the SonoBus executable"/>
     </HBox>
-    <Label text="UDP port:" GridPane.rowIndex="16"/>
+    <Label text="UDP port:" GridPane.rowIndex="17"/>
     <TextField fx:id="sonoBusUdpPortField" styleClass="readOnlyField" editable="false" focusTraversable="false"
-               GridPane.columnIndex="1" GridPane.rowIndex="16"/>
-    <Label text="Connection address:" GridPane.rowIndex="17"/>
-    <TextField fx:id="sonoBusServerField" styleClass="readOnlyField" editable="false" focusTraversable="false"
                GridPane.columnIndex="1" GridPane.rowIndex="17"/>
+    <Label text="Connection address:" GridPane.rowIndex="18"/>
+    <TextField fx:id="sonoBusServerField" styleClass="readOnlyField" editable="false" focusTraversable="false"
+               GridPane.columnIndex="1" GridPane.rowIndex="18"/>
     <Label styleClass="errorLabel" text="${controller.model.errorMessage}"
            visible="${controller.model.invalid}" managed="${controller.model.invalid}"
-           wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="18"/>
-    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.columnSpan="2" GridPane.rowIndex="19">
+           wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="19"/>
+    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.columnSpan="2" GridPane.rowIndex="20">
         <Region HBox.hgrow="ALWAYS"/>
         <IconButton defaultButton="true" iconClass="button-icon,icon-save" minWidth="120.0"
                     disable="${controller.model.invalid}"

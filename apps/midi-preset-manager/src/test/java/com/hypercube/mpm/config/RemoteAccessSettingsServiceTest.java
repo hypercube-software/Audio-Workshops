@@ -38,6 +38,8 @@ class RemoteAccessSettingsServiceTest {
                     .getMpmPort());
             assertEquals("aoo.sonobus.net:10998", settings.getClient()
                     .resolveSonoBusServer());
+            assertEquals(SonoBusClientMode.STANDALONE, settings.getClient()
+                    .getSonoBusMode());
 
             RemoteAccessSettings updated = settings.copy();
             updated.getServer()
@@ -58,6 +60,8 @@ class RemoteAccessSettingsServiceTest {
                     .setSessionName("phonic-garden");
             updated.getClient()
                     .setPassword("secret");
+            updated.getClient()
+                    .setSonoBusMode(SonoBusClientMode.VST);
             first.update(updated);
 
             Path file = MpmFolders.getRemoteAccessFile()
@@ -73,6 +77,7 @@ class RemoteAccessSettingsServiceTest {
             assertTrue(yaml.contains("client:"), yaml);
             assertTrue(yaml.contains("phonic-garden"), yaml);
             assertTrue(yaml.contains("sonoBusServerMode: \"PRIVATE\""), yaml);
+            assertTrue(yaml.contains("sonoBusMode: \"VST\""), yaml);
             assertFalse(yaml.contains("apiPort:"), yaml);
             assertFalse(yaml.contains("sonoBusUdpPort:"), yaml);
 
@@ -102,6 +107,8 @@ class RemoteAccessSettingsServiceTest {
                     .getPassword());
             assertEquals(SonoBusServerMode.PRIVATE, reloaded.getClient()
                     .getSonoBusServerMode());
+            assertEquals(SonoBusClientMode.VST, reloaded.getClient()
+                    .getSonoBusMode());
             assertEquals("192.168.1.10:10999", reloaded.getClient()
                     .getSonoBusServer());
         } finally {

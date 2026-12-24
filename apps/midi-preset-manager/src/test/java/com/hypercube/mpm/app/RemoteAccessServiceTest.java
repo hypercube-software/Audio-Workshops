@@ -41,7 +41,7 @@ class RemoteAccessServiceTest {
         SonoBusService sonoBusService = mock(SonoBusService.class);
         MidiDeviceLibrary library = mockLibrary();
 
-        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(SonoBusClientService.class),
+        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(RemoteClientSessionService.class),
                 settingsService, mock(ConfigurationService.class), library);
         ServerSettings requested = settings.copy();
         requested.setMpmPort(10200);
@@ -78,7 +78,7 @@ class RemoteAccessServiceTest {
         SonoBusService sonoBusService = mock(SonoBusService.class);
         MidiDeviceLibrary library = mockLibrary();
 
-        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(SonoBusClientService.class),
+        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(RemoteClientSessionService.class),
                 settingsService, mock(ConfigurationService.class), library);
         ServerSettings requested = settings.copy();
         requested.setMpmPort(10200);
@@ -107,7 +107,7 @@ class RemoteAccessServiceTest {
         when(library.getDevices()).thenReturn(Map.of());
 
         RemoteAccessService service = new RemoteAccessService(mock(NetworkServerService.class),
-                mock(SonoBusService.class), mock(SonoBusClientService.class), settingsService, mock(ConfigurationService.class), library);
+                mock(SonoBusService.class), mock(RemoteClientSessionService.class), settingsService, mock(ConfigurationService.class), library);
         assertThrows(IllegalArgumentException.class, () -> service.startScoped(settings, List.of("Unknown")));
     }
 
@@ -117,7 +117,7 @@ class RemoteAccessServiceTest {
         root.getServer()
                 .setSessionName("session-1");
         RemoteAccessService service = new RemoteAccessService(mock(NetworkServerService.class),
-                mock(SonoBusService.class), mock(SonoBusClientService.class), mockSettingsService(root), mock(ConfigurationService.class),
+                mock(SonoBusService.class), mock(RemoteClientSessionService.class), mockSettingsService(root), mock(ConfigurationService.class),
                 mockLibrary());
         assertThrows(IllegalArgumentException.class, () -> service.startScoped(root.getServer(), List.of()));
         assertThrows(IllegalArgumentException.class, () -> service.startScoped(root.getServer(), null));
@@ -132,7 +132,7 @@ class RemoteAccessServiceTest {
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.setServer(settings);
         RemoteAccessService service = new RemoteAccessService(mock(NetworkServerService.class),
-                mock(SonoBusService.class), mock(SonoBusClientService.class), mockSettingsService(root), mock(ConfigurationService.class),
+                mock(SonoBusService.class), mock(RemoteClientSessionService.class), mockSettingsService(root), mock(ConfigurationService.class),
                 mock(MidiDeviceLibrary.class));
         assertThrows(IllegalArgumentException.class, () -> service.start(settings));
     }
@@ -146,7 +146,7 @@ class RemoteAccessServiceTest {
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.setServer(settings);
         RemoteAccessService service = new RemoteAccessService(mock(NetworkServerService.class),
-                mock(SonoBusService.class), mock(SonoBusClientService.class), mockSettingsService(root), mock(ConfigurationService.class),
+                mock(SonoBusService.class), mock(RemoteClientSessionService.class), mockSettingsService(root), mock(ConfigurationService.class),
                 mock(MidiDeviceLibrary.class));
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> service.start(settings));
         assertTrue(error.getMessage()
@@ -158,10 +158,10 @@ class RemoteAccessServiceTest {
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.getServer()
                 .setSessionName("phonic-garden");
-        SonoBusClientService clientService = mock(SonoBusClientService.class);
-        when(clientService.isRunning()).thenReturn(true);
+        RemoteClientSessionService clientSession = mock(RemoteClientSessionService.class);
+        when(clientSession.isConnected()).thenReturn(true);
         RemoteAccessService service = new RemoteAccessService(mock(NetworkServerService.class),
-                mock(SonoBusService.class), clientService, mockSettingsService(root),
+                mock(SonoBusService.class), clientSession, mockSettingsService(root),
                 mock(ConfigurationService.class), mock(MidiDeviceLibrary.class));
 
         RemoteAccessConflictException error = assertThrows(RemoteAccessConflictException.class,
@@ -172,6 +172,20 @@ class RemoteAccessServiceTest {
     }
 
     @Test
+    void startFailsWhenAVstClientSessionIsAlreadyRunning() {
+        RemoteAccessSettings root = new RemoteAccessSettings();
+        root.getServer()
+                .setSessionName("phonic-garden");
+        RemoteClientSessionService clientSession = mock(RemoteClientSessionService.class);
+        when(clientSession.isConnected()).thenReturn(true);
+        RemoteAccessService service = new RemoteAccessService(mock(NetworkServerService.class),
+                mock(SonoBusService.class), clientSession, mockSettingsService(root),
+                mock(ConfigurationService.class), mock(MidiDeviceLibrary.class));
+
+        assertThrows(RemoteAccessConflictException.class, () -> service.start(root.getServer()));
+    }
+
+    @Test
     void startFailsWhenAlreadyRunning() {
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.getServer()
@@ -179,7 +193,7 @@ class RemoteAccessServiceTest {
         NetworkServerService networkServerService = mock(NetworkServerService.class);
         when(networkServerService.isListening()).thenReturn(true);
         RemoteAccessService service = new RemoteAccessService(networkServerService,
-                mock(SonoBusService.class), mock(SonoBusClientService.class), mockSettingsService(root), mock(ConfigurationService.class),
+                mock(SonoBusService.class), mock(RemoteClientSessionService.class), mockSettingsService(root), mock(ConfigurationService.class),
                 mock(MidiDeviceLibrary.class));
         assertThrows(RemoteAccessConflictException.class, () -> service.start(root.getServer()));
     }
@@ -194,7 +208,7 @@ class RemoteAccessServiceTest {
         AtomicBoolean listening = new AtomicBoolean();
         NetworkServerService networkServerService = runningServerMock(listening);
         SonoBusService sonoBusService = mock(SonoBusService.class);
-        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(SonoBusClientService.class),
+        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(RemoteClientSessionService.class),
                 mockSettingsService(root), mock(ConfigurationService.class), mockLibrary());
 
         service.start(root.getServer()
@@ -227,7 +241,7 @@ class RemoteAccessServiceTest {
             return null;
         }).when(sonoBusService)
                 .addExitListener(any());
-        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(SonoBusClientService.class),
+        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(RemoteClientSessionService.class),
                 mockSettingsService(root), mock(ConfigurationService.class), mockLibrary());
         service.init();
         AtomicBoolean appNotified = new AtomicBoolean();
@@ -251,7 +265,7 @@ class RemoteAccessServiceTest {
         RemoteAccessSettingsService settingsService = mockSettingsService(root);
         NetworkServerService networkServerService = mock(NetworkServerService.class);
         SonoBusService sonoBusService = mock(SonoBusService.class);
-        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(SonoBusClientService.class),
+        RemoteAccessService service = new RemoteAccessService(networkServerService, sonoBusService, mock(RemoteClientSessionService.class),
                 settingsService, mock(ConfigurationService.class), mockLibrary());
         ServerSettings edited = root.getServer()
                 .copy();

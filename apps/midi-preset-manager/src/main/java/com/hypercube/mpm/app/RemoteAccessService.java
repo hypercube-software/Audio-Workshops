@@ -41,7 +41,7 @@ import java.util.function.Consumer;
 public class RemoteAccessService {
     private final NetworkServerService networkServerService;
     private final SonoBusService sonoBusService;
-    private final SonoBusClientService sonoBusClientService;
+    private final RemoteClientSessionService remoteClientSessionService;
     private final RemoteAccessSettingsService settingsService;
     private final ConfigurationService configurationService;
     private final MidiDeviceLibrary midiDeviceLibrary;
@@ -110,7 +110,7 @@ public class RemoteAccessService {
     }
 
     private ServerStatus startSession(ServerSettings requested, ManagedSessionScope scope, List<String> grantedSynths) {
-        if (sonoBusClientService.isRunning()) {
+        if (remoteClientSessionService.isConnected()) {
             throw new RemoteAccessConflictException("A client session is already running: stop the client before starting the server");
         }
         if (session != null || networkServerService.isListening() || sonoBusService.isRunning()) {

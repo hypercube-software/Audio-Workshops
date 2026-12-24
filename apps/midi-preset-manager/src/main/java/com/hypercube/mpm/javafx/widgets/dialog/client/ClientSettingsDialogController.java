@@ -2,9 +2,11 @@ package com.hypercube.mpm.javafx.widgets.dialog.client;
 
 import com.hypercube.mpm.app.SonoBusService;
 import com.hypercube.mpm.config.ClientSettings;
+import com.hypercube.mpm.config.SonoBusClientMode;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
 import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.mpm.javafx.widgets.dialog.HeadlessModeConverter;
+import com.hypercube.mpm.javafx.widgets.dialog.SonoBusClientModeConverter;
 import com.hypercube.mpm.javafx.widgets.dialog.SonoBusServerModeConverter;
 import com.hypercube.mpm.javafx.widgets.dialog.server.ServerSettingsDialogController;
 import com.hypercube.util.javafx.controller.DialogController;
@@ -63,6 +65,8 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     @FXML
     CheckBox webSocketTlsCheck;
     @FXML
+    ComboBox<SonoBusClientMode> sonoBusModeCombo;
+    @FXML
     ComboBox<SonoBusServerMode> serverModeCombo;
     @FXML
     TextField sonoBusServerField;
@@ -98,6 +102,9 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         transportCombo.getItems()
                 .setAll(RemoteTransportMode.values());
         transportCombo.setConverter(TRANSPORT_CONVERTER);
+        sonoBusModeCombo.getItems()
+                .setAll(SonoBusClientMode.values());
+        sonoBusModeCombo.setConverter(SonoBusClientModeConverter.INSTANCE);
         serverModeCombo.getItems()
                 .setAll(SonoBusServerMode.values());
         serverModeCombo.setConverter(SonoBusServerModeConverter.INSTANCE);
@@ -111,6 +118,7 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         PropertiesHelper.onChange(webSocketPortField, this::onFormChange);
         PropertiesHelper.onChange(webSocketPathField, this::onFormChange);
         PropertiesHelper.onChange(webSocketTlsCheck, (oldValue, newValue) -> onFormChange());
+        PropertiesHelper.onChange(sonoBusModeCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(serverModeCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(sessionNameField, this::onFormChange);
         PropertiesHelper.onChange(passwordField, this::onFormChange);
@@ -135,6 +143,9 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
                 .map(File::getAbsolutePath)
                 .orElse(""));
         headlessCombo.setValue(baseSettings.isSonoBusHeadless());
+        sonoBusModeCombo.setValue(baseSettings.getSonoBusMode() == null
+                ? SonoBusClientMode.STANDALONE
+                : baseSettings.getSonoBusMode());
         serverModeCombo.setValue(baseSettings.getSonoBusServerMode() == null
                 ? SonoBusServerMode.PUBLIC
                 : baseSettings.getSonoBusServerMode());
@@ -147,6 +158,7 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
                 mpmPortField.getText(),
                 sessionNameField.getText(),
                 passwordField.getText(),
+                currentSonoBusMode(),
                 currentServerMode(),
                 sonoBusUsernameField.getText(),
                 Boolean.TRUE.equals(headlessCombo.getValue()),
@@ -162,6 +174,11 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     private RemoteTransportMode currentTransport() {
         RemoteTransportMode mode = transportCombo.getValue();
         return mode == null ? RemoteTransportMode.DIRECT : mode;
+    }
+
+    private SonoBusClientMode currentSonoBusMode() {
+        SonoBusClientMode mode = sonoBusModeCombo.getValue();
+        return mode == null ? SonoBusClientMode.STANDALONE : mode;
     }
 
     private SonoBusServerMode currentServerMode() {

@@ -23,7 +23,8 @@ class MpmDialogConventionTest {
             "modulation/ModulationMatrixDialog.fxml",
             "server/ServerSettingsDialog.fxml",
             "client/ClientSettingsDialog.fxml",
-            "sonobus/SonoBusMissingDialog.fxml"
+            "sonobus/SonoBusMissingDialog.fxml",
+            "sonobus/SonoBusVstDialog.fxml"
     })
     void editingDialogsExtendMpmDialogAndDeclareTheirTitle(String fxml) throws Exception {
         URL resource = MpmDialog.class.getResource(fxml);

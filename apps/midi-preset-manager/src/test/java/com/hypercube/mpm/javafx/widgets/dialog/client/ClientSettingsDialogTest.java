@@ -1,6 +1,7 @@
 package com.hypercube.mpm.javafx.widgets.dialog.client;
 
 import com.hypercube.mpm.config.ClientSettings;
+import com.hypercube.mpm.config.SonoBusClientMode;
 import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.util.javafx.controller.DialogController;
@@ -111,13 +112,44 @@ class ClientSettingsDialogTest {
             assertNotNull(saveButton);
             assertFalse(saveButton.isDisabled());
             assertEquals(SonoBusServerMode.PUBLIC, controller.serverModeCombo.getValue());
+            assertEquals(SonoBusClientMode.STANDALONE, controller.sonoBusModeCombo.getValue());
             assertEquals("aoo.sonobus.net:10998", controller.sonoBusServerField.getText());
             saveButton.fire();
             assertNotNull(controller.getResult());
             assertEquals(SonoBusServerMode.PUBLIC, controller.getResult()
                     .getSonoBusServerMode());
+            assertEquals(SonoBusClientMode.STANDALONE, controller.getResult()
+                    .getSonoBusMode());
             assertEquals("aoo.sonobus.net:10998", controller.getResult()
                     .getSonoBusServer());
+        });
+    }
+
+    @Test
+    void vstModeIsPersistedAndDisablesStandaloneSonoBusFields() throws Exception {
+        JavaFxTestSupport.runOnFxThread(() -> {
+            ClientSettings current = new ClientSettings();
+            current.setMpmHost("phonic.example.com");
+            current.setSessionName("phonic-garden");
+            current.setSonoBusMode(SonoBusClientMode.VST);
+            var controller = DialogController.buildDialog(ClientSettingsDialog.class, null, DialogIcon.NONE, false);
+            var view = controller.getView();
+            controller.initialize(current);
+            Button saveButton = findButton(view, "Save");
+            assertNotNull(saveButton);
+            assertFalse(saveButton.isDisabled());
+            assertEquals(SonoBusClientMode.VST, controller.sonoBusModeCombo.getValue());
+            assertTrue(controller.headlessCombo.isDisabled());
+            assertTrue(controller.sonoBusExecutableField.isDisabled());
+
+            controller.sonoBusModeCombo.setValue(SonoBusClientMode.STANDALONE);
+            assertFalse(controller.headlessCombo.isDisabled());
+            assertFalse(controller.sonoBusExecutableField.isDisabled());
+            controller.sonoBusModeCombo.setValue(SonoBusClientMode.VST);
+            saveButton.fire();
+            assertNotNull(controller.getResult());
+            assertEquals(SonoBusClientMode.VST, controller.getResult()
+                    .getSonoBusMode());
         });
     }
 
