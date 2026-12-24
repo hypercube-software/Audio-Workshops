@@ -69,11 +69,16 @@ class ServerSettingsDialogTest {
             assertEquals("10202", controller.sonoBusUdpPortField.getText());
             controller.serverModeCombo.setValue(SonoBusServerMode.PRIVATE);
             assertEquals("127.0.0.1:10999", controller.sonoBusServerField.getText());
+            assertTrue(okButton.isDisabled());
+            controller.mpmHostField.setText("phonic-garden.serverpit.com");
+            assertEquals("phonic-garden.serverpit.com:10999", controller.sonoBusServerField.getText());
             controller.passwordField.setText("newpass");
             controller.sessionNameField.setText("my-session");
             assertFalse(okButton.isDisabled());
             okButton.fire();
             assertNotNull(controller.getResult());
+            assertEquals("phonic-garden.serverpit.com", controller.getResult()
+                    .getMpmHost());
             assertEquals(10200, controller.getResult()
                     .getMpmPort());
             assertEquals(10201, controller.getResult()

@@ -7,6 +7,8 @@ import com.hypercube.mpm.api.generated.model.SynthList;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.RemoteAccessSettingsService;
 import com.hypercube.mpm.config.ServerSettings;
+import com.hypercube.mpm.config.SonoBusLaunchSettings;
+import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import jakarta.annotation.PostConstruct;
@@ -21,7 +23,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -280,24 +281,29 @@ public class RemoteAccessService {
         if (sonoBusServer == null || sonoBusServer.isBlank()) {
             throw new IllegalArgumentException("The SonoBus connection server is required");
         }
-        ServerEndpoint endpoint = parseEndpoint(sonoBusServer);
-        if (settings.isLaunchSonoBus() && endpoint.local() && settings.isSonoBusHeadless()) {
-            throw new IllegalArgumentException(
-                    "The SonoBus embedded connection server requires SonoBus to run non-headless (disable headless mode)");
+        parseEndpoint(sonoBusServer);
+        if (settings.isLaunchSonoBus() && settings.getSonoBusServerMode() == SonoBusServerMode.PRIVATE) {
+            if (settings.isSonoBusHeadless()) {
+                throw new IllegalArgumentException(
+                        "The SonoBus embedded connection server requires SonoBus to run non-headless (disable headless mode)");
+            }
+            if (settings.getMpmHost() == null || settings.getMpmHost()
+                    .isBlank()) {
+                throw new IllegalArgumentException(
+                        "The MPM server host is required in PRIVATE SonoBus mode so the embedded connection server advertises a reachable address");
+            }
         }
     }
 
     private void verifyEmbeddedConnectionServer(ServerSettings settings) {
-        if (!settings.isLaunchSonoBus()) {
+        if (!settings.isLaunchSonoBus() || settings.getSonoBusServerMode() != SonoBusServerMode.PRIVATE) {
             return;
         }
-        ServerEndpoint endpoint = parseEndpoint(settings.getSonoBusServer());
-        if (!endpoint.local()) {
-            return;
-        }
-        if (!waitForEmbeddedConnectionServer(endpoint, 5000)) {
+        // The embedded AOO server always listens on 0.0.0.0:10999 in the local SonoBus process.
+        ServerEndpoint embeddedEndpoint = parseEndpoint(SonoBusLaunchSettings.PRIVATE_LOCAL_SONOBUS_SERVER);
+        if (!waitForEmbeddedConnectionServer(embeddedEndpoint, 5000)) {
             throw new IllegalStateException("SonoBus embedded connection server is not listening on "
-                    + endpoint.host() + ":" + endpoint.port()
+                    + embeddedEndpoint.host() + ":" + embeddedEndpoint.port()
                     + ". SonoBus must run non-headless with its embedded server enabled.");
         }
         // SonoBus loads the setup file shortly after starting the initial connection: check
@@ -308,12 +314,22 @@ public class RemoteAccessService {
             Thread.currentThread()
                     .interrupt();
         }
-        if (!isEmbeddedConnectionServerListening(endpoint)) {
+        if (!isEmbeddedConnectionServerListening(embeddedEndpoint)) {
             throw new IllegalStateException("SonoBus embedded connection server stopped listening on "
-                    + endpoint.host() + ":" + endpoint.port()
+                    + embeddedEndpoint.host() + ":" + embeddedEndpoint.port()
                     + " after loading its setup. Keep the SonoBus UDP port aligned with the current SonoBus settings.");
         }
-        log.info("SonoBus embedded connection server is listening on {}:{}", endpoint.host(), endpoint.port());
+        // The server SonoBus connects to its own embedded server through the public MPM host.
+        // This requires TCP/UDP NAT loopback (hairpin) on the router: fail fast with a clear message
+        // when the public endpoint cannot be reached from the server itself.
+        ServerEndpoint serverEndpoint = parseEndpoint(settings.getSonoBusServer());
+        if (!isEmbeddedConnectionServerListening(serverEndpoint)) {
+            throw new IllegalStateException("SonoBus cannot reach its embedded connection server through "
+                    + settings.getSonoBusServer()
+                    + ". Check that the MPM server host is correct and that the router supports NAT loopback (hairpin).");
+        }
+        log.info("SonoBus embedded connection server is listening on {}:{}, reached through {}",
+                embeddedEndpoint.host(), embeddedEndpoint.port(), settings.getSonoBusServer());
     }
 
     private boolean waitForEmbeddedConnectionServer(ServerEndpoint endpoint, long timeoutMs) {
@@ -358,13 +374,7 @@ public class RemoteAccessService {
                 throw new IllegalArgumentException("Invalid SonoBus connection server port: " + value);
             }
         }
-        String normalizedHost = host.trim()
-                .toLowerCase(Locale.ROOT);
-        boolean local = normalizedHost.equals("localhost")
-                || normalizedHost.equals("127.0.0.1")
-                || normalizedHost.equals("::1")
-                || normalizedHost.equals("[::1]");
-        return new ServerEndpoint(host.trim(), port, local);
+        return new ServerEndpoint(host.trim(), port);
     }
 
     private void validatePort(String name, int port) {
@@ -373,6 +383,6 @@ public class RemoteAccessService {
         }
     }
 
-    private record ServerEndpoint(String host, int port, boolean local) {
+    private record ServerEndpoint(String host, int port) {
     }
 }

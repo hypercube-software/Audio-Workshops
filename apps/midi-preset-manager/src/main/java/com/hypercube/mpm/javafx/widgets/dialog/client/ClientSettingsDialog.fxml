@@ -28,42 +28,61 @@
         <RowConstraints minHeight="-Infinity"/>
         <RowConstraints minHeight="-Infinity"/>
         <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
     </rowConstraints>
     <Label styleClass="sectionHeader" text="MPM" GridPane.columnSpan="2" GridPane.rowIndex="0"/>
     <Label text="Server host:" GridPane.rowIndex="1"/>
     <TextField fx:id="mpmHostField" promptText="server hostname or IP" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
     <Label text="Server port:" GridPane.rowIndex="2"/>
     <TextField fx:id="mpmPortField" promptText="10192" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
-    <Label text="Session name:" GridPane.rowIndex="3"/>
-    <TextField fx:id="sessionNameField" promptText="phonic-garden" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
-    <Label text="Session password:" GridPane.rowIndex="4"/>
+    <Label text="Transport:" GridPane.rowIndex="3"/>
+    <ComboBox fx:id="transportCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+    <Label text="WebSocket host:" GridPane.rowIndex="4"/>
+    <TextField fx:id="webSocketHostField" promptText="empty = same as server host" GridPane.columnIndex="1"
+               GridPane.rowIndex="4" disable="${controller.model.directMode}"/>
+    <Label text="WebSocket port:" GridPane.rowIndex="5"/>
+    <TextField fx:id="webSocketPortField" promptText="443" GridPane.columnIndex="1" GridPane.rowIndex="5"
+               disable="${controller.model.directMode}"/>
+    <Label text="WebSocket path:" GridPane.rowIndex="6"/>
+    <TextField fx:id="webSocketPathField" promptText="/mpm" GridPane.columnIndex="1" GridPane.rowIndex="6"
+               disable="${controller.model.directMode}"/>
+    <Label text="WebSocket security:" GridPane.rowIndex="7"/>
+    <CheckBox fx:id="webSocketTlsCheck" text="Use wss:// (HTTPS)" GridPane.columnIndex="1" GridPane.rowIndex="7"
+              disable="${controller.model.directMode}"/>
+    <Label text="Session name:" GridPane.rowIndex="8"/>
+    <TextField fx:id="sessionNameField" promptText="phonic-garden" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
+    <Label text="Session password:" GridPane.rowIndex="9"/>
     <PasswordField fx:id="passwordField" promptText="Session password" GridPane.columnIndex="1"
-                   GridPane.rowIndex="4"/>
-    <Region styleClass="sectionSeparator" GridPane.columnSpan="2" GridPane.rowIndex="5"/>
-    <Label styleClass="sectionHeader" text="SonoBus" GridPane.columnSpan="2" GridPane.rowIndex="6"/>
-    <Label text="Connection server:" GridPane.rowIndex="7"/>
-    <ComboBox fx:id="serverModeCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="7"/>
-    <Label text="User name:" GridPane.rowIndex="8"/>
+                   GridPane.rowIndex="9"/>
+    <Region styleClass="sectionSeparator" GridPane.columnSpan="2" GridPane.rowIndex="10"/>
+    <Label styleClass="sectionHeader" text="SonoBus" GridPane.columnSpan="2" GridPane.rowIndex="11"/>
+    <Label text="Connection server:" GridPane.rowIndex="12"/>
+    <ComboBox fx:id="serverModeCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="12"/>
+    <Label text="User name:" GridPane.rowIndex="13"/>
     <TextField fx:id="sonoBusUsernameField" promptText="MPM Client" GridPane.columnIndex="1"
-               GridPane.rowIndex="8"/>
-    <Label text="Window:" GridPane.rowIndex="9"/>
-    <ComboBox fx:id="headlessCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="9"/>
-    <Label text="Executable:" GridPane.rowIndex="10"/>
-    <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="10">
+               GridPane.rowIndex="13"/>
+    <Label text="Window:" GridPane.rowIndex="14"/>
+    <ComboBox fx:id="headlessCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="14"/>
+    <Label text="Executable:" GridPane.rowIndex="15"/>
+    <HBox alignment="CENTER_LEFT" spacing="8.0" GridPane.columnIndex="1" GridPane.rowIndex="15">
         <TextField fx:id="sonoBusExecutableField" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
         <IconButton iconClass="button-icon,icon-folder" styleClass="small-icon-button"
                     onAction="#onLocateSonoBus" tooltipText="Choose the SonoBus executable"/>
     </HBox>
-    <Label text="UDP port:" GridPane.rowIndex="11"/>
+    <Label text="UDP port:" GridPane.rowIndex="16"/>
     <TextField fx:id="sonoBusUdpPortField" styleClass="readOnlyField" editable="false" focusTraversable="false"
-               GridPane.columnIndex="1" GridPane.rowIndex="11"/>
-    <Label text="Connection address:" GridPane.rowIndex="12"/>
+               GridPane.columnIndex="1" GridPane.rowIndex="16"/>
+    <Label text="Connection address:" GridPane.rowIndex="17"/>
     <TextField fx:id="sonoBusServerField" styleClass="readOnlyField" editable="false" focusTraversable="false"
-               GridPane.columnIndex="1" GridPane.rowIndex="12"/>
+               GridPane.columnIndex="1" GridPane.rowIndex="17"/>
     <Label styleClass="errorLabel" text="${controller.model.errorMessage}"
            visible="${controller.model.invalid}" managed="${controller.model.invalid}"
-           wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="13"/>
-    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.columnSpan="2" GridPane.rowIndex="14">
+           wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="18"/>
+    <HBox alignment="CENTER_LEFT" maxWidth="Infinity" spacing="10.0" GridPane.columnSpan="2" GridPane.rowIndex="19">
         <Region HBox.hgrow="ALWAYS"/>
         <IconButton defaultButton="true" iconClass="button-icon,icon-save" minWidth="120.0"
                     disable="${controller.model.invalid}"

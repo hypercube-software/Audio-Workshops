@@ -1,6 +1,7 @@
 package com.hypercube.mpm.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -20,6 +21,28 @@ public class ClientSettings extends SonoBusLaunchSettings {
      * TCP and UDP port of the MPM MIDI network server.
      */
     private int mpmPort = 10192;
+    /**
+     * Remote MIDI transport: DIRECT keeps the historical TCP+UDP sockets, WEBSOCKET uses a single
+     * reliable WebSocket connection per MPM server (for example through Cloudflare Tunnel).
+     */
+    private RemoteTransportMode transport = RemoteTransportMode.DIRECT;
+    /**
+     * Optional public host name used in WEBSOCKET mode (for example the Cloudflare Tunnel
+     * hostname). Empty means the same host as {@link #mpmHost}.
+     */
+    private String webSocketHost = "";
+    /**
+     * Public port used in WEBSOCKET mode (443 for Cloudflare over HTTPS, 80 for plain HTTP).
+     */
+    private int webSocketPort = 443;
+    /**
+     * WebSocket endpoint path on the public host in WEBSOCKET mode.
+     */
+    private String webSocketPath = "/mpm";
+    /**
+     * True to use wss:// (Cloudflare public hostname), false for ws:// (local test).
+     */
+    private boolean webSocketTls = true;
 
     public ClientSettings() {
         setSonoBusUsername("MPM Client");
@@ -51,6 +74,11 @@ public class ClientSettings extends SonoBusLaunchSettings {
         copySonoBusFieldsTo(copy);
         copy.mpmHost = mpmHost;
         copy.mpmPort = mpmPort;
+        copy.transport = transport;
+        copy.webSocketHost = webSocketHost;
+        copy.webSocketPort = webSocketPort;
+        copy.webSocketPath = webSocketPath;
+        copy.webSocketTls = webSocketTls;
         return copy;
     }
 }

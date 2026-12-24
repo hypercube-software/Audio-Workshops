@@ -28,6 +28,8 @@ import java.util.Optional;
 @JavaFXSpringController
 public class ServerSettingsDialogController extends DialogController<ServerSettingsDialog, ServerSettingsModel> {
     @FXML
+    TextField mpmHostField;
+    @FXML
     TextField mpmPortField;
     @FXML
     TextField apiPortField;
@@ -79,6 +81,7 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
         headlessCombo.getItems()
                 .setAll(Boolean.FALSE, Boolean.TRUE);
         headlessCombo.setConverter(HeadlessModeConverter.INSTANCE);
+        PropertiesHelper.onChange(mpmHostField, this::onFormChange);
         PropertiesHelper.onChange(mpmPortField, this::onFormChange);
         PropertiesHelper.onChange(passwordField, this::onFormChange);
         PropertiesHelper.onChange(sessionNameField, this::onFormChange);
@@ -94,6 +97,7 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
         if (actionLabel != null && !actionLabel.isBlank()) {
             getView().setActionLabel(actionLabel);
         }
+        mpmHostField.setText(baseSettings.getMpmHost() == null ? "" : baseSettings.getMpmHost());
         mpmPortField.setText(Integer.toString(baseSettings.getMpmPort()));
         passwordField.setText(baseSettings.getPassword() == null ? "" : baseSettings.getPassword());
         sessionNameField.setText(baseSettings.getSessionName() == null ? "" : baseSettings.getSessionName());
@@ -111,6 +115,7 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
 
     private void onFormChange() {
         getModel().updateFromDraft(
+                mpmHostField.getText(),
                 mpmPortField.getText(),
                 passwordField.getText(),
                 sessionNameField.getText(),
@@ -136,9 +141,15 @@ public class ServerSettingsDialogController extends DialogController<ServerSetti
             apiPortField.setText("");
             sonoBusUdpPortField.setText("");
         }
-        sonoBusServerField.setText(currentServerMode() == SonoBusServerMode.PUBLIC
-                ? SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER
-                : SonoBusLaunchSettings.PRIVATE_LOCAL_SONOBUS_SERVER);
+        if (currentServerMode() == SonoBusServerMode.PUBLIC) {
+            sonoBusServerField.setText(SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER);
+        } else {
+            String host = mpmHostField.getText() == null ? "" : mpmHostField.getText()
+                    .trim();
+            sonoBusServerField.setText((host.isEmpty()
+                    ? "127.0.0.1"
+                    : host) + ":" + SonoBusLaunchSettings.PRIVATE_SONOBUS_PORT);
+        }
     }
 
     private Integer parsePort(String value) {

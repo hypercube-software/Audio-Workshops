@@ -7,6 +7,9 @@ import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientCredentials;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkSessionCloseListener;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportRegistry;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.websocket.MidiWebSocketClientFactory;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SessionConfigNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
@@ -14,6 +17,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -40,6 +44,11 @@ public class RemoteClientSessionService {
     private final ConfigurationService configurationService;
     private final MidiPortsRefreshService midiPortsRefreshService;
     private final NetworkSessionQueryClient queryClient;
+    /**
+     * Optional WebSocket client adapter supplied by the host application (Spring WebSocket in MPM).
+     */
+    @Autowired(required = false)
+    private MidiWebSocketClientFactory webSocketClientFactory;
 
     private final Map<String, DeviceOverride> overrides = new LinkedHashMap<>();
     private final List<Consumer<String>> gracefulCloseListeners = new CopyOnWriteArrayList<>();
@@ -76,9 +85,13 @@ public class RemoteClientSessionService {
         // Drop a previous remote session before querying a new one.
         disconnect();
         gracefulCloseNotified = false;
-        String host = settings.getMpmHost()
+        RemoteTransportRegistry.configure(settings.getTransport(), webSocketClientFactory,
+                settings.getWebSocketPath(), settings.isWebSocketTls());
+        boolean webSocket = settings.getTransport() == RemoteTransportMode.WEBSOCKET;
+        String wsHost = settings.getWebSocketHost();
+        String host = (webSocket && wsHost != null && !wsHost.isBlank() ? wsHost : settings.getMpmHost())
                 .trim();
-        int port = settings.getMpmPort();
+        int port = webSocket ? settings.getWebSocketPort() : settings.getMpmPort();
         String sessionName = settings.getSessionName()
                 .trim();
         String password = settings.getPassword() == null ? "" : settings.getPassword();
@@ -199,6 +212,10 @@ public class RemoteClientSessionService {
         if (settings.getMpmPort() < 1 || settings.getMpmPort() > 65535) {
             throw new IllegalArgumentException("The MPM server port must be between 1 and 65535");
         }
+        if (settings.getTransport() == RemoteTransportMode.WEBSOCKET
+                && (settings.getWebSocketPort() < 1 || settings.getWebSocketPort() > 65535)) {
+            throw new IllegalArgumentException("The MPM WebSocket port must be between 1 and 65535");
+        }
         if (settings.getSessionName() == null || settings.getSessionName()
                 .isBlank()) {
             throw new IllegalArgumentException("The session name is required");
@@ -208,6 +225,7 @@ public class RemoteClientSessionService {
     @PreDestroy
     void shutdown() {
         NetworkMidiOutPort.removeGracefulCloseListener(networkCloseListener);
+        RemoteTransportRegistry.reset();
         // Do not refresh the JavaFX model while the Spring context is closing: controllers and
         // cells can no longer be created at that point.
         disconnectInternal(false);

@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.catalina.Context;
 import org.apache.catalina.connector.Connector;
 import org.apache.catalina.startup.Tomcat;
+import org.apache.tomcat.websocket.server.WsSci;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
@@ -95,6 +96,7 @@ public class RemoteControlApiService {
 
             DispatcherServlet servlet = new DispatcherServlet(child);
             Context context = server.addContext("", baseDir.toString());
+            context.addServletContainerInitializer(new WsSci(), null);
             if (context.getServletContext() != null) {
                 child.setServletContext(context.getServletContext());
             }

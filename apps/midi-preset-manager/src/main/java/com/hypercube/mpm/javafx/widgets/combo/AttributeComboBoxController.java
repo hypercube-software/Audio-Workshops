@@ -158,7 +158,8 @@ public class AttributeComboBoxController extends Controller<AttributeComboBox, M
         SingleSelectionModel selectionModel = attributes.getSelectionModel();
         selectionModel
                 .clearSelection();
-        if (selectedItem != null) {
+        if (selectedItem != null && attributes.getItems() != null && attributes.getItems()
+                .contains(selectedItem)) {
             selectionModel.select(selectedItem);
         }
     }

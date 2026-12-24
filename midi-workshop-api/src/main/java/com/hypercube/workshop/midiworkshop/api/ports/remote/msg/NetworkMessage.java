@@ -4,6 +4,8 @@ import com.hypercube.workshop.midiworkshop.api.errors.MidiConfigError;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -84,7 +86,20 @@ public abstract class NetworkMessage {
         return "%08X".formatted(networkId);
     }
 
+    public byte[] serialize() {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            serialize(out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new MidiConfigError(e);
+        }
+    }
+
     public abstract void serialize(OutputStream out);
+
+    public static NetworkMessage deserialize(NetWorkMessageOrigin origin, byte[] payload) {
+        return deserialize(origin, new ByteArrayInputStream(payload));
+    }
 
     protected void completeDeserialize(InputStream in) throws IOException {
         // does nothing by default

@@ -12,12 +12,15 @@ import com.hypercube.util.javafx.controller.DialogIcon;
 import com.hypercube.util.javafx.controller.JavaFXSpringController;
 import com.hypercube.util.javafx.model.ModelHelper;
 import com.hypercube.util.javafx.view.properties.PropertiesHelper;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Window;
+import javafx.util.StringConverter;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -26,10 +29,39 @@ import java.util.Optional;
 
 @JavaFXSpringController
 public class ClientSettingsDialogController extends DialogController<ClientSettingsDialog, ClientSettingsModel> {
+    private static final StringConverter<RemoteTransportMode> TRANSPORT_CONVERTER = new StringConverter<>() {
+        @Override
+        public String toString(RemoteTransportMode mode) {
+            if (mode == null) {
+                return "";
+            }
+            return switch (mode) {
+                case DIRECT -> "Direct (TCP+UDP, lowest latency)";
+                case WEBSOCKET -> "MPM over HTTP (WebSocket, no UDP)";
+            };
+        }
+
+        @Override
+        public RemoteTransportMode fromString(String value) {
+            return RemoteTransportMode.WEBSOCKET.name()
+                    .equals(value) ? RemoteTransportMode.WEBSOCKET : RemoteTransportMode.DIRECT;
+        }
+    };
+
     @FXML
     TextField mpmHostField;
     @FXML
     TextField mpmPortField;
+    @FXML
+    ComboBox<RemoteTransportMode> transportCombo;
+    @FXML
+    TextField webSocketHostField;
+    @FXML
+    TextField webSocketPortField;
+    @FXML
+    TextField webSocketPathField;
+    @FXML
+    CheckBox webSocketTlsCheck;
     @FXML
     ComboBox<SonoBusServerMode> serverModeCombo;
     @FXML
@@ -63,6 +95,9 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     public void onViewLoaded() {
         super.onViewLoaded();
         setModel(ModelHelper.forgeMMVM(new ClientSettingsModel()));
+        transportCombo.getItems()
+                .setAll(RemoteTransportMode.values());
+        transportCombo.setConverter(TRANSPORT_CONVERTER);
         serverModeCombo.getItems()
                 .setAll(SonoBusServerMode.values());
         serverModeCombo.setConverter(SonoBusServerModeConverter.INSTANCE);
@@ -71,6 +106,11 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         headlessCombo.setConverter(HeadlessModeConverter.INSTANCE);
         PropertiesHelper.onChange(mpmHostField, this::onFormChange);
         PropertiesHelper.onChange(mpmPortField, this::onFormChange);
+        PropertiesHelper.onChange(transportCombo, (oldValue, newValue) -> onFormChange());
+        PropertiesHelper.onChange(webSocketHostField, this::onFormChange);
+        PropertiesHelper.onChange(webSocketPortField, this::onFormChange);
+        PropertiesHelper.onChange(webSocketPathField, this::onFormChange);
+        PropertiesHelper.onChange(webSocketTlsCheck, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(serverModeCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(sessionNameField, this::onFormChange);
         PropertiesHelper.onChange(passwordField, this::onFormChange);
@@ -83,6 +123,11 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         baseSettings = current == null ? new ClientSettings() : current.copy();
         mpmHostField.setText(baseSettings.getMpmHost() == null ? "" : baseSettings.getMpmHost());
         mpmPortField.setText(Integer.toString(baseSettings.getMpmPort()));
+        transportCombo.setValue(baseSettings.getTransport() == null ? RemoteTransportMode.DIRECT : baseSettings.getTransport());
+        webSocketHostField.setText(baseSettings.getWebSocketHost() == null ? "" : baseSettings.getWebSocketHost());
+        webSocketPortField.setText(Integer.toString(baseSettings.getWebSocketPort()));
+        webSocketPathField.setText(baseSettings.getWebSocketPath() == null ? "/mpm" : baseSettings.getWebSocketPath());
+        webSocketTlsCheck.setSelected(baseSettings.isWebSocketTls());
         sessionNameField.setText(baseSettings.getSessionName() == null ? "" : baseSettings.getSessionName());
         passwordField.setText(baseSettings.getPassword() == null ? "" : baseSettings.getPassword());
         sonoBusUsernameField.setText(baseSettings.getSonoBusUsername() == null ? "" : baseSettings.getSonoBusUsername());
@@ -105,8 +150,18 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
                 currentServerMode(),
                 sonoBusUsernameField.getText(),
                 Boolean.TRUE.equals(headlessCombo.getValue()),
-                sonoBusExecutableField.getText());
+                sonoBusExecutableField.getText(),
+                currentTransport(),
+                webSocketHostField.getText(),
+                webSocketPortField.getText(),
+                webSocketPathField.getText(),
+                webSocketTlsCheck.isSelected());
         updateComputedFields();
+    }
+
+    private RemoteTransportMode currentTransport() {
+        RemoteTransportMode mode = transportCombo.getValue();
+        return mode == null ? RemoteTransportMode.DIRECT : mode;
     }
 
     private SonoBusServerMode currentServerMode() {

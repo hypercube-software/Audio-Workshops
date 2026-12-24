@@ -142,6 +142,37 @@ public class RemoteAccessSettingsService {
                     .setMpmPort(defaults.getClient()
                             .getMpmPort());
         }
+        if (loaded.getClient()
+                .getTransport() == null) {
+            loaded.getClient()
+                    .setTransport(defaults.getClient()
+                            .getTransport());
+        }
+        if (loaded.getClient()
+                .getWebSocketHost() == null) {
+            loaded.getClient()
+                    .setWebSocketHost("");
+        }
+        if (loaded.getClient()
+                .getWebSocketPort() <= 0 || loaded.getClient()
+                        .getWebSocketPort() > 65535) {
+            loaded.getClient()
+                    .setWebSocketPort(defaults.getClient()
+                            .getWebSocketPort());
+        }
+        if (loaded.getClient()
+                .getWebSocketPath() == null || loaded.getClient()
+                        .getWebSocketPath()
+                        .isBlank()) {
+            loaded.getClient()
+                    .setWebSocketPath(defaults.getClient()
+                            .getWebSocketPath());
+        }
+        if (loaded.getServer()
+                .getMpmHost() == null) {
+            loaded.getServer()
+                    .setMpmHost("");
+        }
         if (loaded.getServer()
                 .getMpmPort() <= 0) {
             loaded.getServer()

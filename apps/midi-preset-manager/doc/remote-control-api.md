@@ -42,14 +42,15 @@ the server stops its `ManagedSession` and MIDI network server.
 
 ## Server settings (`server` section)
 
-Only `mpmPort` is entered by the user; the other ports and the connection address are derived:
+Only `mpmHost` and `mpmPort` are entered by the user; the other ports and the connection address are derived:
 
 | Field | Default | Description |
 |-------|---------|-------------|
+| `mpmHost` | empty | Public host name or IP address that clients use to reach this MPM server; required in `PRIVATE` SonoBus mode |
 | `mpmPort` | `10192` | TCP and UDP port of the MPM MIDI network server (1 to 65533) |
 | `apiPort` (derived) | `mpmPort + 1` | TCP port of the HTTP control API, listening on all interfaces (LAN only) |
 | `sonoBusUdpPort` (derived) | `mpmPort + 2` | UDP audio port, applied in headless and non-headless mode |
-| `sonoBusServerMode` | `PUBLIC` | `PUBLIC` uses `aoo.sonobus.net:10998`; `PRIVATE` uses the embedded SonoBus connection server shown as `127.0.0.1:10999` (listening on all interfaces) |
+| `sonoBusServerMode` | `PUBLIC` | `PUBLIC` uses `aoo.sonobus.net:10998`; `PRIVATE` uses `<mpmHost>:10999` (embedded SonoBus connection server listening on all interfaces) |
 | `sessionName` | empty | SonoBus group name for a manual start; required |
 | `password` | empty | Session password used by MPM and SonoBus for a manual start |
 | `launchSonoBus` | `true` | Launch SonoBus with the server |
@@ -133,9 +134,13 @@ real local ports. They become editable again as soon as the client is stopped.
 The standalone SonoBus application embeds an AOO connection server on port **10999** when its
 window is open. In the reservation scenario:
 
-1. Server `sonoBusServer` is `127.0.0.1:10999` and `sonoBusHeadless` is `false`.
-2. MPM starts SonoBus with `-c 127.0.0.1:10999`; SonoBus connects to its own embedded server
-   and creates the group `sessionName` with `password`.
+1. Server `mpmHost` is the public host name (for example `phonic-garden.serverpit.com`),
+   `sonoBusServerMode` is `PRIVATE` and `sonoBusHeadless` is `false`.
+2. MPM starts SonoBus with `-c <mpmHost>:10999`; SonoBus connects to its own embedded server
+   through the public host name so the returned peer address is reachable by remote clients,
+   and creates the group `sessionName` with `password`. The router must support TCP and UDP
+   NAT loopback (hairpin); MPM fails fast when the public endpoint is not reachable from the
+   server itself.
 3. The client leaves `sonoBusServer` empty: MPM derives `<mpmHost>:10999`.
 4. Ports to allow on the server: `10192` TCP+UDP (MPM MIDI), `10999` TCP+UDP (SonoBus
    connection server), `55207` UDP (audio). The control API port `10193` stays on the LAN.
@@ -172,9 +177,9 @@ the user's `SonoBus.settings`, or the bundled default setup. In headless mode MP
 In non-headless mode (the server hosting the embedded connection server on port 10999), MPM
 writes `UseUdpPort="0"` in the generated setup: loading a setup with a different UDP port makes
 SonoBus call `cleanupAoo()`, which also stops the embedded AOO server without restarting it, so
-the GUI can no longer connect to `127.0.0.1:10999`. With `0`, `setUseSpecificUdpPort()` is a
-no-op and SonoBus keeps its active UDP port (the one from its settings, or its system-assigned
-port) while the embedded server stays alive. SonoBus output and errors are appended to
+the GUI can no longer connect to its embedded connection server on port 10999. With `0`,
+`setUseSpecificUdpPort()` is a no-op and SonoBus keeps its active UDP port (the one from its
+settings, or its system-assigned port) while the embedded server stays alive. SonoBus output and errors are appended to
 `logs/sonobus-server.log` for the server and `logs/sonobus-client.log` for the client.
 
 Connection errors reported after launch are detected from the new lines of this log (using the
@@ -227,3 +232,77 @@ curl http://127.0.0.1:10193/api/v1/server
 
 curl -X POST http://127.0.0.1:10193/api/v1/server/stop
 ```
+
+## Optional MPM over HTTP (WebSocket, no UDP)
+
+The historical **direct** transport remains the default: one TCP socket and one UDP socket per
+remote synthesizer (`transport: DIRECT`). It gives the lowest latency but requires the MPM
+server to be reachable directly, so its public IP is known to the clients.
+
+The optional **MPM over HTTP** transport replaces UDP with a single reliable WebSocket per MPM
+server, multiplexing every synthesizer session by `networkId`. It is intended for Cloudflare's
+free HTTP proxy and Cloudflare Tunnel: the origin IP is hidden, no inbound port is opened on the
+MPM side and the client only needs outgoing HTTPS (443). It is not a datagram transport:
+WebSocket is reliable and ordered, so in lossy conditions it behaves like the TCP fallback of
+the direct mode (retransmission and head-of-line blocking). It is suitable for remote control,
+patch editing and SysEx backups; the direct TCP+UDP mode stays preferable for live playing on a
+degraded network. Cloudflare's free plan offers neither WebTransport/HTTP-3 datagrams nor
+Spectrum UDP.
+
+### Server side
+
+When the MPM MIDI network server runs, MPM enables a raw binary WebSocket handler on the
+embedded HTTP server at path `/mpm` (port `apiPort = mpmPort + 1`, default `10193`). The handler
+is a Spring WebSocket endpoint; the protocol itself is the same binary `NetworkMessage` codec
+used by TCP and UDP. Only `/mpm` must be published publicly: **never expose the `/api/v1`
+control API path**, which has no authentication.
+
+Example `cloudflared` ingress (named tunnel, free plan):
+
+```yaml
+tunnel: <tunnel-uuid>
+credentials-file: <path-to-credentials.json>
+ingress:
+  - hostname: mpm.example.com
+    path: ^/mpm$
+    service: http://127.0.0.1:10193
+  - service: http_status:404
+```
+
+Then keep the origin firewall closed to inbound `10192`/`10193` if only the tunnel mode is used;
+the direct mode requires opening `10192` TCP+UDP and exposes the origin IP.
+
+### Client side
+
+In `remote-access.yaml`, configure the WebSocket endpoint separately from the direct port so the
+SonoBus UDP port derivation (`mpmPort + 2`) stays unchanged:
+
+```yaml
+client:
+  mpmHost: "direct.example.com"
+  mpmPort: 10192
+  transport: WEBSOCKET
+  webSocketHost: "mpm.example.com"   # empty = same host as mpmHost
+  webSocketPort: 443
+  webSocketPath: "/mpm"
+  webSocketTls: true                 # wss://; false for ws:// local tests
+```
+
+The Client Settings dialog exposes the same fields: transport `Direct (TCP+UDP)` or
+`MPM over HTTP (WebSocket, no UDP)`, WebSocket host, port, path and TLS.
+
+In WebSocket mode the client opens **one** WebSocket for all the synthesizers of the server. An
+`OPEN_SESSION` is sent per `networkId`; the shared connection is reference-counted and closed
+when the last remote port closes. If the WebSocket is lost, the transport reconnects once and
+reopens every active session; a server `CLOSE_SESSION` remains a graceful close per session.
+`QUERY_SESSION` discovery uses the same WebSocket endpoint.
+
+### Implementation notes
+
+- `midi-workshop-api` owns the abstractions: `NetworkConnection` / `NetworkServerConnection`
+  on the server, `MidiTransport` / `MidiSession` with `RawTransport` and `WebSocketTransport`
+  on the client, and the WebSocket SPI (`MidiWebSocketServerFactory`,
+  `MidiWebSocketClientFactory`, `MidiWebSocketSession`, `MidiWebSocketListener`). It has no
+  Spring or Java-WebSocket dependency.
+- `midi-preset-manager` provides the Spring WebSocket adapters (server handler mapped on
+  `/mpm`, client via `StandardWebSocketClient`). No CLI adapter is provided yet.
