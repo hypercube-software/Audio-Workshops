@@ -114,7 +114,7 @@ public class MidiBackupTranslator implements Closeable {
         try {
             this.midiInPort = in;
             this.midiOutPort = out;
-            // Midi throughtput 3125 bytes / sec
+            // Midi throughput 3125 bytes / sec
             this.bandwidth = Optional.ofNullable(bandwidth)
                     .orElse(3125);
             consumer = new Thread(this::consumerLoop);
