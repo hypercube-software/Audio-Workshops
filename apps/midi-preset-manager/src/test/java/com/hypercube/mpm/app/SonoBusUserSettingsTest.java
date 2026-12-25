@@ -21,6 +21,9 @@ class SonoBusUserSettingsTest {
                 <SonoBusAoO>
                   <PARAM id="defPeerLevel" value="1.0"/>
                   <ExtraState UseUdpPort="0"/>
+                  <PeerStateCacheMap>
+                    <PeerState name="MPM" netbuf="100.0" netbufauto="0"/>
+                  </PeerStateCacheMap>
                 </SonoBusAoO>
               </VALUE>
             </PROPERTIES>
@@ -36,12 +39,14 @@ class SonoBusUserSettingsTest {
         userSettings.alignUdpPort(10194);
 
         assertEquals("10194", useUdpPort(settings));
+        assertEquals(0, peerCacheEntries(settings));
         assertTrue(Files.isRegularFile(backup));
         assertEquals(SETTINGS, Files.readString(backup));
 
         userSettings.restore();
 
         assertEquals("0", useUdpPort(settings));
+        assertEquals(1, peerCacheEntries(settings));
         assertFalse(Files.exists(backup));
     }
 
@@ -60,6 +65,23 @@ class SonoBusUserSettingsTest {
         userSettings.restore();
 
         assertFalse(Files.exists(settings));
+    }
+
+    private static int peerCacheEntries(Path file) throws Exception {
+        Document document = DocumentBuilderFactory.newInstance()
+                .newDocumentBuilder()
+                .parse(file.toFile());
+        var nodes = document.getElementsByTagName("PeerStateCacheMap")
+                .item(0)
+                .getChildNodes();
+        int count = 0;
+        for (int i = 0; i < nodes.getLength(); i++) {
+            if (nodes.item(i)
+                    .getNodeType() == org.w3c.dom.Node.ELEMENT_NODE) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static String useUdpPort(Path file) throws Exception {

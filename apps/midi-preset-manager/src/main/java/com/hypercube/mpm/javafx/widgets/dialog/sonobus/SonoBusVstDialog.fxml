@@ -25,6 +25,7 @@
         <RowConstraints minHeight="-Infinity"/>
         <RowConstraints minHeight="-Infinity"/>
         <RowConstraints minHeight="-Infinity"/>
+        <RowConstraints minHeight="-Infinity"/>
     </rowConstraints>
     <Label styleClass="instructionLabel" wrapText="true" maxWidth="Infinity"
            text="MPM connected the remote synthesizers and did not launch SonoBus. Configure the SonoBus VST plug-in in your DAW with the connection link below."
@@ -58,7 +59,9 @@
            GridPane.rowIndex="8"/>
     <Label fx:id="udpHintLabel" styleClass="instructionLabel" wrapText="true" maxWidth="Infinity"
            GridPane.rowIndex="9"/>
-    <HBox alignment="CENTER_RIGHT" spacing="10.0" maxWidth="Infinity" GridPane.rowIndex="10">
+    <Label fx:id="jitterHintLabel" styleClass="instructionLabel" wrapText="true" maxWidth="Infinity"
+           GridPane.rowIndex="10"/>
+    <HBox alignment="CENTER_RIGHT" spacing="10.0" maxWidth="Infinity" GridPane.rowIndex="11">
         <IconButton defaultButton="true" cancelButton="true" iconClass="button-icon,icon-cancel" minWidth="100.0"
                     onAction="#onClose" text="Close" tooltipText="Close"/>
     </HBox>

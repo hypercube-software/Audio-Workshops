@@ -377,9 +377,22 @@ Multiplexing protocol and behaviour:
   a slow or dead client can no longer block a MIDI listener thread inside a WebSocket write.
   The client hub also closes a connection whose keepalive ping gets no pong/activity within
   10 s.
-- All frames are sent through one per-session queue/writer. WebSocket is reliable and ordered,
-  so a large MIDI/SysEx transfer can delay audio (head-of-line blocking); frames stay small (TCP
-  chunks are 16 KiB) and the direct mode remains available when lowest latency is required.
+- All frames are sent through one per-session queue/writer. Audio/chat tunnel datagrams
+  (`PEER_*`, `UDP_CTRL`) are queued with a higher priority than MPM messages and tunnel TCP
+  chunks (FIFO order is preserved within each priority class), tunnel TCP chunks are 4 KiB and
+  TCP_NODELAY is enabled to limit head-of-line blocking. WebSocket is still reliable and
+  ordered, so a single large MPM SysEx message can delay audio; the direct mode remains
+  available when lowest latency is required.
+- Client Settings exposes an **Audio jitter buffer** profile: `Live` (manual 20 ms, low latency,
+  dropouts possible), `Recording` (manual 150 ms, latency tolerated, no dropouts), `Auto` and
+  `Auto+` (SonoBus automatic modes starting at 20 ms). For the SonoBus standalone client MPM
+  writes `defnetbuf` (seconds) and `defnetauto` (0 Off/manual, 1 Auto-Increase for `Auto+`,
+  2 Auto-Full for `Auto`) into the generated setup; the temporary SonoBus user settings file
+  has its per-peer cache (`PeerStateCacheMap`) cleared during the MPM launch so cached peer
+  jitter settings cannot override these defaults. For the VST plug-in, the connection dialog
+  only reminds the user that the
+  jitter buffer is configured per participant in the plug-in (Manual, Auto or Auto+); the
+  choice remains personal.
 
 Settings summary:
 

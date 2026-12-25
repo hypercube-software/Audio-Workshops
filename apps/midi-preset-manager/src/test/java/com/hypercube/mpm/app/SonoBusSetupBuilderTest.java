@@ -3,6 +3,7 @@ package com.hypercube.mpm.app;
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.MpmDataFolder;
 import com.hypercube.mpm.config.ServerSettings;
+import com.hypercube.mpm.config.SonoBusJitterProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.w3c.dom.Document;
@@ -35,10 +36,49 @@ class SonoBusSetupBuilderTest {
             assertEquals("55444", extraState(document).getAttribute("UseUdpPort"));
             assertEquals("1.0", param(document, "mastsendmute"));
             assertEquals("0.0", param(document, "mastrecvmute"));
+            // Default LIVE profile forces a manual 20 ms jitter buffer.
+            assertEquals("0.0", param(document, "defnetauto"));
+            assertEquals("0.020", param(document, "defnetbuf"));
             assertFalse(document.getElementsByTagName("RecentConnections")
                     .getLength() > 0);
             assertFalse(document.getElementsByTagName("PeerStateCacheMap")
                     .getLength() > 0);
+        });
+    }
+
+    @Test
+    void clientSetupAppliesTheRecordingJitterProfile(@TempDir Path tempDir) throws Exception {
+        withDataFolder(tempDir, () -> {
+            ClientSettings settings = new ClientSettings();
+            settings.setSonoBusJitterProfile(SonoBusJitterProfile.RECORDING);
+            File setup = new SonoBusSetupBuilder().buildSetupFile(settings);
+            Document document = DocumentBuilderFactory.newInstance()
+                    .newDocumentBuilder()
+                    .parse(setup);
+            assertEquals("0.0", param(document, "defnetauto"));
+            assertEquals("0.150", param(document, "defnetbuf"));
+        });
+    }
+
+    @Test
+    void clientSetupAppliesAutoAndAutoPlusJitterProfiles(@TempDir Path tempDir) throws Exception {
+        withDataFolder(tempDir, () -> {
+            ClientSettings settings = new ClientSettings();
+            settings.setSonoBusJitterProfile(SonoBusJitterProfile.AUTO);
+            File setup = new SonoBusSetupBuilder().buildSetupFile(settings);
+            Document document = DocumentBuilderFactory.newInstance()
+                    .newDocumentBuilder()
+                    .parse(setup);
+            assertEquals("2.0", param(document, "defnetauto"));
+            assertEquals("0.020", param(document, "defnetbuf"));
+
+            settings.setSonoBusJitterProfile(SonoBusJitterProfile.AUTO_PLUS);
+            setup = new SonoBusSetupBuilder().buildSetupFile(settings);
+            document = DocumentBuilderFactory.newInstance()
+                    .newDocumentBuilder()
+                    .parse(setup);
+            assertEquals("1.0", param(document, "defnetauto"));
+            assertEquals("0.020", param(document, "defnetbuf"));
         });
     }
 

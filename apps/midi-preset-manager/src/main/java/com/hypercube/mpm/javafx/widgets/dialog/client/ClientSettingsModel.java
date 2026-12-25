@@ -2,6 +2,7 @@ package com.hypercube.mpm.javafx.widgets.dialog.client;
 
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.SonoBusClientMode;
+import com.hypercube.mpm.config.SonoBusJitterProfile;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
 import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
@@ -31,6 +32,7 @@ public class ClientSettingsModel {
     private String sessionName = "";
     private String password = "";
     private SonoBusClientMode sonoBusMode = SonoBusClientMode.STANDALONE;
+    private SonoBusJitterProfile sonoBusJitterProfile = SonoBusJitterProfile.LIVE;
     /**
      * Derived flag used by the dialog to disable the standalone SonoBus fields in VST mode.
      */
@@ -62,6 +64,9 @@ public class ClientSettingsModel {
         model.sonoBusMode = settings.getSonoBusMode() == null
                 ? SonoBusClientMode.STANDALONE
                 : settings.getSonoBusMode();
+        model.sonoBusJitterProfile = settings.getSonoBusJitterProfile() == null
+                ? SonoBusJitterProfile.LIVE
+                : settings.getSonoBusJitterProfile();
         model.vstMode = model.sonoBusMode == SonoBusClientMode.VST;
         model.standaloneMode = !model.vstMode;
         model.sonoBusServerMode = settings.getSonoBusServerMode() == null
@@ -104,7 +109,8 @@ public class ClientSettingsModel {
                                 String sonoBusExecutableDraft) {
         updateFromDraft(mpmHostDraft, mpmPortDraft, sessionNameDraft, passwordDraft, sonoBusModeDraft,
                 sonoBusServerModeDraft, sonoBusUsernameDraft, sonoBusHeadlessDraft, sonoBusExecutableDraft,
-                transport, webSocketHost, Integer.toString(webSocketPort), webSocketPath, webSocketTls);
+                transport, webSocketHost, Integer.toString(webSocketPort), webSocketPath, webSocketTls,
+                sonoBusJitterProfile);
     }
 
     public void updateFromDraft(String mpmHostDraft,
@@ -121,6 +127,27 @@ public class ClientSettingsModel {
                                 String webSocketPortDraft,
                                 String webSocketPathDraft,
                                 boolean webSocketTlsDraft) {
+        updateFromDraft(mpmHostDraft, mpmPortDraft, sessionNameDraft, passwordDraft, sonoBusModeDraft,
+                sonoBusServerModeDraft, sonoBusUsernameDraft, sonoBusHeadlessDraft, sonoBusExecutableDraft,
+                transportDraft, webSocketHostDraft, webSocketPortDraft, webSocketPathDraft, webSocketTlsDraft,
+                sonoBusJitterProfile);
+    }
+
+    public void updateFromDraft(String mpmHostDraft,
+                                String mpmPortDraft,
+                                String sessionNameDraft,
+                                String passwordDraft,
+                                SonoBusClientMode sonoBusModeDraft,
+                                SonoBusServerMode sonoBusServerModeDraft,
+                                String sonoBusUsernameDraft,
+                                boolean sonoBusHeadlessDraft,
+                                String sonoBusExecutableDraft,
+                                RemoteTransportMode transportDraft,
+                                String webSocketHostDraft,
+                                String webSocketPortDraft,
+                                String webSocketPathDraft,
+                                boolean webSocketTlsDraft,
+                                SonoBusJitterProfile sonoBusJitterProfileDraft) {
         Integer mpmPortValue = parsePort(mpmPortDraft, MAX_MPM_PORT);
         Integer webSocketPortValue = parsePort(webSocketPortDraft, 65535);
         String mpmHostValue = trimToNull(mpmHostDraft);
@@ -157,6 +184,9 @@ public class ClientSettingsModel {
             setSessionName(sessionNameValue);
             setPassword(passwordDraft == null ? "" : passwordDraft);
             setSonoBusMode(clientModeValue);
+            setSonoBusJitterProfile(sonoBusJitterProfileDraft == null
+                    ? SonoBusJitterProfile.LIVE
+                    : sonoBusJitterProfileDraft);
             setVstMode(clientModeValue == SonoBusClientMode.VST);
             setStandaloneMode(clientModeValue != SonoBusClientMode.VST);
             setSonoBusServerMode(modeValue);
@@ -200,6 +230,7 @@ public class ClientSettingsModel {
         settings.setSessionName(sessionName);
         settings.setPassword(password == null ? "" : password);
         settings.setSonoBusMode(sonoBusMode);
+        settings.setSonoBusJitterProfile(sonoBusJitterProfile);
         settings.setSonoBusServerMode(sonoBusServerMode);
         settings.setSonoBusUsername(sonoBusUsername);
         settings.setSonoBusHeadless(sonoBusHeadless);

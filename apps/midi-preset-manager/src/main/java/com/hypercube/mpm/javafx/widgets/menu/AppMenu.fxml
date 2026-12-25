@@ -51,6 +51,8 @@
                   disable="${controller.model.sonoBusClientRunning || controller.model.serverListening}"/>
         <MenuItem text="Stop client" onAction="#onMenuStopSonoBus"
                   disable="${!controller.model.sonoBusClientRunning}"/>
+        <MenuItem text="SonoBus VST connection..." onAction="#onMenuShowVstConnection"
+                  disable="${!controller.model.sonoBusVstClientRunning}"/>
         <MenuItem text="Client settings..." onAction="#onMenuClientSettings"/>
         <SeparatorMenuItem/>
         <MenuItem text="Start server" onAction="#onMenuStartServer"

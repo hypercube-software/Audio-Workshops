@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 @Slf4j
 public class RemoteTunnelSession {
-    private static final int TCP_CHUNK_SIZE = 16 * 1024;
+    private static final int TCP_CHUNK_SIZE = 4 * 1024;
     private static final int UDP_MAX_SIZE = 65535;
 
     @Getter

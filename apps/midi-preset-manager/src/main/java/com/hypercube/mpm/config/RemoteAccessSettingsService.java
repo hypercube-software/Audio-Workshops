@@ -327,6 +327,9 @@ public class RemoteAccessSettingsService {
         if (loaded instanceof ClientSettings clientSettings && clientSettings.getSonoBusMode() == null) {
             clientSettings.setSonoBusMode(SonoBusClientMode.STANDALONE);
         }
+        if (loaded instanceof ClientSettings clientSettings && clientSettings.getSonoBusJitterProfile() == null) {
+            clientSettings.setSonoBusJitterProfile(SonoBusJitterProfile.LIVE);
+        }
     }
 
     /**

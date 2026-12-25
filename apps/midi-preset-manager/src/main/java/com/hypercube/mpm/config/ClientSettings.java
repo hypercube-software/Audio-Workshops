@@ -69,6 +69,11 @@ public class ClientSettings extends SonoBusLaunchSettings {
      */
     private String clientId = "";
     /**
+     * Client-side receive jitter buffer profile (live vs recording), applied to the generated
+     * SonoBus standalone setup and shown as a reminder for the VST plug-in.
+     */
+    private SonoBusJitterProfile sonoBusJitterProfile = SonoBusJitterProfile.LIVE;
+    /**
      * How SonoBus is used on the client: the standalone application launched by MPM, or the
      * SonoBus plug-in running in the user's DAW.
      */
@@ -160,6 +165,7 @@ public class ClientSettings extends SonoBusLaunchSettings {
         copy.sonoBusTunnelMaxPeerPorts = sonoBusTunnelMaxPeerPorts;
         copy.sonoBusTunnelAdvertiseHost = sonoBusTunnelAdvertiseHost;
         copy.clientId = clientId;
+        copy.sonoBusJitterProfile = sonoBusJitterProfile;
         copy.sonoBusMode = sonoBusMode;
         copy.sonoBusServerOverride = sonoBusServerOverride;
         return copy;

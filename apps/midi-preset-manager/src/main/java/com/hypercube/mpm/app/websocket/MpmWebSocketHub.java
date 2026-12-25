@@ -24,12 +24,13 @@ import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -176,17 +177,20 @@ public class MpmWebSocketHub {
         private CompletableFuture<Void> connecting;
         private int retainCount;
         private int nextSessionId;
-        private volatile BlockingQueue<Outbound> outbound;
+        private volatile PriorityBlockingQueue<Outbound> outbound;
         private volatile Thread writerThread;
         private volatile long pendingPingSince;
+        private final AtomicLong nextOutboundSequence = new AtomicLong();
+        private static final Comparator<Outbound> OUTBOUND_ORDER = Comparator.comparingInt(Outbound::priority)
+                .thenComparingLong(Outbound::sequence);
 
-        private record Outbound(byte[] payload, boolean pingMessage) {
-            private static Outbound binary(byte[] payload) {
-                return new Outbound(payload, false);
+        private record Outbound(byte[] payload, boolean pingMessage, int priority, long sequence) {
+            private static Outbound binary(byte[] payload, int priority, long sequence) {
+                return new Outbound(payload, false, priority, sequence);
             }
 
-            private static Outbound ping() {
-                return new Outbound(null, true);
+            private static Outbound ping(long sequence) {
+                return new Outbound(null, true, 1, sequence);
             }
         }
 
@@ -359,7 +363,7 @@ public class MpmWebSocketHub {
             boolean unused;
             List<MpmSessionView> views;
             List<TunnelAttachmentImpl> tunnels;
-            BlockingQueue<Outbound> queue = null;
+            PriorityBlockingQueue<Outbound> queue = null;
             synchronized (lock) {
                 if (!uri.equals(connectionUri)) {
                     return;
@@ -374,7 +378,7 @@ public class MpmWebSocketHub {
                     physical = session;
                     lastActivity.set(System.currentTimeMillis());
                     pendingPingSince = 0;
-                    queue = new LinkedBlockingQueue<>(MAX_OUTBOUND_MESSAGES);
+                    queue = new PriorityBlockingQueue<>(64, OUTBOUND_ORDER);
                     outbound = queue;
                     views = List.copyOf(mpmViews);
                     tunnels = List.copyOf(tunnelAttachments);
@@ -530,7 +534,7 @@ public class MpmWebSocketHub {
 
         private boolean send(byte[] payload) {
             WebSocketSession session;
-            BlockingQueue<Outbound> queue;
+            PriorityBlockingQueue<Outbound> queue;
             synchronized (lock) {
                 session = physical;
                 queue = outbound;
@@ -538,9 +542,14 @@ public class MpmWebSocketHub {
                     return false;
                 }
             }
-            if (!queue.offer(Outbound.binary(payload))) {
-                onPhysicalFailure(uri, session, new IOException("WebSocket send queue full"));
-                return false;
+            int priority = TunnelFrameCodec.isHighPriorityFrame(payload) ? 0 : 1;
+            Outbound message = Outbound.binary(payload, priority, nextOutboundSequence.getAndIncrement());
+            synchronized (queue) {
+                if (queue.size() >= MAX_OUTBOUND_MESSAGES) {
+                    onPhysicalFailure(uri, session, new IOException("WebSocket send queue full"));
+                    return false;
+                }
+                queue.offer(message);
             }
             return true;
         }
@@ -571,17 +580,27 @@ public class MpmWebSocketHub {
                 return;
             }
             if (sendPing) {
-                BlockingQueue<Outbound> queue;
+                PriorityBlockingQueue<Outbound> queue;
                 synchronized (lock) {
                     queue = outbound;
                 }
-                if (queue != null && !queue.offer(Outbound.ping())) {
-                    WebSocketSession session;
-                    synchronized (lock) {
-                        session = physical;
+                if (queue != null) {
+                    boolean queued;
+                    synchronized (queue) {
+                        if (queue.size() >= MAX_OUTBOUND_MESSAGES) {
+                            queued = false;
+                        } else {
+                            queued = queue.offer(Outbound.ping(nextOutboundSequence.getAndIncrement()));
+                        }
                     }
-                    if (session != null) {
-                        onPhysicalFailure(uri, session, new IOException("WebSocket send queue full"));
+                    if (!queued) {
+                        WebSocketSession session;
+                        synchronized (lock) {
+                            session = physical;
+                        }
+                        if (session != null) {
+                            onPhysicalFailure(uri, session, new IOException("WebSocket send queue full"));
+                        }
                     }
                 }
             }

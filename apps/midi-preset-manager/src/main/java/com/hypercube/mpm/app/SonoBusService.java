@@ -78,11 +78,10 @@ public class SonoBusService {
                     lastError = message;
                     return new SonoBusNotFoundException(message);
                 });
-        boolean alignUserSettings = !settings.isSonoBusHeadless();
         try {
-            if (alignUserSettings) {
-                userSettings.alignUdpPort(settings.getSonoBusUdpPort());
-            }
+            // Always prepare the temporary user settings: besides aligning the UDP port, this
+            // clears the cached peer jitter settings so the setup profile defaults apply.
+            userSettings.alignUdpPort(settings.getSonoBusUdpPort());
             File setupFile = setupBuilder.buildSetupFile(settings);
             List<String> command = buildCommand(executable, setupFile, settings);
             log.info("Starting SonoBus: {}", String.join(" ", command));
@@ -110,17 +109,13 @@ public class SonoBusService {
             String message = "SonoBus exited immediately (exit code %d). See %s".formatted(exitCode, logFile.getAbsolutePath());
             lastError = message;
             process = null;
-            if (alignUserSettings) {
-                userSettings.restore();
-            }
+            userSettings.restore();
             throw new IllegalStateException(message);
         } catch (IOException e) {
             String message = "Unable to start SonoBus: " + e.getMessage();
             lastError = message;
             process = null;
-            if (alignUserSettings) {
-                userSettings.restore();
-            }
+            userSettings.restore();
             throw new IllegalStateException(message, e);
         } catch (InterruptedException e) {
             Thread.currentThread()
@@ -128,9 +123,7 @@ public class SonoBusService {
             stop();
             throw new IllegalStateException("Interrupted while starting SonoBus", e);
         } catch (RuntimeException e) {
-            if (alignUserSettings) {
-                userSettings.restore();
-            }
+            userSettings.restore();
             throw e;
         }
     }

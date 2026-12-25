@@ -111,6 +111,12 @@ public class SonoBusUserSettings {
             }
             Element extraState = findOrCreateExtraState(document);
             extraState.setAttribute("UseUdpPort", Integer.toString(udpPort));
+            // SonoBus caches per-peer settings (including jitter buffer mode/size) in
+            // PeerStateCacheMap and reuses them when a peer with the same name joins. The
+            // setup file is loaded with includecache=false, so the only way to let the setup's
+            // defnetbuf/defnetauto defaults apply is to clear the cache in the temporary user
+            // settings file (restored when SonoBus stops).
+            clearPeerCache(document);
             write(document, settingsFile);
             patched = true;
             log.info("SonoBus settings {} aligned on UDP port {}", settingsFile.getAbsolutePath(), udpPort);
@@ -171,6 +177,21 @@ public class SonoBusUserSettings {
         transformer.setOutputProperty(OutputKeys.INDENT, "yes");
         transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
         transformer.transform(new DOMSource(document), new StreamResult(target));
+    }
+
+    private void clearPeerCache(Document document) {
+        Element sonoBus = findSonoBusRoot(document);
+        NodeList caches = sonoBus.getElementsByTagName("PeerStateCacheMap");
+        Element cache;
+        if (caches.getLength() > 0 && caches.item(0) instanceof Element existing) {
+            cache = existing;
+            while (cache.hasChildNodes()) {
+                cache.removeChild(cache.getFirstChild());
+            }
+        } else {
+            cache = document.createElement("PeerStateCacheMap");
+            sonoBus.appendChild(cache);
+        }
     }
 
     private Element findOrCreateExtraState(Document document) {

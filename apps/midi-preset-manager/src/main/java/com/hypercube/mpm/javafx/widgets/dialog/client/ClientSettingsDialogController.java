@@ -3,10 +3,12 @@ package com.hypercube.mpm.javafx.widgets.dialog.client;
 import com.hypercube.mpm.app.SonoBusService;
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.SonoBusClientMode;
+import com.hypercube.mpm.config.SonoBusJitterProfile;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
 import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.mpm.javafx.widgets.dialog.HeadlessModeConverter;
 import com.hypercube.mpm.javafx.widgets.dialog.SonoBusClientModeConverter;
+import com.hypercube.mpm.javafx.widgets.dialog.SonoBusJitterProfileConverter;
 import com.hypercube.mpm.javafx.widgets.dialog.SonoBusServerModeConverter;
 import com.hypercube.mpm.javafx.widgets.dialog.server.ServerSettingsDialogController;
 import com.hypercube.util.javafx.controller.DialogController;
@@ -70,6 +72,8 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     @FXML
     ComboBox<SonoBusClientMode> sonoBusModeCombo;
     @FXML
+    ComboBox<SonoBusJitterProfile> jitterProfileCombo;
+    @FXML
     ComboBox<SonoBusServerMode> serverModeCombo;
     @FXML
     TextField sonoBusServerField;
@@ -112,6 +116,9 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         sonoBusModeCombo.getItems()
                 .setAll(SonoBusClientMode.values());
         sonoBusModeCombo.setConverter(SonoBusClientModeConverter.INSTANCE);
+        jitterProfileCombo.getItems()
+                .setAll(SonoBusJitterProfile.values());
+        jitterProfileCombo.setConverter(SonoBusJitterProfileConverter.INSTANCE);
         serverModeCombo.getItems()
                 .setAll(SonoBusServerMode.values());
         serverModeCombo.setConverter(SonoBusServerModeConverter.INSTANCE);
@@ -128,6 +135,7 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         PropertiesHelper.onChange(webSocketPathField, this::onFormChange);
         PropertiesHelper.onChange(webSocketTlsCheck, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(sonoBusModeCombo, (oldValue, newValue) -> onFormChange());
+        PropertiesHelper.onChange(jitterProfileCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(serverModeCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(sessionNameField, this::onFormChange);
         PropertiesHelper.onChange(passwordField, this::onFormChange);
@@ -159,6 +167,9 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         sonoBusModeCombo.setValue(baseSettings.getSonoBusMode() == null
                 ? SonoBusClientMode.STANDALONE
                 : baseSettings.getSonoBusMode());
+        jitterProfileCombo.setValue(baseSettings.getSonoBusJitterProfile() == null
+                ? SonoBusJitterProfile.LIVE
+                : baseSettings.getSonoBusJitterProfile());
         serverModeCombo.setValue(baseSettings.getSonoBusServerMode() == null
                 ? SonoBusServerMode.PUBLIC
                 : baseSettings.getSonoBusServerMode());
@@ -180,8 +191,14 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
                 hostText(webSocketHostField),
                 webSocketPortField.getText(),
                 webSocketPathField.getText(),
-                webSocketTlsCheck.isSelected());
+                webSocketTlsCheck.isSelected(),
+                currentJitterProfile());
         updateComputedFields();
+    }
+
+    private SonoBusJitterProfile currentJitterProfile() {
+        SonoBusJitterProfile profile = jitterProfileCombo.getValue();
+        return profile == null ? SonoBusJitterProfile.LIVE : profile;
     }
 
     private RemoteTransportMode currentTransport() {

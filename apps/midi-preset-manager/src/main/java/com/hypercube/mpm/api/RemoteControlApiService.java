@@ -86,6 +86,8 @@ public class RemoteControlApiService {
                     .setDeployOnStartup(false);
             Connector connector = server.getConnector();
             connector.setPort(port);
+            // Audio tunnel frames are latency sensitive: do not let Nagle delay small frames.
+            connector.setProperty("tcpNoDelay", "true");
             if (bindAddress != null && !bindAddress.isBlank()) {
                 connector.setProperty("address", bindAddress);
             }
