@@ -14,25 +14,47 @@ on:
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
+    inputs:
+      macos-arm:
+        description: "Also build macOS arm64 (macos-latest) - can wait long in the runner queue"
+        type: boolean
+        default: false
 
 jobs:
+  # The matrix is computed in a lightweight job because the arm64 runner is capacity-constrained
+  # and only requested on demand: pushes and pull requests skip it, a manual dispatch can enable it.
+  # A job-level `if` cannot read the matrix context, hence the dynamic matrix.
+  matrix:
+    name: matrix
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.build.outputs.include }}
+    steps:
+      - name: Build the matrix
+        id: build
+        env:
+          MACOS_ARM: ${{ inputs.macos-arm }}
+        run: |
+          include=$(jq -cn --arg arm "${MACOS_ARM}" '
+            [
+              {os: "windows-latest", label: "windows-latest", "maven-args": ""},
+              {os: "macos-15-intel", label: "macos-intel-latest", "maven-args": "-DskipTests -Posx-intel"}
+            ] + (if $arm == "true" then
+              [{os: "macos-latest", label: "macos-arm-latest", "maven-args": "-DskipTests -Posx-arm"}]
+            else [] end)
+          ')
+          echo "include=${include}" >> "$GITHUB_OUTPUT"
+          echo "Matrix: ${include}"
+
   workshop:
     name: workshop (${{ matrix.label }})
+    needs: matrix
     runs-on: ${{ matrix.os }}
     strategy:
       # One platform failing must not cancel the builds of the others.
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            label: windows-latest
-            maven-args: ""
-          - os: macos-latest
-            label: macos-arm-latest
-            maven-args: "-DskipTests -Posx-arm"
-          - os: macos-15-intel
-            label: macos-intel-latest
-            maven-args: "-DskipTests -Posx-intel"
+        include: ${{ fromJson(needs.matrix.outputs.include) }}
 
     defaults:
       run:
