@@ -32,6 +32,8 @@ public class SonoBusVstDialogController extends DialogController<SonoBusVstDialo
     Label copyStatusLabel;
     @FXML
     Label udpHintLabel;
+    @FXML
+    Label jitterHintLabel;
 
     private Function<String, Boolean> clipboardWriter = SonoBusVstDialogController::writeClipboard;
     private String link = "";
@@ -55,6 +57,8 @@ public class SonoBusVstDialogController extends DialogController<SonoBusVstDialo
         linkField.setText(link);
         udpHintLabel.setText("Optional: in the plug-in Options page (Ctrl+comma), enable \"Use Specific UDP Port\" and set %d."
                 .formatted(safeSettings.getSonoBusUdpPort()));
+        jitterHintLabel.setText("5. Audio jitter buffer: choose the mode that fits your usage on the server "
+                + "participant in the plug-in (Manual, Auto or Auto+).");
         copyLink();
     }
 

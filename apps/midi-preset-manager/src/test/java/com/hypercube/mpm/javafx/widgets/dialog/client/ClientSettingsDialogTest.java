@@ -2,6 +2,7 @@ package com.hypercube.mpm.javafx.widgets.dialog.client;
 
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.SonoBusClientMode;
+import com.hypercube.mpm.config.SonoBusJitterProfile;
 import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.util.javafx.controller.DialogController;
@@ -79,6 +80,7 @@ class ClientSettingsDialogTest {
             assertEquals("10202", controller.sonoBusUdpPortField.getText());
             controller.serverModeCombo.setValue(SonoBusServerMode.PRIVATE);
             assertEquals("192.168.1.10:10999", controller.sonoBusServerField.getText());
+            controller.jitterProfileCombo.setValue(SonoBusJitterProfile.RECORDING);
             controller.passwordField.setText("newpass");
             assertFalse(saveButton.isDisabled());
             saveButton.fire();
@@ -97,6 +99,8 @@ class ClientSettingsDialogTest {
                     .getSessionName());
             assertEquals("newpass", controller.getResult()
                     .getPassword());
+            assertEquals(SonoBusJitterProfile.RECORDING, controller.getResult()
+                    .getSonoBusJitterProfile());
             assertEquals(executablePath, controller.getResult()
                     .getSonoBusExecutable());
         });

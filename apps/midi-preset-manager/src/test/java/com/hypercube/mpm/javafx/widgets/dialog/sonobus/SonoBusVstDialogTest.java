@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SonoBusVstDialogTest {
@@ -48,6 +49,20 @@ class SonoBusVstDialogTest {
                     .replaceAll(".*set ([0-9]+)\\..*", "$1"));
             assertTrue(controller.copyStatusLabel.getText()
                     .contains("Link copied"));
+        });
+    }
+
+    @Test
+    void jitterHintLeavesTheChoiceToTheUserInThePlugin() throws Exception {
+        JavaFxTestSupport.runOnFxThread(() -> {
+            ClientSettings settings = clientSettings();
+            var controller = DialogController.buildDialog(SonoBusVstDialog.class, null, DialogIcon.NONE, false);
+            controller.setClipboardWriter(text -> true);
+            controller.initialize(settings);
+            assertTrue(controller.jitterHintLabel.getText()
+                    .contains("Manual, Auto or Auto+"));
+            assertFalse(controller.jitterHintLabel.getText()
+                    .contains("150 ms"));
         });
     }
 

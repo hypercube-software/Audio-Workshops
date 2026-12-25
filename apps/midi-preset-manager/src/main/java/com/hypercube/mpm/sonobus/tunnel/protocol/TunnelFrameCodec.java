@@ -35,6 +35,26 @@ public class TunnelFrameCodec {
                 && data[2] == VERSION;
     }
 
+    /**
+     * Priority frames (peer audio/chat datagrams and AOO UDP control) can overtake MPM MIDI and
+     * tunnel TCP chunks in the WebSocket send queue. Datagram-like tunnel frames do not require a
+     * strict order relative to the TCP control stream.
+     */
+    public static boolean isHighPriorityFrame(byte[] data) {
+        if (!isTunnelFrame(data)) {
+            return false;
+        }
+        try {
+            FrameType type = FrameType.fromCode(data[3] & 0xFF);
+            return switch (type) {
+                case PEER_BIND, PEER_DATA, PEER_UNBIND, UDP_CTRL -> true;
+                default -> false;
+            };
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     public byte[] encode(TunnelFrame frame) {
         if (frame == null || frame.getType() == null) {
             throw new IllegalArgumentException("Frame and frame type are required");

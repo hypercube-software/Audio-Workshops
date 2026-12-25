@@ -1,6 +1,8 @@
 package com.hypercube.mpm.app;
 
+import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.MpmFolders;
+import com.hypercube.mpm.config.SonoBusJitterProfile;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -67,6 +69,7 @@ public class SonoBusSetupBuilder {
             configureUdpPort(output, sonoBus, settings.getSonoBusUdpPort());
             removeRecentData(sonoBus);
             applyRoleAudioSettings(output, sonoBus, clientMode);
+            applyJitterProfile(output, sonoBus, settings, clientMode);
             Element filterValue = output.createElement("VALUE");
             filterValue.setAttribute("name", "filterStateXML");
             filterValue.appendChild(sonoBus);
@@ -204,6 +207,24 @@ public class SonoBusSetupBuilder {
             setParam(document, sonoBusState, "mastsendmute", "0.0");
             setParam(document, sonoBusState, "mastrecvmute", "0.0");
         }
+    }
+
+    /**
+     * The client receives the synth audio, so the jitter buffer profile applies to the client
+     * setup. It is forced to Manual (defnetauto off) with the profile buffer time in seconds.
+     */
+    private void applyJitterProfile(Document document, Element sonoBusState, SonoBusLaunchSettings settings,
+                                    boolean clientMode) {
+        if (!clientMode) {
+            return;
+        }
+        SonoBusJitterProfile profile = settings instanceof ClientSettings clientSettings
+                && clientSettings.getSonoBusJitterProfile() != null
+                        ? clientSettings.getSonoBusJitterProfile()
+                        : SonoBusJitterProfile.LIVE;
+        setParam(document, sonoBusState, "defnetauto", profile.getAutoMode() + ".0");
+        setParam(document, sonoBusState, "defnetbuf",
+                String.format(Locale.ROOT, "%.3f", profile.getBufferMs() / 1000.0));
     }
 
     private void setParam(Document document, Element sonoBusState, String id, String value) {

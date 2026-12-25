@@ -50,6 +50,10 @@ public class MainModel {
      * True when the standalone client SonoBus process is running.
      */
     private boolean sonoBusClientRunning;
+    /**
+     * True when a remote client session is running with the SonoBus VST plug-in mode.
+     */
+    private boolean sonoBusVstClientRunning;
 
     public static MainModel getObservableInstance() {
         if (observableInstance == null) {

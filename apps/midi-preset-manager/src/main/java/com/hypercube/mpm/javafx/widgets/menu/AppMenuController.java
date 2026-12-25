@@ -110,6 +110,7 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     private ModulationMatrixDialogController modulationMatrixDialog;
     private ModulationMatrixKind modulationMatrixKind;
     private boolean windowsMidiCacheWarningShown;
+    private com.hypercube.mpm.config.ClientSettings activeVstClientSettings;
 
     @PostConstruct
     public void init() {
@@ -122,19 +123,29 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     private void onRemoteClientSessionClosedByServer(String definition) {
         Platform.runLater(() -> {
             log.info("Remote client session gracefully closed by the server ({})", definition);
-            runWithBusyDialog("Closing client", "The server closed the session, stopping SonoBus...", "CloseClient", () -> {
+            boolean vst = remoteAccessSettingsService.getSettings()
+                    .getClient()
+                    .getSonoBusMode() == SonoBusClientMode.VST;
+            String message = vst
+                    ? "The server closed the session, closing the remote session..."
+                    : "The server closed the session, stopping SonoBus...";
+            runWithBusyDialog("Closing client", message, "CloseClient", () -> {
                 try {
                     remoteClientSessionService.disconnect();
                 } catch (RuntimeException e) {
                     log.error("Unable to close the remote session after server shutdown", e);
                 }
-                try {
-                    sonoBusClientService.stop();
-                } catch (RuntimeException e) {
-                    log.error("Unable to stop client SonoBus after server shutdown", e);
+                if (!vst) {
+                    try {
+                        sonoBusClientService.stop();
+                    } catch (RuntimeException e) {
+                        log.error("Unable to stop client SonoBus after server shutdown", e);
+                    }
                 }
             });
+            activeVstClientSettings = null;
             getModel().setSonoBusClientRunning(false);
+            getModel().setSonoBusVstClientRunning(false);
             GenericDialogController.info("Remote session closed",
                     "Your session has been gracefully closed by the server.");
         });
@@ -143,7 +154,9 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     private void onSonoBusClientExited(int exitCode) {
         Platform.runLater(() -> {
             log.warn("SonoBus client process exited unexpectedly (exit code {})", exitCode);
+            activeVstClientSettings = null;
             getModel().setSonoBusClientRunning(false);
+            getModel().setSonoBusVstClientRunning(false);
             runWithBusyDialog("Closing client", "SonoBus stopped, closing the remote session...", "CloseClientAfterExit", () -> {
                 try {
                     remoteClientSessionService.disconnect();
@@ -458,6 +471,8 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
             remoteClientSessionService.connect(settings);
             if (settings.getSonoBusMode() == SonoBusClientMode.VST) {
                 getModel().setSonoBusClientRunning(true);
+                getModel().setSonoBusVstClientRunning(true);
+                activeVstClientSettings = settings;
                 log.info("Remote client session started in VST mode: session '{}', server {}",
                         settings.getSessionName(), settings.resolveSonoBusServer());
                 SonoBusVstDialogController.show(JavaFXApplication.getMainStage(), settings);
@@ -470,6 +485,8 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
                 throw e;
             }
             getModel().setSonoBusClientRunning(true);
+            getModel().setSonoBusVstClientRunning(false);
+            activeVstClientSettings = null;
             String sonoBusError = sonoBusClientService.getLastError();
             if (sonoBusError != null) {
                 GenericDialogController.warn("SonoBus", describeSonoBusError(settings, "Networking > Client settings...", sonoBusError));
@@ -498,15 +515,38 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     }
 
     @FXML
+    public void onMenuShowVstConnection(ActionEvent event) {
+        if (!getModel().isSonoBusVstClientRunning()) {
+            return;
+        }
+        com.hypercube.mpm.config.ClientSettings settings = activeVstClientSettings;
+        if (settings == null) {
+            settings = remoteAccessSettingsService.getSettings()
+                    .getClient()
+                    .copy();
+        }
+        SonoBusVstDialogController.show(JavaFXApplication.getMainStage(), settings);
+    }
+
+    @FXML
     public void onMenuStopSonoBus(ActionEvent event) {
+        boolean vst = remoteAccessSettingsService.getSettings()
+                .getClient()
+                .getSonoBusMode() == SonoBusClientMode.VST;
         AtomicReference<RuntimeException> stopFailure = new AtomicReference<>();
         AtomicReference<RuntimeException> disconnectFailure = new AtomicReference<>();
-        runWithBusyDialog("Stopping client", "Stopping SonoBus and closing the remote session...", "StopClient", () -> {
-            // Stop SonoBus first so it does not try to reconnect to a tunnel that is being closed.
-            try {
-                sonoBusClientService.stop();
-            } catch (RuntimeException e) {
-                stopFailure.set(e);
+        String header = vst ? "Closing client" : "Stopping client";
+        String message = vst
+                ? "Closing the remote MIDI session..."
+                : "Stopping SonoBus and closing the remote session...";
+        runWithBusyDialog(header, message, "StopClient", () -> {
+            if (!vst) {
+                // Stop SonoBus first so it does not try to reconnect to a tunnel that is being closed.
+                try {
+                    sonoBusClientService.stop();
+                } catch (RuntimeException e) {
+                    stopFailure.set(e);
+                }
             }
             try {
                 remoteClientSessionService.disconnect();
@@ -514,7 +554,9 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
                 disconnectFailure.set(e);
             }
         });
+        activeVstClientSettings = null;
         getModel().setSonoBusClientRunning(false);
+        getModel().setSonoBusVstClientRunning(false);
         if (stopFailure.get() != null) {
             log.error("Unable to stop client", stopFailure.get());
             GenericDialogController.error("Unable to stop client", rootCauseMessage(stopFailure.get()));

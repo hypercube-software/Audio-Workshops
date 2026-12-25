@@ -72,6 +72,47 @@ class SpringWebSocketSessionTest {
     }
 
     @Test
+    void audioTunnelFramesOvertakeQueuedMpmFramesButKeepFifoWithinPriority() throws Exception {
+        WebSocketSession physical = mock(WebSocketSession.class);
+        when(physical.getId()).thenReturn("ws-test");
+        when(physical.isOpen()).thenReturn(true);
+        CountDownLatch writeStarted = new CountDownLatch(1);
+        CountDownLatch releaseWrite = new CountDownLatch(1);
+        List<byte[]> written = new CopyOnWriteArrayList<>();
+        doAnswer(invocation -> {
+            WebSocketMessage<?> message = invocation.getArgument(0);
+            ByteBuffer buffer = ((BinaryMessage) message).getPayload();
+            byte[] bytes = new byte[buffer.remaining()];
+            buffer.get(bytes);
+            written.add(bytes);
+            if (written.size() == 1) {
+                writeStarted.countDown();
+                releaseWrite.await(5, TimeUnit.SECONDS);
+            }
+            return null;
+        }).when(physical)
+                .sendMessage(any());
+
+        SpringWebSocketSession session = new SpringWebSocketSession(physical);
+        byte[] mpm1 = new byte[]{1, 1, 1};
+        byte[] mpm2 = new byte[]{2, 2, 2};
+        byte[] audio1 = new com.hypercube.mpm.sonobus.tunnel.protocol.TunnelFrameCodec()
+                .encode(com.hypercube.mpm.sonobus.tunnel.protocol.TunnelFrame.peerData(12001, new byte[]{5}));
+        byte[] audio2 = new com.hypercube.mpm.sonobus.tunnel.protocol.TunnelFrameCodec()
+                .encode(com.hypercube.mpm.sonobus.tunnel.protocol.TunnelFrame.peerData(12001, new byte[]{6}));
+
+        session.sendBinary(mpm1);
+        assertTrue(writeStarted.await(2, TimeUnit.SECONDS));
+        session.sendBinary(mpm2);
+        session.sendBinary(audio1);
+        session.sendBinary(audio2);
+        releaseWrite.countDown();
+
+        await(() -> written.size() == 4, 2000);
+        assertThat(written).containsExactly(mpm1, audio1, audio2, mpm2);
+    }
+
+    @Test
     void gracefulCloseFlushesQueuedFramesBeforeClosingPhysicalSocket() throws Exception {
         WebSocketSession physical = mock(WebSocketSession.class);
         when(physical.getId()).thenReturn("ws-test");
