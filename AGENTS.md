@@ -99,7 +99,7 @@ Gotchas:
 
 ## CI
 
-- `maven.yml` - Maven build (Linux, JDK 25, Node 20)
+- `maven.yml` - Maven build (Windows, macOS Intel, JDK 25, Node 20); macOS arm64 (`macos-latest`) is opt-in, enabled only by the `macos-arm` input of a manual dispatch
 - `release.yml` — Manual release workflow: three platform legs (Windows, macOS arm64, macOS Intel) that always build the artifacts, plus a `release` job that runs only when the `release` input is checked, tags the sources `v<pom version>` and publishes a GitHub release
 - `doc.yml` — Typst books + Docsify site → GitHub Pages
 
