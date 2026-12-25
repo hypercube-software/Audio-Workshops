@@ -86,6 +86,11 @@ public class NetworkServer {
      * server, or when the server could not resolve its public endpoint.
      */
     private volatile String sonoBusPublicServer;
+    /**
+     * True when SonoBus traffic is tunnelled over the MPM WebSocket. Clients must then use their
+     * local tunnel endpoint instead of {@link #sonoBusPublicServer}.
+     */
+    private volatile boolean sonoBusTunnel;
 
     public NetworkServer(NetworkServerConfig config, @Value("${midi.server.password:}") String password) {
         this.config = config;
@@ -196,6 +201,7 @@ public class NetworkServer {
         synchronized (lifecycleLock) {
             shutdown = true;
             sonoBusPublicServer = null;
+            sonoBusTunnel = false;
             closeServerSockets();
             shutdownExecutor();
             disconnectAllSessions();
@@ -421,6 +427,18 @@ public class NetworkServer {
 
     public String getSonoBusPublicServer() {
         return sonoBusPublicServer;
+    }
+
+    /**
+     * Enable or disable the SonoBus-over-WebSocket tunnel advertisement sent to clients in
+     * {@code SESSION_CONFIG}.
+     */
+    public void setSonoBusTunnel(boolean sonoBusTunnel) {
+        this.sonoBusTunnel = sonoBusTunnel;
+    }
+
+    public boolean isSonoBusTunnel() {
+        return sonoBusTunnel;
     }
 
     /**
@@ -717,7 +735,7 @@ public class NetworkServer {
                 } else {
                     List<String> devices = effectiveDeviceNames();
                     log.info("Session query from {} accepted: {} device(s) granted", String.valueOf(connection.remoteAddress()), devices.size());
-                    response = SessionConfigNetworkMessage.ok(activeSessionName, devices, sonoBusPublicServer);
+                    response = SessionConfigNetworkMessage.ok(activeSessionName, devices, sonoBusPublicServer, sonoBusTunnel);
                 }
             }
         }

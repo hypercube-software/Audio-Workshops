@@ -37,14 +37,16 @@
     </rowConstraints>
     <Label styleClass="sectionHeader" text="MPM" GridPane.columnSpan="2" GridPane.rowIndex="0"/>
     <Label text="Server host:" GridPane.rowIndex="1"/>
-    <TextField fx:id="mpmHostField" promptText="server hostname or IP" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+    <ComboBox fx:id="mpmHostField" editable="true" maxWidth="Infinity" promptText="server hostname or IP"
+              GridPane.columnIndex="1" GridPane.rowIndex="1"/>
     <Label text="Server port:" GridPane.rowIndex="2"/>
     <TextField fx:id="mpmPortField" promptText="10192" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
     <Label text="Transport:" GridPane.rowIndex="3"/>
     <ComboBox fx:id="transportCombo" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
     <Label text="WebSocket host:" GridPane.rowIndex="4"/>
-    <TextField fx:id="webSocketHostField" promptText="empty = same as server host" GridPane.columnIndex="1"
-               GridPane.rowIndex="4" disable="${controller.model.directMode}"/>
+    <ComboBox fx:id="webSocketHostField" editable="true" maxWidth="Infinity"
+              promptText="empty = same as server host" GridPane.columnIndex="1"
+              GridPane.rowIndex="4" disable="${controller.model.directMode}"/>
     <Label text="WebSocket port:" GridPane.rowIndex="5"/>
     <TextField fx:id="webSocketPortField" promptText="443" GridPane.columnIndex="1" GridPane.rowIndex="5"
                disable="${controller.model.directMode}"/>

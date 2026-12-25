@@ -12,6 +12,7 @@ import javafx.animation.Timeline;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.GridPane;
@@ -44,12 +45,27 @@ public class ProgressDialogController extends DialogController<ProgressDialog, M
     Label categoryValue;
     @FXML
     Label presetCmdValue;
+    @FXML
+    Button cancelButton;
 
     @Getter
     private boolean attachedToScene;
     @Getter
     @Setter
     private CancelNotifier cancelNotifier;
+
+    /**
+     * Configure the dialog as a non-cancellable busy indicator with an indeterminate progress bar.
+     */
+    public void configureBusy(String header, String message) {
+        runOnJavaFXThread(() -> {
+            textHeader.setText(header);
+            textProgress.setText(message);
+            progressBar.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
+            cancelButton.setVisible(false);
+            cancelButton.setManaged(false);
+        });
+    }
 
     public void updateTextHeader(String msg) {
         runOnJavaFXThread(() -> {

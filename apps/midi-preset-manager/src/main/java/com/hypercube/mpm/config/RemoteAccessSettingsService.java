@@ -14,6 +14,9 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -30,10 +33,16 @@ public class RemoteAccessSettingsService {
     private String defaultPassword;
 
     private RemoteAccessSettings settings;
+    private transient boolean clientIdGenerated;
 
     @PostConstruct
     void load() {
+        clientIdGenerated = false;
         settings = readSettings();
+        if (clientIdGenerated) {
+            // Persist the generated client id so it stays stable across restarts.
+            save();
+        }
     }
 
     public synchronized RemoteAccessSettings getSettings() {
@@ -60,10 +69,13 @@ public class RemoteAccessSettingsService {
         save();
     }
 
+    private static final int MAX_HOST_HISTORY = 20;
+
     public synchronized void save() {
         if (settings == null) {
             return;
         }
+        rememberCurrentHosts(settings);
         File file = MpmFolders.getRemoteAccessFile();
         if (file.getParentFile() != null) {
             try {
@@ -115,6 +127,10 @@ public class RemoteAccessSettingsService {
                 .setPassword(password);
         defaults.getClient()
                 .setPassword(password);
+        defaults.getClient()
+                .setClientId(UUID.randomUUID()
+                        .toString());
+        defaults.setHostHistory(new ArrayList<>());
         return defaults;
     }
 
@@ -184,7 +200,108 @@ public class RemoteAccessSettingsService {
             loaded.getServer()
                     .setSonoBusPublicHost("");
         }
+        if (loaded.getServer()
+                .getTransport() == null) {
+            loaded.getServer()
+                    .setTransport(defaults.getServer()
+                            .getTransport());
+        }
+        sanitizeTunnel(loaded.getClient(), defaults.getClient());
+        sanitizeHostHistory(loaded);
         return loaded;
+    }
+
+    private void sanitizeHostHistory(RemoteAccessSettings loaded) {
+        List<String> history = new ArrayList<>();
+        addHosts(history, loaded.getHostHistory());
+        addHosts(history, currentHosts(loaded));
+        loaded.setHostHistory(history);
+    }
+
+    private void rememberCurrentHosts(RemoteAccessSettings current) {
+        List<String> history = new ArrayList<>();
+        if (current.getHostHistory() != null) {
+            history.addAll(current.getHostHistory());
+        }
+        // Move the hosts of the saved settings to the front, newest first.
+        for (String host : currentHosts(current)) {
+            removeIgnoreCase(history, host);
+            history.add(0, host);
+        }
+        current.setHostHistory(trimHistory(history));
+    }
+
+    private static List<String> currentHosts(RemoteAccessSettings settings) {
+        List<String> hosts = new ArrayList<>();
+        if (settings.getServer() != null) {
+            hosts.add(settings.getServer()
+                    .getMpmHost());
+            hosts.add(settings.getServer()
+                    .getSonoBusPublicHost());
+        }
+        if (settings.getClient() != null) {
+            hosts.add(settings.getClient()
+                    .getMpmHost());
+            hosts.add(settings.getClient()
+                    .getWebSocketHost());
+        }
+        return hosts;
+    }
+
+    private static void addHosts(List<String> target, List<String> hosts) {
+        if (hosts == null) {
+            return;
+        }
+        for (String host : hosts) {
+            if (host == null) {
+                continue;
+            }
+            String trimmed = host.trim();
+            if (trimmed.isEmpty() || containsIgnoreCase(target, trimmed)) {
+                continue;
+            }
+            target.add(trimmed);
+        }
+        while (target.size() > MAX_HOST_HISTORY) {
+            target.remove(target.size() - 1);
+        }
+    }
+
+    private static List<String> trimHistory(List<String> history) {
+        List<String> result = new ArrayList<>();
+        addHosts(result, history);
+        return result;
+    }
+
+    private static boolean containsIgnoreCase(List<String> hosts, String host) {
+        return hosts.stream()
+                .anyMatch(existing -> existing.equalsIgnoreCase(host));
+    }
+
+    private static void removeIgnoreCase(List<String> hosts, String host) {
+        hosts.removeIf(existing -> existing.equalsIgnoreCase(host));
+    }
+
+    private void sanitizeTunnel(ClientSettings client, ClientSettings defaults) {
+        if (client.getClientId() == null || client.getClientId()
+                .isBlank()) {
+            client.setClientId(UUID.randomUUID()
+                    .toString());
+            clientIdGenerated = true;
+        }
+        if (client.getSonoBusTunnelLocalPort() < 1 || client.getSonoBusTunnelLocalPort() > 65535) {
+            client.setSonoBusTunnelLocalPort(defaults.getSonoBusTunnelLocalPort());
+        }
+        if (client.getSonoBusTunnelPeerPort() < 1 || client.getSonoBusTunnelPeerPort() > 65535) {
+            client.setSonoBusTunnelPeerPort(defaults.getSonoBusTunnelPeerPort());
+        }
+        if (client.getSonoBusTunnelMaxPeerPorts() < 1 || client.getSonoBusTunnelMaxPeerPorts() > 1024) {
+            client.setSonoBusTunnelMaxPeerPorts(defaults.getSonoBusTunnelMaxPeerPorts());
+        }
+        if (client.getSonoBusTunnelAdvertiseHost() == null || client.getSonoBusTunnelAdvertiseHost()
+                .isBlank()) {
+            client.setSonoBusTunnelAdvertiseHost(defaults.getSonoBusTunnelAdvertiseHost());
+        }
     }
 
     private void sanitizeSonoBus(SonoBusLaunchSettings loaded, SonoBusLaunchSettings defaults) {

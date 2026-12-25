@@ -26,20 +26,32 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
     private String sessionName;
     private List<String> devices = List.of();
     private String sonoBusServer = "";
+    /**
+     * True when the server tunnels SonoBus (chat and audio) over the MPM WebSocket; the client
+     * must connect SonoBus to its local tunnel endpoint and ignore {@link #sonoBusServer}.
+     */
+    private boolean sonoBusTunnel;
 
     public SessionConfigNetworkMessage(NetWorkMessageOrigin origin, SessionConfigStatus status, String errorMessage,
                                        String sessionName, List<String> devices) {
-        this(origin, status, errorMessage, sessionName, devices, "");
+        this(origin, status, errorMessage, sessionName, devices, "", false);
     }
 
     public SessionConfigNetworkMessage(NetWorkMessageOrigin origin, SessionConfigStatus status, String errorMessage,
                                        String sessionName, List<String> devices, String sonoBusServer) {
+        this(origin, status, errorMessage, sessionName, devices, sonoBusServer, false);
+    }
+
+    public SessionConfigNetworkMessage(NetWorkMessageOrigin origin, SessionConfigStatus status, String errorMessage,
+                                       String sessionName, List<String> devices, String sonoBusServer,
+                                       boolean sonoBusTunnel) {
         super(origin, NetworkMessageType.SESSION_CONFIG, 0L);
         this.status = status;
         this.errorMessage = errorMessage;
         this.sessionName = sessionName;
         this.devices = devices == null ? List.of() : List.copyOf(devices);
         this.sonoBusServer = sonoBusServer == null ? "" : sonoBusServer;
+        this.sonoBusTunnel = sonoBusTunnel;
     }
 
     SessionConfigNetworkMessage(NetWorkMessageOrigin origin) {
@@ -51,8 +63,13 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
     }
 
     public static SessionConfigNetworkMessage ok(String sessionName, List<String> devices, String sonoBusServer) {
+        return ok(sessionName, devices, sonoBusServer, false);
+    }
+
+    public static SessionConfigNetworkMessage ok(String sessionName, List<String> devices, String sonoBusServer,
+                                                 boolean sonoBusTunnel) {
         return new SessionConfigNetworkMessage(NetWorkMessageOrigin.TCP, SessionConfigStatus.OK, null, sessionName, devices,
-                sonoBusServer);
+                sonoBusServer, sonoBusTunnel);
     }
 
     public static SessionConfigNetworkMessage error(SessionConfigStatus status, String sessionName, String errorMessage) {
@@ -76,6 +93,7 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
                 writeString(out, device);
             }
             writeString(out, sonoBusServer);
+            writeInt8(out, sonoBusTunnel ? 1 : 0);
         } catch (IOException e) {
             throw new MidiError(e);
         }
@@ -100,5 +118,8 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
         }
         devices = List.copyOf(names);
         sonoBusServer = readString(in);
+        // Older servers stop after sonoBusServer: EOF means "not tunnelled".
+        int tunnelFlag = in.read();
+        sonoBusTunnel = tunnelFlag == 1;
     }
 }

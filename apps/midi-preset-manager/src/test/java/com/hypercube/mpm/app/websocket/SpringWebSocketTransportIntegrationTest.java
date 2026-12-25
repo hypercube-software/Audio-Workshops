@@ -91,7 +91,7 @@ class SpringWebSocketTransportIntegrationTest {
         context.registerBean(RemoteAccessService.class, () -> mock(RemoteAccessService.class));
         context.registerBean(RemoteAccessSettingsService.class, () -> mock(RemoteAccessSettingsService.class));
         context.register(SpringMpmWebSocketHandler.class, SpringWebSocketServerAdapter.class,
-                SpringWebSocketClientFactory.class, RemoteWebSocketConfig.class);
+                MpmWebSocketHub.class, SpringWebSocketClientFactory.class, RemoteWebSocketConfig.class);
         context.refresh();
         wsServer = context.getBean(WebSocketNetworkServer.class);
 

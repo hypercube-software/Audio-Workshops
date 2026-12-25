@@ -97,6 +97,12 @@ class RemoteAccessSettingsServiceTest {
                     .isLaunchSonoBus());
             assertEquals("192.168.1.10", reloaded.getClient()
                     .getMpmHost());
+            assertEquals(1, reloaded.getHostHistory()
+                    .stream()
+                    .filter("192.168.1.10"::equals)
+                    .count());
+            assertTrue(reloaded.getHostHistory()
+                    .contains("192.168.1.10"));
             assertEquals(10200, reloaded.getClient()
                     .getMpmPort());
             assertEquals(10202, reloaded.getClient()

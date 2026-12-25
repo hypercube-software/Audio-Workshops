@@ -13,6 +13,8 @@ import lombok.Setter;
 @Getter
 @Setter
 public class ClientSettings extends SonoBusLaunchSettings {
+    public static final int DEFAULT_SONOBUS_TUNNEL_LOCAL_PORT = 12000;
+
     /**
      * Host name or IP address of the MPM server to query for the remote synthesizer list.
      */
@@ -44,6 +46,29 @@ public class ClientSettings extends SonoBusLaunchSettings {
      */
     private boolean webSocketTls = true;
     /**
+     * Local TCP+UDP port listened to by the MPM SonoBus tunnel client. SonoBus (standalone or VST)
+     * connects to {@code 127.0.0.1:<this port>} in WebSocket + PRIVATE mode.
+     */
+    private int sonoBusTunnelLocalPort = DEFAULT_SONOBUS_TUNNEL_LOCAL_PORT;
+    /**
+     * First local UDP relay port used to emulate AOO peers through the tunnel (one port per peer).
+     */
+    private int sonoBusTunnelPeerPort = 12001;
+    /**
+     * Number of local UDP relay ports available from {@link #sonoBusTunnelPeerPort}.
+     */
+    private int sonoBusTunnelMaxPeerPorts = 32;
+    /**
+     * Host advertised in the rewritten AOO {@code /aoo/client/peer/join} messages. SonoBus runs on
+     * the same machine as the tunnel client, so loopback works.
+     */
+    private String sonoBusTunnelAdvertiseHost = "127.0.0.1";
+    /**
+     * Stable identifier of this MPM client installation, sent in the SonoBus tunnel HELLO so a
+     * reconnection immediately evicts the previous tunnel session of the same client.
+     */
+    private String clientId = "";
+    /**
      * How SonoBus is used on the client: the standalone application launched by MPM, or the
      * SonoBus plug-in running in the user's DAW.
      */
@@ -70,10 +95,47 @@ public class ClientSettings extends SonoBusLaunchSettings {
         if (getSonoBusServerMode() == SonoBusServerMode.PUBLIC) {
             return PUBLIC_SONOBUS_SERVER;
         }
+        if (isSonoBusTunnelEnabled()) {
+            return formatServer("127.0.0.1", getSonoBusTunnelLocalPort());
+        }
         if (sonoBusServerOverride != null && !sonoBusServerOverride.isBlank()) {
             return sonoBusServerOverride.trim();
         }
         return formatServer(mpmHost, PRIVATE_SONOBUS_PORT);
+    }
+
+    /**
+     * In tunnel mode the client SonoBus must not use the same local UDP port as the server
+     * SonoBus (mpmPort + 2 on the server). When the server SonoBus receives a peer announce, the
+     * client local address is {@code 127.0.0.1:<client UDP port>}; if that port were the server
+     * SonoBus port, the server would select its own socket as the peer and send chat/audio to
+     * itself instead of through the tunnel. The port right after the local peer relay range is
+     * therefore used for the tunneled client.
+     */
+    @Override
+    @JsonIgnore
+    public int getSonoBusUdpPort() {
+        if (isSonoBusTunnelEnabled()) {
+            return getSonoBusTunnelPeerPort() + getSonoBusTunnelMaxPeerPorts();
+        }
+        return super.getSonoBusUdpPort();
+    }
+
+    /**
+     * @return true when SonoBus itself connects to the local MPM tunnel instead of the server
+     *         connection server
+     */
+    @JsonIgnore
+    public boolean isSonoBusTunnelEnabled() {
+        return getTransport() == RemoteTransportMode.WEBSOCKET && getSonoBusServerMode() == SonoBusServerMode.PRIVATE;
+    }
+
+    /**
+     * Local SonoBus connection server endpoint served by the MPM tunnel client.
+     */
+    @JsonIgnore
+    public String getSonoBusTunnelServer() {
+        return formatServer("127.0.0.1", getSonoBusTunnelLocalPort());
     }
 
     /**
@@ -93,6 +155,11 @@ public class ClientSettings extends SonoBusLaunchSettings {
         copy.webSocketPort = webSocketPort;
         copy.webSocketPath = webSocketPath;
         copy.webSocketTls = webSocketTls;
+        copy.sonoBusTunnelLocalPort = sonoBusTunnelLocalPort;
+        copy.sonoBusTunnelPeerPort = sonoBusTunnelPeerPort;
+        copy.sonoBusTunnelMaxPeerPorts = sonoBusTunnelMaxPeerPorts;
+        copy.sonoBusTunnelAdvertiseHost = sonoBusTunnelAdvertiseHost;
+        copy.clientId = clientId;
         copy.sonoBusMode = sonoBusMode;
         copy.sonoBusServerOverride = sonoBusServerOverride;
         return copy;
