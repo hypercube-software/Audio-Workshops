@@ -52,7 +52,8 @@ class ClientSettingsDialogTest {
             assertNotNull(errorLabel);
 
             assertFalse(saveButton.isDisabled());
-            assertEquals("192.168.1.10", controller.mpmHostField.getText());
+            assertEquals("192.168.1.10", controller.mpmHostField.getEditor()
+                    .getText());
             assertEquals("10192", controller.mpmPortField.getText());
             assertEquals("10194", controller.sonoBusUdpPortField.getText());
             assertEquals("aoo.sonobus.net:10998", controller.sonoBusServerField.getText());
@@ -62,12 +63,14 @@ class ClientSettingsDialogTest {
             assertEquals("secret", controller.passwordField.getText());
             assertEquals(executablePath, controller.sonoBusExecutableField.getText());
 
-            controller.mpmHostField.setText("  ");
+            controller.mpmHostField.getEditor()
+                    .setText("  ");
             assertTrue(saveButton.isDisabled());
             assertTrue(errorLabel.isVisible());
             assertEquals("MPM server host is required.", errorLabel.getText());
 
-            controller.mpmHostField.setText("192.168.1.10");
+            controller.mpmHostField.getEditor()
+                    .setText("192.168.1.10");
             controller.mpmPortField.setText("70000");
             assertTrue(saveButton.isDisabled());
             assertTrue(errorLabel.isVisible());
@@ -150,6 +153,37 @@ class ClientSettingsDialogTest {
             assertNotNull(controller.getResult());
             assertEquals(SonoBusClientMode.VST, controller.getResult()
                     .getSonoBusMode());
+        });
+    }
+
+    @Test
+    void hostCombosSuggestPreviousHostNames() throws Exception {
+        JavaFxTestSupport.runOnFxThread(() -> {
+            ClientSettings current = new ClientSettings();
+            current.setMpmHost("192.168.1.10");
+            current.setSessionName("phonic-garden");
+            var controller = DialogController.buildDialog(ClientSettingsDialog.class, null, DialogIcon.NONE, false);
+            var view = controller.getView();
+            controller.initialize(current, java.util.List.of("mpm.phonic-garden.com", "192.168.1.10"));
+            Button saveButton = findButton(view, "Save");
+            assertNotNull(saveButton);
+
+            assertTrue(controller.mpmHostField.getItems()
+                    .contains("mpm.phonic-garden.com"));
+            assertTrue(controller.mpmHostField.getItems()
+                    .contains("192.168.1.10"));
+            assertTrue(controller.webSocketHostField.getItems()
+                    .contains("mpm.phonic-garden.com"));
+
+            controller.mpmHostField.setValue("mpm.phonic-garden.com");
+            controller.webSocketHostField.getEditor()
+                    .setText("ws.phonic-garden.com");
+            saveButton.fire();
+            assertNotNull(controller.getResult());
+            assertEquals("mpm.phonic-garden.com", controller.getResult()
+                    .getMpmHost());
+            assertEquals("ws.phonic-garden.com", controller.getResult()
+                    .getWebSocketHost());
         });
     }
 

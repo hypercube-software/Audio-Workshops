@@ -107,6 +107,13 @@ public class NetworkServerService {
     }
 
     /**
+     * Advertise that SonoBus traffic is tunnelled over the MPM WebSocket in session discovery.
+     */
+    public void setSonoBusTunnel(boolean tunnel) {
+        networkServer.setSonoBusTunnel(tunnel);
+    }
+
+    /**
      * Rebind the active network sessions after the MIDI ports or the device library changed.
      */
     public void refreshActiveSessions() {

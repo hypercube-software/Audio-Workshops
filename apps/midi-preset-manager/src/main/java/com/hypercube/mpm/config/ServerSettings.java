@@ -1,6 +1,7 @@
 package com.hypercube.mpm.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -34,6 +35,12 @@ public class ServerSettings extends SonoBusLaunchSettings {
      * True when MPM starts SonoBus together with the MIDI network server.
      */
     private boolean launchSonoBus = true;
+    /**
+     * Server transport mode. {@code WEBSOCKET} means the server is published through its
+     * WebSocket endpoint (for example Cloudflare Tunnel): with a PRIVATE SonoBus connection server,
+     * SonoBus traffic is tunnelled over that WebSocket and no public IP or inbound port is used.
+     */
+    private RemoteTransportMode transport = RemoteTransportMode.DIRECT;
 
     public ServerSettings() {
         setSonoBusHeadless(false);
@@ -58,8 +65,19 @@ public class ServerSettings extends SonoBusLaunchSettings {
         if (getSonoBusServerMode() == SonoBusServerMode.PUBLIC) {
             return PUBLIC_SONOBUS_SERVER;
         }
+        if (isSonoBusTunnelEnabled()) {
+            return PRIVATE_LOCAL_SONOBUS_SERVER;
+        }
         String host = mpmHost == null ? "" : mpmHost.trim();
         return formatServer(host.isEmpty() ? "127.0.0.1" : host, PRIVATE_SONOBUS_PORT);
+    }
+
+    /**
+     * @return true when the server tunnelled SonoBus traffic over the /mpm WebSocket
+     */
+    @JsonIgnore
+    public boolean isSonoBusTunnelEnabled() {
+        return getTransport() == RemoteTransportMode.WEBSOCKET && getSonoBusServerMode() == SonoBusServerMode.PRIVATE;
     }
 
     public ServerSettings copy() {
@@ -69,6 +87,7 @@ public class ServerSettings extends SonoBusLaunchSettings {
         copy.sonoBusPublicHost = sonoBusPublicHost;
         copy.mpmPort = mpmPort;
         copy.launchSonoBus = launchSonoBus;
+        copy.transport = transport;
         return copy;
     }
 }

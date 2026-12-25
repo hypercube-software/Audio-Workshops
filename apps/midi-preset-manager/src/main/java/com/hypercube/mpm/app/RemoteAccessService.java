@@ -47,6 +47,8 @@ public class RemoteAccessService {
     private final MidiDeviceLibrary midiDeviceLibrary;
     @Autowired(required = false)
     private PublicIpResolver publicIpResolver;
+    @Autowired(required = false)
+    private SonoBusTunnelServerService tunnelServerService;
 
     private volatile ManagedSession session;
     private final List<Consumer<Integer>> sonoBusExitListeners = new CopyOnWriteArrayList<>();
@@ -67,6 +69,9 @@ public class RemoteAccessService {
             return;
         }
         log.error("SonoBus server stopped unexpectedly (exit code {}), stopping remote access", exitCode);
+        if (tunnelServerService != null) {
+            tunnelServerService.stop();
+        }
         networkServerService.stop();
         session = null;
         sonoBusExitListeners.forEach(listener -> {
@@ -123,18 +128,31 @@ public class RemoteAccessService {
         }
         ServerSettings settings = requested.copy();
         Set<String> allowedDevices = scope == ManagedSessionScope.GRANTED ? new HashSet<>(grantedSynths) : null;
-        String sonoBusEndpoint = resolveSonoBusPublicServer(settings);
+        boolean tunnel = settings.isSonoBusTunnelEnabled();
+        String sonoBusEndpoint = tunnel ? null : resolveSonoBusPublicServer(settings);
         try {
             networkServerService.setSonoBusPublicServer(sonoBusEndpoint);
+            networkServerService.setSonoBusTunnel(tunnel);
             networkServerService.start(settings.getMpmPort(), settings.getPassword(), settings.getSessionName(), allowedDevices);
             if (settings.isLaunchSonoBus()) {
                 sonoBusService.start(settings);
                 verifyEmbeddedConnectionServer(settings);
             }
+            if (tunnel) {
+                if (tunnelServerService == null) {
+                    throw new IllegalStateException("The SonoBus tunnel server is not available");
+                }
+                tunnelServerService.start(settings.getSessionName(), settings.getPassword());
+            }
         } catch (RuntimeException e) {
             log.error("Unable to start remote access", e);
+            if (tunnelServerService != null) {
+                tunnelServerService.stop();
+            }
             sonoBusService.stop();
             networkServerService.stop();
+            networkServerService.setSonoBusPublicServer(null);
+            networkServerService.setSonoBusTunnel(false);
             throw e;
         }
         session = new ManagedSession(settings.getSessionName(), settings.getPassword(), scope,
@@ -150,9 +168,13 @@ public class RemoteAccessService {
      * {@link ManagedSession}.
      */
     public synchronized ServerStatus stop() {
+        if (tunnelServerService != null) {
+            tunnelServerService.stop();
+        }
         sonoBusService.stop();
         networkServerService.stop();
         networkServerService.setSonoBusPublicServer(null);
+        networkServerService.setSonoBusTunnel(false);
         session = null;
         log.info("Remote access stopped");
         return getStatus();
@@ -293,8 +315,9 @@ public class RemoteAccessService {
                 throw new IllegalArgumentException(
                         "The SonoBus embedded connection server requires SonoBus to run non-headless (disable headless mode)");
             }
-            if (settings.getMpmHost() == null || settings.getMpmHost()
-                    .isBlank()) {
+            if (!settings.isSonoBusTunnelEnabled()
+                    && (settings.getMpmHost() == null || settings.getMpmHost()
+                            .isBlank())) {
                 throw new IllegalArgumentException(
                         "The MPM server host is required in PRIVATE SonoBus mode so the embedded connection server advertises a reachable address");
             }
@@ -324,6 +347,13 @@ public class RemoteAccessService {
             throw new IllegalStateException("SonoBus embedded connection server stopped listening on "
                     + embeddedEndpoint.host() + ":" + embeddedEndpoint.port()
                     + " after loading its setup. Keep the SonoBus UDP port aligned with the current SonoBus settings.");
+        }
+        if (settings.isSonoBusTunnelEnabled()) {
+            // Full WebSocket tunnel: SonoBus connects locally to the embedded server and every peer
+            // exchange goes through the MPM tunnel, so no public host or NAT loopback is used.
+            log.info("SonoBus embedded connection server is listening on {}:{} (local, WebSocket tunnel enabled)",
+                    embeddedEndpoint.host(), embeddedEndpoint.port());
+            return;
         }
         // The server SonoBus connects to its own embedded server through the public MPM host.
         // This requires TCP/UDP NAT loopback (hairpin) on the router: fail fast with a clear message
@@ -396,6 +426,7 @@ public class RemoteAccessService {
     private String resolveSonoBusPublicServer(ServerSettings settings) {
         if (!settings.isLaunchSonoBus()
                 || settings.getSonoBusServerMode() != com.hypercube.mpm.config.SonoBusServerMode.PRIVATE
+                || settings.isSonoBusTunnelEnabled()
                 || publicIpResolver == null) {
             return null;
         }

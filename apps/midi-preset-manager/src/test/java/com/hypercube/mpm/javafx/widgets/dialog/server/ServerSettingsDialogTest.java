@@ -70,7 +70,8 @@ class ServerSettingsDialogTest {
             controller.serverModeCombo.setValue(SonoBusServerMode.PRIVATE);
             assertEquals("127.0.0.1:10999", controller.sonoBusServerField.getText());
             assertTrue(okButton.isDisabled());
-            controller.mpmHostField.setText("phonic-garden.serverpit.com");
+            controller.mpmHostField.getEditor()
+                    .setText("phonic-garden.serverpit.com");
             assertEquals("phonic-garden.serverpit.com:10999", controller.sonoBusServerField.getText());
             controller.passwordField.setText("newpass");
             controller.sessionNameField.setText("my-session");

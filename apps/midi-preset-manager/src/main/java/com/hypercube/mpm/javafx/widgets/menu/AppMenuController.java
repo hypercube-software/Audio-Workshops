@@ -122,16 +122,18 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     private void onRemoteClientSessionClosedByServer(String definition) {
         Platform.runLater(() -> {
             log.info("Remote client session gracefully closed by the server ({})", definition);
-            try {
-                remoteClientSessionService.disconnect();
-            } catch (RuntimeException e) {
-                log.error("Unable to close the remote session after server shutdown", e);
-            }
-            try {
-                sonoBusClientService.stop();
-            } catch (RuntimeException e) {
-                log.error("Unable to stop client SonoBus after server shutdown", e);
-            }
+            runWithBusyDialog("Closing client", "The server closed the session, stopping SonoBus...", "CloseClient", () -> {
+                try {
+                    remoteClientSessionService.disconnect();
+                } catch (RuntimeException e) {
+                    log.error("Unable to close the remote session after server shutdown", e);
+                }
+                try {
+                    sonoBusClientService.stop();
+                } catch (RuntimeException e) {
+                    log.error("Unable to stop client SonoBus after server shutdown", e);
+                }
+            });
             getModel().setSonoBusClientRunning(false);
             GenericDialogController.info("Remote session closed",
                     "Your session has been gracefully closed by the server.");
@@ -142,11 +144,13 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
         Platform.runLater(() -> {
             log.warn("SonoBus client process exited unexpectedly (exit code {})", exitCode);
             getModel().setSonoBusClientRunning(false);
-            try {
-                remoteClientSessionService.disconnect();
-            } catch (RuntimeException e) {
-                log.error("Unable to close the remote session after SonoBus exit", e);
-            }
+            runWithBusyDialog("Closing client", "SonoBus stopped, closing the remote session...", "CloseClientAfterExit", () -> {
+                try {
+                    remoteClientSessionService.disconnect();
+                } catch (RuntimeException e) {
+                    log.error("Unable to close the remote session after SonoBus exit", e);
+                }
+            });
             if (exitCode != 0) {
                 GenericDialogController.warn("Client stopped",
                         "SonoBus stopped unexpectedly (exit code %d).\nThe client session has been closed.".formatted(exitCode));
@@ -495,19 +499,43 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
 
     @FXML
     public void onMenuStopSonoBus(ActionEvent event) {
-        try {
-            remoteClientSessionService.disconnect();
-        } catch (RuntimeException e) {
-            log.error("Unable to close the remote session", e);
+        AtomicReference<RuntimeException> stopFailure = new AtomicReference<>();
+        AtomicReference<RuntimeException> disconnectFailure = new AtomicReference<>();
+        runWithBusyDialog("Stopping client", "Stopping SonoBus and closing the remote session...", "StopClient", () -> {
+            // Stop SonoBus first so it does not try to reconnect to a tunnel that is being closed.
+            try {
+                sonoBusClientService.stop();
+            } catch (RuntimeException e) {
+                stopFailure.set(e);
+            }
+            try {
+                remoteClientSessionService.disconnect();
+            } catch (RuntimeException e) {
+                disconnectFailure.set(e);
+            }
+        });
+        getModel().setSonoBusClientRunning(false);
+        if (stopFailure.get() != null) {
+            log.error("Unable to stop client", stopFailure.get());
+            GenericDialogController.error("Unable to stop client", rootCauseMessage(stopFailure.get()));
         }
-        try {
-            sonoBusClientService.stop();
-        } catch (RuntimeException e) {
-            log.error("Unable to stop client", e);
-            GenericDialogController.error("Unable to stop client", rootCauseMessage(e));
-        } finally {
-            getModel().setSonoBusClientRunning(false);
+        if (disconnectFailure.get() != null) {
+            log.error("Unable to close the remote session", disconnectFailure.get());
         }
+    }
+
+    /**
+     * Run a potentially blocking stop operation off the JavaFX thread while showing a modal busy
+     * dialog, so the window stays responsive and does not look frozen.
+     */
+    private void runWithBusyDialog(String header, String message, String threadName, Runnable work) {
+        ProgressDialogController dlg = DialogController.buildDialog(ProgressDialog.class,
+                JavaFXApplication.getMainStage(), DialogIcon.NONE, true);
+        dlg.configureBusy(header, message);
+        runLongTaskWithDialog(dlg, new LongWork<Void>(threadName, () -> {
+            work.run();
+            return null;
+        }));
     }
 
     private void scheduleSonoBusErrorCheck(java.util.function.Supplier<String> errorSupplier, String settingsMenu) {
@@ -550,7 +578,9 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
         var settings = ServerSettingsDialogController.ask(JavaFXApplication.getMainStage(),
                 remoteAccessSettingsService.getSettings()
                         .getServer(),
-                "Save");
+                "Save",
+                remoteAccessSettingsService.getSettings()
+                        .getHostHistory());
         if (settings.isEmpty()) {
             return;
         }
@@ -567,7 +597,9 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     public void onMenuClientSettings(ActionEvent event) {
         var settings = ClientSettingsDialogController.ask(JavaFXApplication.getMainStage(),
                 remoteAccessSettingsService.getSettings()
-                        .getClient());
+                        .getClient(),
+                remoteAccessSettingsService.getSettings()
+                        .getHostHistory());
         if (settings.isEmpty()) {
             return;
         }
@@ -582,11 +614,17 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
 
     @FXML
     public void onMenuStopServer(ActionEvent event) {
-        try {
-            remoteAccessService.stop();
-        } catch (RuntimeException e) {
-            log.error("Unable to stop remote access", e);
-            GenericDialogController.error("Unable to stop remote access", rootCauseMessage(e));
+        AtomicReference<RuntimeException> failure = new AtomicReference<>();
+        runWithBusyDialog("Stopping server", "Stopping the remote access session and SonoBus...", "StopServer", () -> {
+            try {
+                remoteAccessService.stop();
+            } catch (RuntimeException e) {
+                failure.set(e);
+            }
+        });
+        if (failure.get() != null) {
+            log.error("Unable to stop remote access", failure.get());
+            GenericDialogController.error("Unable to stop remote access", rootCauseMessage(failure.get()));
         }
     }
 

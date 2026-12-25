@@ -15,6 +15,7 @@ import com.hypercube.util.javafx.controller.JavaFXSpringController;
 import com.hypercube.util.javafx.model.ModelHelper;
 import com.hypercube.util.javafx.view.properties.PropertiesHelper;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
+import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
@@ -27,6 +28,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 @JavaFXSpringController
@@ -51,13 +54,13 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     };
 
     @FXML
-    TextField mpmHostField;
+    ComboBox<String> mpmHostField;
     @FXML
     TextField mpmPortField;
     @FXML
     ComboBox<RemoteTransportMode> transportCombo;
     @FXML
-    TextField webSocketHostField;
+    ComboBox<String> webSocketHostField;
     @FXML
     TextField webSocketPortField;
     @FXML
@@ -89,8 +92,12 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     private ClientSettings baseSettings;
 
     public static Optional<ClientSettings> ask(Window owner, ClientSettings current) {
+        return ask(owner, current, List.of());
+    }
+
+    public static Optional<ClientSettings> ask(Window owner, ClientSettings current, List<String> hostHistory) {
         var dlg = DialogController.buildDialog(ClientSettingsDialog.class, owner, DialogIcon.NONE, true);
-        dlg.initialize(current);
+        dlg.initialize(current, hostHistory);
         dlg.showAndWait();
         return Optional.ofNullable(dlg.getResult());
     }
@@ -111,10 +118,12 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         headlessCombo.getItems()
                 .setAll(Boolean.FALSE, Boolean.TRUE);
         headlessCombo.setConverter(HeadlessModeConverter.INSTANCE);
-        PropertiesHelper.onChange(mpmHostField, this::onFormChange);
+        PropertiesHelper.onChange(mpmHostField.getEditor(), this::onFormChange);
+        PropertiesHelper.onChange(mpmHostField, (oldValue, newValue) -> onHostSelection(mpmHostField, newValue));
         PropertiesHelper.onChange(mpmPortField, this::onFormChange);
         PropertiesHelper.onChange(transportCombo, (oldValue, newValue) -> onFormChange());
-        PropertiesHelper.onChange(webSocketHostField, this::onFormChange);
+        PropertiesHelper.onChange(webSocketHostField.getEditor(), this::onFormChange);
+        PropertiesHelper.onChange(webSocketHostField, (oldValue, newValue) -> onHostSelection(webSocketHostField, newValue));
         PropertiesHelper.onChange(webSocketPortField, this::onFormChange);
         PropertiesHelper.onChange(webSocketPathField, this::onFormChange);
         PropertiesHelper.onChange(webSocketTlsCheck, (oldValue, newValue) -> onFormChange());
@@ -128,11 +137,15 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     }
 
     public void initialize(ClientSettings current) {
+        initialize(current, List.of());
+    }
+
+    public void initialize(ClientSettings current, List<String> hostHistory) {
         baseSettings = current == null ? new ClientSettings() : current.copy();
-        mpmHostField.setText(baseSettings.getMpmHost() == null ? "" : baseSettings.getMpmHost());
+        initializeHostCombo(mpmHostField, hostHistory, baseSettings.getMpmHost());
         mpmPortField.setText(Integer.toString(baseSettings.getMpmPort()));
         transportCombo.setValue(baseSettings.getTransport() == null ? RemoteTransportMode.DIRECT : baseSettings.getTransport());
-        webSocketHostField.setText(baseSettings.getWebSocketHost() == null ? "" : baseSettings.getWebSocketHost());
+        initializeHostCombo(webSocketHostField, hostHistory, baseSettings.getWebSocketHost());
         webSocketPortField.setText(Integer.toString(baseSettings.getWebSocketPort()));
         webSocketPathField.setText(baseSettings.getWebSocketPath() == null ? "/mpm" : baseSettings.getWebSocketPath());
         webSocketTlsCheck.setSelected(baseSettings.isWebSocketTls());
@@ -154,7 +167,7 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
 
     private void onFormChange() {
         getModel().updateFromDraft(
-                mpmHostField.getText(),
+                hostText(mpmHostField),
                 mpmPortField.getText(),
                 sessionNameField.getText(),
                 passwordField.getText(),
@@ -164,7 +177,7 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
                 Boolean.TRUE.equals(headlessCombo.getValue()),
                 sonoBusExecutableField.getText(),
                 currentTransport(),
-                webSocketHostField.getText(),
+                hostText(webSocketHostField),
                 webSocketPortField.getText(),
                 webSocketPathField.getText(),
                 webSocketTlsCheck.isSelected());
@@ -189,18 +202,73 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     private void updateComputedFields() {
         Integer port = parsePort(mpmPortField.getText());
         if (port != null) {
-            sonoBusUdpPortField.setText(Integer.toString(port + 2));
+            if (currentServerMode() == SonoBusServerMode.PRIVATE
+                    && currentTransport() == RemoteTransportMode.WEBSOCKET) {
+                sonoBusUdpPortField.setText(Integer.toString(baseSettings.getSonoBusTunnelPeerPort()
+                        + baseSettings.getSonoBusTunnelMaxPeerPorts()));
+            } else {
+                sonoBusUdpPortField.setText(Integer.toString(port + 2));
+            }
         } else {
             sonoBusUdpPortField.setText("");
         }
         if (currentServerMode() == SonoBusServerMode.PUBLIC) {
             sonoBusServerField.setText(SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER);
+        } else if (currentTransport() == RemoteTransportMode.WEBSOCKET) {
+            sonoBusServerField.setText("127.0.0.1:" + ClientSettings.DEFAULT_SONOBUS_TUNNEL_LOCAL_PORT);
         } else {
-            String host = mpmHostField.getText() == null ? "" : mpmHostField.getText().trim();
+            String host = hostText(mpmHostField).trim();
             sonoBusServerField.setText(host.isEmpty()
                     ? ""
                     : host + ":" + SonoBusLaunchSettings.PRIVATE_SONOBUS_PORT);
         }
+    }
+
+    private void onHostSelection(ComboBox<String> combo, String newValue) {
+        if (newValue != null && combo.getEditor() != null) {
+            combo.getEditor()
+                    .setText(newValue);
+        }
+        onFormChange();
+    }
+
+    private static void initializeHostCombo(ComboBox<String> combo, List<String> hostHistory, String currentValue) {
+        List<String> items = new ArrayList<>();
+        if (hostHistory != null) {
+            for (String host : hostHistory) {
+                if (host != null && !host.isBlank() && containsIgnoreCase(items, host.trim())) {
+                    continue;
+                }
+                if (host != null && !host.isBlank()) {
+                    items.add(host.trim());
+                }
+            }
+        }
+        String current = currentValue == null ? "" : currentValue.trim();
+        if (!current.isEmpty() && !containsIgnoreCase(items, current)) {
+            items.add(0, current);
+        }
+        combo.setItems(FXCollections.observableArrayList(items));
+        combo.setValue(current.isEmpty() ? null : current);
+        combo.getEditor()
+                .setText(current);
+    }
+
+    private static String hostText(ComboBox<String> combo) {
+        if (combo == null) {
+            return "";
+        }
+        String text = combo.getEditor() == null ? null : combo.getEditor()
+                .getText();
+        if (text == null) {
+            text = combo.getValue();
+        }
+        return text == null ? "" : text;
+    }
+
+    private static boolean containsIgnoreCase(List<String> values, String value) {
+        return values.stream()
+                .anyMatch(existing -> existing.equalsIgnoreCase(value));
     }
 
     private Integer parsePort(String value) {

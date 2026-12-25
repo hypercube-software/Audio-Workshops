@@ -50,7 +50,8 @@ Only `mpmHost` and `mpmPort` are entered by the user; the other ports and the co
 | `mpmPort` | `10192` | TCP and UDP port of the MPM MIDI network server (1 to 65533) |
 | `apiPort` (derived) | `mpmPort + 1` | TCP port of the HTTP control API, listening on all interfaces (LAN only) |
 | `sonoBusUdpPort` (derived) | `mpmPort + 2` | UDP audio port, applied in headless and non-headless mode |
-| `sonoBusServerMode` | `PUBLIC` | `PUBLIC` uses `aoo.sonobus.net:10998`; `PRIVATE` uses `<mpmHost>:10999` (embedded SonoBus connection server listening on all interfaces) |
+| `sonoBusServerMode` | `PUBLIC` | `PUBLIC` uses `aoo.sonobus.net:10998`; `PRIVATE` uses `<mpmHost>:10999` in direct mode and `127.0.0.1:10999` through the WebSocket tunnel in `WEBSOCKET` mode |
+| `transport` | `DIRECT` | Server transport: `DIRECT` (also serves `/mpm`) or `WEBSOCKET` (publish `/mpm` through Cloudflare; with `PRIVATE` SonoBus mode, all SonoBus traffic is tunnelled) |
 | `sessionName` | empty | SonoBus group name for a manual start; required |
 | `password` | empty | Session password used by MPM and SonoBus for a manual start |
 | `launchSonoBus` | `true` | Launch SonoBus with the server |
@@ -116,14 +117,12 @@ The client discovers the synthesizers to activate with one TCP exchange on the M
    (`host:port`) the client must use in `PRIVATE` SonoBus mode. It is empty when SonoBus is
    disabled, uses the public AOO server, or when no public endpoint could be determined.
 
-   The server resolves this endpoint when a session starts: the `server.sonoBusPublicHost`
+   The server resolves this endpoint only in direct mode: the `server.sonoBusPublicHost`
    setting wins when set (IP address, DDNS hostname, optionally with a port); otherwise MPM
-   detects its public IPv4 address (cached for a few minutes) and appends port `10999`. In
-   WebSocket mode this gives the client the server's real public SonoBus address instead of the
-   Cloudflare hostname, without putting it in the client settings. The client applies the
-   endpoint as a non-persisted runtime override; when the field is empty it keeps deriving
-   `<mpmHost>:10999`. This is not an anonymity feature: authorized clients and SonoBus peers can
-   still observe the server IP.
+   detects its public IPv4 address (cached for a few minutes) and appends port `10999`. The
+   client applies the endpoint as a non-persisted runtime override; when the field is empty it
+   keeps deriving `<mpmHost>:10999`. In full WebSocket mode (see below) no endpoint is advertised
+   and the client never falls back to a direct SonoBus connection.
 
 UDP is only used for time-critical MIDI events; configuration never travels over UDP.
 
@@ -320,6 +319,95 @@ when the last remote port closes. If the WebSocket is lost, the transport reconn
 reopens every active session; a server `CLOSE_SESSION` remains a graceful close per session.
 `QUERY_SESSION` discovery uses the same WebSocket endpoint.
 
+### Full WebSocket tunnel (SonoBus over the same WebSocket)
+
+With `transport: WEBSOCKET` **and** `sonoBusServerMode: PRIVATE` on both server and client, MPM
+tunnels the whole SonoBus protocol (TCP control, UDP control, chat and audio) on the same
+WebSocket as the MPM MIDI protocol. The client then only connects to Cloudflare and to
+`127.0.0.1`: the server public IP is never advertised nor used, and no inbound port
+(`10192`, `10994`, `10999`, `55207`) has to be opened.
+
+Server side (`Server Settings` has the same `Transport` choice as the client):
+
+- MPM binds the SonoBus connection server to `127.0.0.1:10999` (`-c 127.0.0.1:10999`) and does
+  not resolve or advertise its public IPv4; the embedded-server check stays local and the NAT
+  loopback (hairpin) check is skipped.
+- `SESSION_CONFIG` carries `sonoBusTunnel = true` and an empty `sonoBusServer`.
+
+Client side:
+
+- MPM starts an embedded equivalent of SonoBusTunnel: it listens on `127.0.0.1:12000` TCP+UDP
+  (`sonoBusTunnelLocalPort`) and allocates local UDP relay ports from `12001`
+  (`sonoBusTunnelPeerPort`, `sonoBusTunnelMaxPeerPorts` = 32) for each announced AOO peer.
+- SonoBus standalone is launched with `-c 127.0.0.1:12000`; in VST mode the share link also
+  points to `127.0.0.1:12000`. AOO `/aoo/client/peer/join` messages are rewritten so chat and
+  audio datagrams always go to the local relay ports.
+- The client SonoBus UDP port is derived as `sonoBusTunnelPeerPort + sonoBusTunnelMaxPeerPorts`
+  (12033 by default) instead of `mpmPort + 2` (10194). The server SonoBus still uses
+  `mpmPort + 2`; if the client used the same port, the server-side SonoBus would see the
+  client local address as `127.0.0.1:10194`, its own socket, select it as the peer and send
+  its own chat/audio to itself instead of through the tunnel. In VST mode the plug-in must be
+  given the same tunnel UDP port (displayed in the connection details).
+- If the server does not advertise `sonoBusTunnel`, the client fails with a clear error instead
+  of falling back to the direct endpoint.
+
+Multiplexing protocol and behaviour:
+
+- One WebSocket per client session carries both protocols. MPM messages start with a
+  `NetworkMessageType` ordinal (0..6); tunnel frames start with the `ST` magic
+  (`'S' 'T'`, version 1, type, flowId, payload), so incoming binary frames are demultiplexed
+  without changing the MPM wire format.
+- Before any other tunnel frame, the client sends a tunnel `HELLO` frame carrying the session
+  name and password; the server enables the tunnel only for valid credentials and answers
+  `ERROR` otherwise.
+- A tunnel session never closes the shared WebSocket. The client only sends a WebSocket ping
+  when no traffic (MPM or SonoBus) has been observed for 30 s, well below Cloudflare's ~100 s
+  idle timeout; continuous audio or MIDI therefore suppresses the ping.
+- The tunnel has its own application-level heartbeat (`PING`/`PONG` frames): the client sends a
+  tunnel `PING` whenever it has not sent any tunnel frame for 10 s (so a client that only
+  receives audio still proves it is alive); the server answers `PONG`. The server closes any
+  tunnel session with no inbound frame for ~45 s. This releases the underlying TCP connection
+  to the embedded SonoBus connection server (`127.0.0.1:10999`) and prevents ghost peers when a
+  client disappears behind Cloudflare.
+- The client settings carry a stable `clientId` (auto-generated UUID, persisted in
+  `remote-access.yaml`) sent in the tunnel `HELLO`. When a client reconnects with the same
+  `clientId`, the server immediately evicts its previous tunnel session (closing its SonoBus
+  TCP connection and WebSocket) before opening the new one.
+- Server-side WebSocket sends are queued per session and written by a dedicated virtual thread;
+  a slow or dead client can no longer block a MIDI listener thread inside a WebSocket write.
+  The client hub also closes a connection whose keepalive ping gets no pong/activity within
+  10 s.
+- All frames are sent through one per-session queue/writer. WebSocket is reliable and ordered,
+  so a large MIDI/SysEx transfer can delay audio (head-of-line blocking); frames stay small (TCP
+  chunks are 16 KiB) and the direct mode remains available when lowest latency is required.
+
+Settings summary:
+
+```yaml
+server:
+  transport: "WEBSOCKET"
+  mpmPort: 10192
+  sonoBusServerMode: "PRIVATE"
+  sonoBusHeadless: false
+  launchSonoBus: true
+client:
+  mpmHost: "mpm.phonic-garden.com"
+  transport: "WEBSOCKET"
+  webSocketPort: 443
+  webSocketPath: "/mpm"
+  webSocketTls: true
+  sonoBusServerMode: "PRIVATE"
+  # optional advanced tunnel settings (defaults shown)
+  sonoBusTunnelLocalPort: 12000
+  sonoBusTunnelPeerPort: 12001
+  sonoBusTunnelMaxPeerPorts: 32
+  sonoBusTunnelAdvertiseHost: "127.0.0.1"
+  # stable client id, auto-generated and persisted on first load
+  clientId: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+```
+
+`sonoBusServerMode: PUBLIC` keeps using `aoo.sonobus.net` on both sides and is not tunneled.
+
 ### Implementation notes
 
 - `midi-workshop-api` owns the abstractions: `NetworkConnection` / `NetworkServerConnection`
@@ -329,3 +417,8 @@ reopens every active session; a server `CLOSE_SESSION` remains a graceful close 
   Spring or Java-WebSocket dependency.
 - `midi-preset-manager` provides the Spring WebSocket adapters (server handler mapped on
   `/mpm`, client via `StandardWebSocketClient`). No CLI adapter is provided yet.
+- `midi-preset-manager` also embeds the SonoBus tunnel (`com.hypercube.mpm.sonobus.tunnel`):
+  SLIP/OSC AOO `peer/join` rewriting, local peer relay sockets and the server-side relay. The
+  client hub (`app.websocket.MpmWebSocketHub`) owns the single physical WebSocket and
+  demultiplexes MPM and tunnel frames; `SonoBusTunnelClientService` and
+  `SonoBusTunnelServerService` attach the two ends. No external tunnel process or jar is used.
