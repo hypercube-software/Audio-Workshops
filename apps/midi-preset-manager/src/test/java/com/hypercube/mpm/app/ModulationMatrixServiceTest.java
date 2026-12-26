@@ -2,6 +2,9 @@ package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.ModulationMatrix;
+import com.hypercube.mpm.config.MpmDataFolder;
+import com.hypercube.mpm.config.MpmFolders;
+import com.hypercube.mpm.config.MpmSettingsService;
 import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.midi.MidiRouter;
 import com.hypercube.mpm.midi.ModulationBinding;
@@ -15,6 +18,7 @@ import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.ControllerValueType;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceController;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,10 +59,15 @@ class ModulationMatrixServiceTest {
     ProjectConfiguration configuration;
     MidiDeviceDefinition sourceDevice;
     MidiDeviceDefinition targetDevice;
+    MpmSettingsService settingsService;
     ModulationMatrixService service;
+    String previousDataFolder;
 
     @BeforeEach
     void setUp() {
+        previousDataFolder = System.getProperty(MpmDataFolder.PROPERTY_DATA_FOLDER);
+        System.setProperty(MpmDataFolder.PROPERTY_DATA_FOLDER, tempDir.toString());
+        settingsService = spy(new MpmSettingsService());
         configuration = new ProjectConfiguration();
         sourceDevice = device("MPK-261",
                 controller("Modulation", "01", 0, 127),
@@ -69,7 +79,16 @@ class ModulationMatrixServiceTest {
         org.mockito.Mockito.lenient().when(library.getDevice("Micron")).thenReturn(java.util.Optional.of(targetDevice));
         configuration.setMidiDeviceLibrary(library);
         when(configurationService.getProjectConfiguration()).thenReturn(configuration);
-        service = new ModulationMatrixService(configurationService, midiRouter);
+        service = new ModulationMatrixService(configurationService, midiRouter, settingsService);
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (previousDataFolder == null) {
+            System.clearProperty(MpmDataFolder.PROPERTY_DATA_FOLDER);
+        } else {
+            System.setProperty(MpmDataFolder.PROPERTY_DATA_FOLDER, previousDataFolder);
+        }
     }
 
     @Test
@@ -87,11 +106,12 @@ class ModulationMatrixServiceTest {
 
         service.save(draft);
 
-        verify(configurationService).saveConfig();
+        assertTrue(Files.isRegularFile(MpmFolders.getSettingsFile()
+                .toPath()));
         verify(midiRouter).refreshModulationMatrices();
-        assertEquals(1, configuration.getModulationMatrices()
+        assertEquals(1, settingsService.getModulationMatrices()
                 .size());
-        ModulationMatrix matrix = configuration.getModulationMatrices()
+        ModulationMatrix matrix = settingsService.getModulationMatrices()
                 .getFirst();
         assertEquals("MPK-261", matrix.getSourceDevice());
         assertEquals("Micron", matrix.getTargetDevice());
@@ -115,9 +135,9 @@ class ModulationMatrixServiceTest {
 
         service.save(draft);
 
-        assertEquals(1, configuration.getModulationMatrices()
+        assertEquals(1, settingsService.getModulationMatrices()
                 .size());
-        ModulationMatrix matrix = configuration.getModulationMatrices()
+        ModulationMatrix matrix = settingsService.getModulationMatrices()
                 .getFirst();
         assertEquals(List.of(Map.of("Modulation", "Filter Cutoff [SYSEX]")),
                 matrix.getMappings());
@@ -126,9 +146,9 @@ class ModulationMatrixServiceTest {
     @Test
     void failedDiskSaveRestoresThePreviousMatrixAndSkipsRefresh() {
         ModulationMatrix previous = new ModulationMatrix("MPK-261", "Micron", List.of(Map.of("Modulation", "VCA Attack")));
-        configuration.setModulationMatrices(List.of(previous));
-        doThrow(new RuntimeException("disk full")).when(configurationService)
-                .saveConfig();
+        settingsService.setModulationMatrices(List.of(previous));
+        doThrow(new RuntimeException("disk full")).when(settingsService)
+                .save();
         MidiDeviceController source = ModulationMatrixResolver.findControllerByName(sourceDevice, "Modulation");
         MidiDeviceController target = ModulationMatrixResolver.findControllerByName(targetDevice, "FM 1");
         ModulationMatrixDraft draft = new ModulationMatrixDraft(
@@ -140,7 +160,7 @@ class ModulationMatrixServiceTest {
 
         assertThrows(RuntimeException.class, () -> service.save(draft));
 
-        assertEquals(List.of(previous), configuration.getModulationMatrices());
+        assertEquals(List.of(previous), settingsService.getModulationMatrices());
     }
 
     @Test
@@ -174,9 +194,9 @@ class ModulationMatrixServiceTest {
 
         service.save(draft);
 
-        assertEquals(1, configuration.getModulationMatrices()
+        assertEquals(1, settingsService.getModulationMatrices()
                 .size());
-        ModulationMatrix matrix = configuration.getModulationMatrices()
+        ModulationMatrix matrix = settingsService.getModulationMatrices()
                 .getFirst();
         assertEquals(List.of(Map.of("Modulation", "FM 1"), Map.of("Modulation", "VCA Attack")),
                 matrix.getMappings());
@@ -206,7 +226,7 @@ class ModulationMatrixServiceTest {
 
         service.preview(draft);
 
-        ModulationMatrix matrix = configuration.getModulationMatrices()
+        ModulationMatrix matrix = settingsService.getModulationMatrices()
                 .stream()
                 .filter(candidate -> candidate.getSourceDevice()
                         .equals("MPK-261"))
@@ -230,7 +250,7 @@ class ModulationMatrixServiceTest {
         when(library.getDevice("Micron")).thenReturn(Optional.of(targetDevice));
         configuration.setSelectedInputs(List.of("MPK-261", "Micron"));
         configuration.setSelectedOutput("Micron");
-        configuration.setModulationMatrices(List.of(
+        settingsService.setModulationMatrices(List.of(
                 new ModulationMatrix("MPK-261", "MPK-261", List.of(Map.of("Modulation", "Expression"))),
                 new ModulationMatrix("MPK-261", "Micron", List.of(Map.of("Modulation", "FM 1"))),
                 new ModulationMatrix("MPK-261", "Empty", List.of(Map.of("Modulation", "FM 1")))));
@@ -265,7 +285,7 @@ class ModulationMatrixServiceTest {
         when(library.getDevices()).thenReturn(Map.of("Micron", targetDevice, "DAW", dawDevice));
         configuration.setSelectedInputs(List.of("MPK-261"));
         configuration.setSelectedOutput("Micron");
-        configuration.setModulationMatrices(List.of(
+        settingsService.setModulationMatrices(List.of(
                 new ModulationMatrix("DAW", "Micron", List.of(Map.of("Modulation", "FM 1")))));
 
         ModulationMatrixDraft draft = service.loadDraft(com.hypercube.mpm.midi.ModulationMatrixKind.DAW);
@@ -290,7 +310,7 @@ class ModulationMatrixServiceTest {
         when(library.getDevice("DAW")).thenReturn(Optional.of(dawDevice));
         when(library.getDevices()).thenReturn(Map.of("MPK-261", sourceDevice, "Micron", targetDevice, "DAW", dawDevice));
         ModulationMatrix dawMatrix = new ModulationMatrix("DAW", "Micron", List.of(Map.of("Modulation", "VCA Attack")));
-        configuration.setModulationMatrices(List.of(dawMatrix));
+        settingsService.setModulationMatrices(List.of(dawMatrix));
         configuration.setSelectedInputs(List.of("MPK-261"));
         configuration.setSelectedOutput("Micron");
         MidiDeviceController source = ModulationMatrixResolver.findControllerByName(sourceDevice, "Modulation");
@@ -305,9 +325,9 @@ class ModulationMatrixServiceTest {
 
         service.save(draft);
 
-        assertEquals(2, configuration.getModulationMatrices()
+        assertEquals(2, settingsService.getModulationMatrices()
                 .size());
-        assertTrue(configuration.getModulationMatrices()
+        assertTrue(settingsService.getModulationMatrices()
                 .stream()
                 .anyMatch(matrix -> matrix.getSourceDevice()
                         .equals("DAW") && matrix.asMap()
@@ -326,7 +346,7 @@ class ModulationMatrixServiceTest {
         when(library.getDevice("Micron")).thenReturn(Optional.of(targetDevice));
         configuration.setSelectedInputs(List.of("MPK-261"));
         configuration.setSelectedOutput("Micron");
-        configuration.setModulationMatrices(List.of(
+        settingsService.setModulationMatrices(List.of(
                 new ModulationMatrix("MPK-261", "Micron", List.of(
                         Map.of("Deleted Source", "FM 1"),
                         Map.of("Modulation", "Deleted Target"),
@@ -357,7 +377,7 @@ class ModulationMatrixServiceTest {
                 List.of(Map.of("Modulation", "FM 1")));
         ModulationMatrix dawMatrix = new ModulationMatrix("DAW", "Micron",
                 List.of(Map.of("Modulation", "VCA Attack")));
-        configuration.setModulationMatrices(List.of(originalMatrix, dawMatrix));
+        settingsService.setModulationMatrices(List.of(originalMatrix, dawMatrix));
         MidiDeviceController learned = new MidiDeviceController(ControllerValueType.CC, "New CC", "14", 0, 127);
         MidiDeviceController targetAttack = ModulationMatrixResolver.findControllerByName(targetDevice, "VCA Attack");
         ModulationParameter sourceParameter = new ModulationParameter("MPK-261", learned);
@@ -370,12 +390,12 @@ class ModulationMatrixServiceTest {
 
         service.preview(draft);
 
-        assertTrue(configuration.getModulationMatrices()
+        assertTrue(settingsService.getModulationMatrices()
                 .stream()
                 .anyMatch(matrix -> matrix.getSourceDevice()
                         .equals("MPK-261") && matrix.asMap()
                                 .equals(Map.of("New CC", "VCA Attack"))));
-        assertTrue(configuration.getModulationMatrices()
+        assertTrue(settingsService.getModulationMatrices()
                 .stream()
                 .anyMatch(matrix -> matrix.getSourceDevice()
                         .equals("DAW") && matrix.asMap()
@@ -388,14 +408,14 @@ class ModulationMatrixServiceTest {
 
         service.cancelPreview();
 
-        assertEquals(2, configuration.getModulationMatrices()
+        assertEquals(2, settingsService.getModulationMatrices()
                 .size());
-        assertTrue(configuration.getModulationMatrices()
+        assertTrue(settingsService.getModulationMatrices()
                 .stream()
                 .anyMatch(matrix -> matrix.getSourceDevice()
                         .equals("MPK-261") && matrix.asMap()
                                 .equals(Map.of("Modulation", "FM 1"))));
-        assertTrue(configuration.getModulationMatrices()
+        assertTrue(settingsService.getModulationMatrices()
                 .stream()
                 .anyMatch(matrix -> matrix.getSourceDevice()
                         .equals("DAW") && matrix.asMap()
@@ -434,7 +454,7 @@ class ModulationMatrixServiceTest {
         assertEquals("Raw In", temporary.getInputMidiDevice());
         assertEquals(1, temporary.getControllers()
                 .size());
-        assertTrue(configuration.getModulationMatrices()
+        assertTrue(settingsService.getModulationMatrices()
                 .stream()
                 .anyMatch(matrix -> matrix.getSourceDevice()
                         .equals("Raw In") && matrix.asMap()
@@ -455,7 +475,7 @@ class ModulationMatrixServiceTest {
                 List.of(new ModulationBinding(source, target)));
 
         assertThrows(MidiConfigError.class, () -> service.save(draft));
-        assertTrue(configuration.getModulationMatrices()
+        assertTrue(settingsService.getModulationMatrices()
                 .isEmpty());
     }
 
@@ -474,7 +494,7 @@ class ModulationMatrixServiceTest {
 
         service.save(draft);
 
-        assertEquals(Map.of("Mod Wheel", "FM 1"), configuration.getModulationMatrices()
+        assertEquals(Map.of("Mod Wheel", "FM 1"), settingsService.getModulationMatrices()
                 .getFirst()
                 .asMap());
         assertTrue(sourceDevice.getControllers()
@@ -515,7 +535,7 @@ class ModulationMatrixServiceTest {
         assertEquals(1, created.getValue()
                 .getControllers()
                 .size());
-        assertEquals(Map.of("CC 0x14", "FM 1"), configuration.getModulationMatrices()
+        assertEquals(Map.of("CC 0x14", "FM 1"), settingsService.getModulationMatrices()
                 .getFirst()
                 .asMap());
     }

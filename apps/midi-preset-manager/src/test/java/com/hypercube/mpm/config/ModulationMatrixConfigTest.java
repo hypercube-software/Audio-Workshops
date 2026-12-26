@@ -18,7 +18,7 @@ class ModulationMatrixConfigTest {
 
     @Test
     void writesAndReadsTheRequestedYamlFormat() {
-        ProjectConfiguration configuration = new ProjectConfiguration();
+        MpmSettings configuration = new MpmSettings();
         Map<String, String> modulation = new LinkedHashMap<>();
         modulation.put("Modulation", "FM 1");
         Map<String, String> expression = new LinkedHashMap<>();
@@ -41,7 +41,7 @@ class ModulationMatrixConfigTest {
         assertTrue(yaml.indexOf("sourceDevice:") < yaml.indexOf("targetDevice:"), yaml);
         assertTrue(yaml.indexOf("targetDevice:") < yaml.indexOf("mappings:"), yaml);
 
-        ProjectConfiguration parsed = mapper.readValue(yaml, ProjectConfiguration.class);
+        MpmSettings parsed = mapper.readValue(yaml, MpmSettings.class);
         assertNotNull(parsed.getModulationMatrices());
         assertEquals(1, parsed.getModulationMatrices()
                 .size());
@@ -58,7 +58,7 @@ class ModulationMatrixConfigTest {
 
     @Test
     void writesAndReadsOneToSeveralMappings() {
-        ProjectConfiguration configuration = new ProjectConfiguration();
+        MpmSettings configuration = new MpmSettings();
         configuration.setModulationMatrices(List.of(
                 new ModulationMatrix("MPK-261", "Micron", List.of(
                         Map.of("Modulation", "FM 1"),
@@ -69,7 +69,7 @@ class ModulationMatrixConfigTest {
                 .build();
         String yaml = mapper.writeValueAsString(configuration);
 
-        ProjectConfiguration parsed = mapper.readValue(yaml, ProjectConfiguration.class);
+        MpmSettings parsed = mapper.readValue(yaml, MpmSettings.class);
         ModulationMatrix matrix = parsed.getModulationMatrices()
                 .getFirst();
         assertEquals(List.of(Map.of("Modulation", "FM 1"), Map.of("Modulation", "VCA Attack")),

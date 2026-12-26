@@ -63,6 +63,7 @@ class DevicesPortsMergeTest {
         when(configurationService.getProjectConfiguration()).thenReturn(cfg);
         DevicesPortsDialogController controller = new DevicesPortsDialogController();
         controller.configurationService = configurationService;
+        controller.mpmSettingsService = mock(com.hypercube.mpm.config.MpmSettingsService.class);
         controller.pendingMerges.put(source, target);
 
         assertTrue(controller.applyPendingMerges(cfg, tempDir.toFile()));

@@ -2,6 +2,7 @@ package com.hypercube.mpm.midi;
 
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.ModulationMatrix;
+import com.hypercube.mpm.config.MpmSettingsService;
 import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.mpm.midi.group.MidiOutPortGroup;
 import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
@@ -70,6 +71,7 @@ public class MidiRouter {
      * Configuration, especially, {@link MidiDeviceLibrary}
      */
     private final ConfigurationService configurationService;
+    private final MpmSettingsService mpmSettingsService;
     /**
      * Active DAW input bindings, keyed by the target device name.
      */
@@ -146,8 +148,9 @@ public class MidiRouter {
     public record MidiActivityEvent(MidiActivityDirection direction, String name) {
     }
 
-    public MidiRouter(ConfigurationService configurationService, MidiBandwidthService bandwidthService) {
+    public MidiRouter(ConfigurationService configurationService, MpmSettingsService mpmSettingsService, MidiBandwidthService bandwidthService) {
         this.configurationService = configurationService;
+        this.mpmSettingsService = mpmSettingsService;
         this.devicePassThrough = new MidiOutPortGroup(configurationService, "device passthrough", null, null);
         this.inputsPassThrough = new MidiOutPortGroup(configurationService, "inputs passthrough", this::onInputsPassthroughOpen, this::onInputsPassThroughClosed);
         this.liveOutputSender = new MidiLiveOutputSender(bandwidthService);
@@ -623,9 +626,7 @@ public class MidiRouter {
     }
 
     private List<ModulationMatrix> currentModulationMatrices() {
-        return Optional.ofNullable(configurationService.getProjectConfiguration()
-                        .getModulationMatrices())
-                .orElse(List.of());
+        return mpmSettingsService.getModulationMatrices();
     }
 
     public void terminate() {
@@ -739,8 +740,7 @@ public class MidiRouter {
                 .getDevice(MidiDeviceDefinition.DAW_DEVICE_NAME)
                 .ifPresent(dawDevice -> sources.values()
                         .forEach(src -> src.addSecondaryOutputTransformer(midiOutPort, dawDevice, controllerMessageListener,
-                                Optional.ofNullable(cfg.getModulationMatrices())
-                                        .orElse(List.of()))));
+                                mpmSettingsService.getModulationMatrices())));
     }
 
     /**

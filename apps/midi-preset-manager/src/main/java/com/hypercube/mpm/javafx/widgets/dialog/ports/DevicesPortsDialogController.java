@@ -4,6 +4,7 @@ import com.hypercube.mpm.app.MidiPortsRefreshService;
 import com.hypercube.mpm.app.RemoteClientSessionService;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.DeviceControllersYaml;
+import com.hypercube.mpm.config.MpmSettingsService;
 import com.hypercube.mpm.javafx.error.ApplicationError;
 import com.hypercube.mpm.midi.MidiRouter;
 import com.hypercube.mpm.midi.MidiRouter.MidiActivityDirection;
@@ -80,6 +81,8 @@ import java.util.stream.Collectors;
 public class DevicesPortsDialogController extends DialogController<DevicesPortsDialog, Void> {
     @Autowired
     ConfigurationService configurationService;
+    @Autowired
+    MpmSettingsService mpmSettingsService;
     @Autowired
     MidiPortsRefreshService midiPortsRefreshService;
     @Autowired
@@ -698,7 +701,8 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
             cfg.getMidiDeviceLibrary()
                     .getDevices()
                     .remove(source.getDeviceName());
-            cfg.mergeDevice(sourceName, targetName, controllerRenames);
+            cfg.mergeDevice(sourceName, targetName);
+            mpmSettingsService.mergeDeviceInMatrices(sourceName, targetName, controllerRenames);
             merged = true;
         }
         pendingMerges.clear();
@@ -787,6 +791,7 @@ public class DevicesPortsDialogController extends DialogController<DevicesPortsD
                 .getDevices()
                 .put(newName, device);
         cfg.renameDevice(oldName, newName);
+        mpmSettingsService.renameDeviceInMatrices(oldName, newName);
     }
 
     private boolean validate() {

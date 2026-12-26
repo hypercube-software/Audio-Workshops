@@ -42,9 +42,6 @@ class ProjectConfigurationTest {
         configuration.setSelectedDevicePassThroughOutputs(List.of("Old"));
         Patch patch = new Patch(null, "Old", "Voice", "Bank", "Patch", "Category", "01", null, 0, 0);
         configuration.setSelectedPatches(new java.util.ArrayList<>(List.of(patch)));
-        configuration.setModulationMatrices(new java.util.ArrayList<>(List.of(
-                new ModulationMatrix("Old", "Other", List.of(java.util.Map.of("A", "B"))),
-                new ModulationMatrix("Other", "Old", List.of(java.util.Map.of("C", "D"))))));
 
         configuration.renameDevice("Old", "New");
 
@@ -55,12 +52,6 @@ class ProjectConfigurationTest {
         assertEquals("New", configuration.getSelectedPatches()
                 .getFirst()
                 .getDevice());
-        assertEquals("New", configuration.getModulationMatrices()
-                .get(0)
-                .getSourceDevice());
-        assertEquals("New", configuration.getModulationMatrices()
-                .get(1)
-                .getTargetDevice());
         // The YAML serializer uses the shared list indentation.
         String yaml = MpmYaml.builder()
                 .build()
@@ -69,26 +60,26 @@ class ProjectConfigurationTest {
     }
 
     @Test
-    void mergeDevicePreservesOneToSeveralMappings() {
-        ProjectConfiguration configuration = new ProjectConfiguration();
-        configuration.setModulationMatrices(new java.util.ArrayList<>(List.of(
-                new ModulationMatrix("Old", "Target", List.of(
-                        java.util.Map.of("OldCtl", "T1"),
-                        java.util.Map.of("OldCtl", "T2"))),
-                new ModulationMatrix("New", "Target", List.of(
-                        java.util.Map.of("OtherCtl", "T3"))))));
+    void deprecatedGlobalSettingsAreIgnoredWhenLoadingAnOldProject() {
+        YAMLMapper mapper = YAMLMapper.builder()
+                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+                .build();
+        String yaml = """
+                modulationMatrices:
+                  - sourceDevice: "MPK-261"
+                    targetDevice: "Micron"
+                    mappings:
+                      - Modulation: "FM 1"
+                selectedOutput: "Micron"
+                totalRecallOnStart: false
+                """;
 
-        configuration.mergeDevice("Old", "New", java.util.Map.of("OldCtl", "Renamed"));
+        ProjectConfiguration parsed = mapper.readValue(yaml, ProjectConfiguration.class);
 
-        assertEquals(1, configuration.getModulationMatrices()
-                .size());
-        ModulationMatrix merged = configuration.getModulationMatrices()
-                .getFirst();
-        assertEquals("New", merged.getSourceDevice());
-        assertEquals(List.of(java.util.Map.of("Renamed", "T1"),
-                        java.util.Map.of("Renamed", "T2"),
-                        java.util.Map.of("OtherCtl", "T3")),
-                merged.getMappings());
+        assertEquals("Micron", parsed.getSelectedOutput());
+        String saved = mapper.writeValueAsString(parsed);
+        assertTrue(!saved.contains("modulationMatrices"), saved);
+        assertTrue(!saved.contains("totalRecallOnStart"), saved);
     }
 
     @Test

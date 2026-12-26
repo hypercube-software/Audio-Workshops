@@ -8,6 +8,7 @@ import com.hypercube.mpm.api.RemoteControlApiService;
 import com.hypercube.mpm.app.MidiPortsRefreshService;
 import com.hypercube.mpm.app.NetworkServerService;
 import com.hypercube.mpm.app.PatchesManager;
+import com.hypercube.mpm.app.ProjectLoadNotifier;
 import com.hypercube.mpm.app.RemoteAccessService;
 import com.hypercube.mpm.app.RemoteClientSessionService;
 import com.hypercube.mpm.app.RemoteSessionException;
@@ -16,6 +17,7 @@ import com.hypercube.mpm.app.SonoBusNotFoundException;
 import com.hypercube.mpm.app.WindowsMidiCache;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.MpmFolders;
+import com.hypercube.mpm.config.MpmSettingsService;
 import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.config.RemoteAccessSettingsService;
 import com.hypercube.mpm.config.SonoBusClientMode;
@@ -87,6 +89,10 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     DeviceToolBox deviceToolBox;
     @Autowired
     ConfigurationService configurationService;
+    @Autowired
+    MpmSettingsService mpmSettingsService;
+    @Autowired
+    ProjectLoadNotifier projectLoadNotifier;
     @Autowired
     DeviceStateManager deviceStateManager;
     @Autowired
@@ -188,15 +194,12 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
     }
 
     private void refreshTotalRecallOnStartMenu() {
-        menuTotalRecallOnStart.setSelected(configurationService.getProjectConfiguration()
-                .isTotalRecallOnStart());
+        menuTotalRecallOnStart.setSelected(mpmSettingsService.isTotalRecallOnStart());
     }
 
     @FXML
     public void onMenuTotalRecallOnStart(ActionEvent event) {
-        configurationService.getProjectConfiguration()
-                .setTotalRecallOnStart(menuTotalRecallOnStart.isSelected());
-        configurationService.saveConfig();
+        mpmSettingsService.setTotalRecallOnStart(menuTotalRecallOnStart.isSelected());
     }
 
     @FXML
@@ -351,7 +354,7 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
             configurationService.setConfigFile(selectedFile);
             configurationService.loadConfig();
             deviceStateManager.restoreProjectFromConfig();
-            refreshTotalRecallOnStartMenu();
+            projectLoadNotifier.projectLoaded();
         }
     }
 

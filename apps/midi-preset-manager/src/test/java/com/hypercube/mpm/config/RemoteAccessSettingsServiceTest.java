@@ -17,7 +17,8 @@ class RemoteAccessSettingsServiceTest {
         String previous = System.getProperty(MpmDataFolder.PROPERTY_DATA_FOLDER);
         System.setProperty(MpmDataFolder.PROPERTY_DATA_FOLDER, tempDir.toString());
         try {
-            RemoteAccessSettingsService first = new RemoteAccessSettingsService();
+            MpmSettingsService firstSettings = new MpmSettingsService();
+            RemoteAccessSettingsService first = new RemoteAccessSettingsService(firstSettings);
             RemoteAccessSettings settings = first.getSettings();
             assertEquals(10192, settings.getServer()
                     .getMpmPort());
@@ -63,15 +64,13 @@ class RemoteAccessSettingsServiceTest {
                     .setSonoBusMode(SonoBusClientMode.VST);
             first.update(updated);
 
-            Path file = MpmFolders.getRemoteAccessFile()
+            Path file = MpmFolders.getSettingsFile()
                     .toPath();
-            assertEquals("networking", file.getParent()
-                    .getFileName()
-                    .toString());
-            assertEquals("remote-access.yml", file.getFileName()
+            assertEquals("mpm-settings.yml", file.getFileName()
                     .toString());
             assertTrue(Files.isRegularFile(file));
             String yaml = Files.readString(file);
+            assertTrue(yaml.contains("remoteAccess:"), yaml);
             assertTrue(yaml.contains("server:"), yaml);
             assertTrue(yaml.contains("client:"), yaml);
             assertTrue(yaml.contains("phonic-garden"), yaml);
@@ -81,7 +80,7 @@ class RemoteAccessSettingsServiceTest {
             assertFalse(yaml.contains("apiPort:"), yaml);
             assertFalse(yaml.contains("sonoBusUdpPort:"), yaml);
 
-            RemoteAccessSettingsService second = new RemoteAccessSettingsService();
+            RemoteAccessSettingsService second = new RemoteAccessSettingsService(new MpmSettingsService());
             RemoteAccessSettings reloaded = second.getSettings();
             assertEquals("secret", reloaded.getServer()
                     .getPassword());
@@ -158,57 +157,4 @@ class RemoteAccessSettingsServiceTest {
         }
     }
 
-    @Test
-    void migratesTheLegacyFlatConfiguration(@TempDir Path tempDir) throws Exception {
-        String previous = System.getProperty(MpmDataFolder.PROPERTY_DATA_FOLDER);
-        System.setProperty(MpmDataFolder.PROPERTY_DATA_FOLDER, tempDir.toString());
-        try {
-            Path file = MpmFolders.getRemoteAccessFile()
-                    .toPath();
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, """
-                    mpmPort: 10200
-                    apiPort: 10201
-                    password: "legacy"
-                    sessionName: "phonic-garden"
-                    launchSonoBus: false
-                    sonoBusHeadless: false
-                    sonoBusUdpPort: 55333
-                    sonoBusUsername: "MPM"
-                    sonoBusServer: "aoo.sonobus.net:10998"
-                    sonoBusExecutable: ""
-                    sonoBusSetupFile: ""
-                    allowedSynths:
-                      - Mininova
-                    """);
-            RemoteAccessSettings settings = new RemoteAccessSettingsService()
-                    .getSettings();
-            assertEquals(10200, settings.getServer()
-                    .getMpmPort());
-            assertEquals(10201, settings.getServer()
-                    .getApiPort());
-            assertEquals("legacy", settings.getServer()
-                    .getPassword());
-            assertEquals("phonic-garden", settings.getServer()
-                    .getSessionName());
-            assertFalse(settings.getServer()
-                    .isLaunchSonoBus());
-            assertFalse(settings.getServer()
-                    .isSonoBusHeadless());
-            assertEquals(10202, settings.getServer()
-                    .getSonoBusUdpPort());
-            assertEquals(ServerAccessMode.DIRECT, settings.getServer()
-                    .getMode());
-            assertEquals("phonic-garden", settings.getClient()
-                    .getSessionName());
-            assertEquals("", settings.getClient()
-                    .getSonoBusServer());
-        } finally {
-            if (previous == null) {
-                System.clearProperty(MpmDataFolder.PROPERTY_DATA_FOLDER);
-            } else {
-                System.setProperty(MpmDataFolder.PROPERTY_DATA_FOLDER, previous);
-            }
-        }
-    }
 }

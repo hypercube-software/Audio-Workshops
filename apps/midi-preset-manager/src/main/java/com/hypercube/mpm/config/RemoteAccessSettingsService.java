@@ -1,32 +1,27 @@
 package com.hypercube.mpm.config;
 
-import com.hypercube.mpm.javafx.error.ApplicationError;
 import jakarta.annotation.PostConstruct;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.MapperFeature;
-import tools.jackson.dataformat.yaml.YAMLMapper;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Load and persist the remote access settings ({@code remote-access.yaml}).
- * <p>The configuration is split into {@code server} and {@code client} sections. Old flat
- * configuration files are migrated to the new structure when loaded.</p>
+ * Load and persist the remote access settings stored in the {@code remoteAccess} section of
+ * {@code mpm-settings.yml}.
+ * <p>The configuration is split into {@code server} and {@code client} sections.</p>
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class RemoteAccessSettingsService {
+    private final MpmSettingsService mpmSettingsService;
+
     @Value("${midi.server.port:10192}")
     private int defaultMpmPort;
     @Value("${midi.server.password:}")
@@ -36,9 +31,17 @@ public class RemoteAccessSettingsService {
     private transient boolean clientIdGenerated;
 
     @PostConstruct
-    void load() {
+    synchronized void load() {
         clientIdGenerated = false;
-        settings = readSettings();
+        RemoteAccessSettings stored = mpmSettingsService.getRemoteAccessSettings();
+        if (stored == null) {
+            settings = defaultSettings();
+            mpmSettingsService.setRemoteAccessSettings(settings);
+            save();
+            return;
+        }
+        settings = sanitize(stored);
+        mpmSettingsService.setRemoteAccessSettings(settings);
         if (clientIdGenerated) {
             // Persist the generated client id so it stays stable across restarts.
             save();
@@ -47,7 +50,7 @@ public class RemoteAccessSettingsService {
 
     public synchronized RemoteAccessSettings getSettings() {
         if (settings == null) {
-            settings = readSettings();
+            load();
         }
         return settings;
     }
@@ -76,43 +79,9 @@ public class RemoteAccessSettingsService {
             return;
         }
         rememberCurrentHosts(settings);
-        File file = MpmFolders.getRemoteAccessFile();
-        if (file.getParentFile() != null) {
-            try {
-                Files.createDirectories(file.getParentFile()
-                        .toPath());
-            } catch (IOException e) {
-                throw new ApplicationError(e);
-            }
-        }
-        var mapper = MpmYaml.builder()
-                .disable(MapperFeature.DETECT_PARAMETER_NAMES)
-                .build();
-        mapper.writeValue(file, settings);
-        log.debug("Remote access settings saved to {}", file.getAbsolutePath());
-    }
-
-    private RemoteAccessSettings readSettings() {
-        File file = MpmFolders.getRemoteAccessFile();
-        if (file.exists() && file.length() > 0) {
-            var mapper = YAMLMapper.builder()
-                    .disable(MapperFeature.DETECT_PARAMETER_NAMES)
-                    .build();
-            try {
-                JsonNode root = mapper.readTree(file);
-                RemoteAccessSettings loaded;
-                if (root.has("server") || root.has("client")) {
-                    loaded = mapper.treeToValue(root, RemoteAccessSettings.class);
-                } else {
-                    loaded = migrateLegacy(mapper.treeToValue(root, LegacySettings.class));
-                }
-                log.info("Remote access settings loaded from {}", file.getAbsolutePath());
-                return sanitize(loaded);
-            } catch (RuntimeException e) {
-                log.warn("Unable to read {}, using defaults", file.getAbsolutePath(), e);
-            }
-        }
-        return defaultSettings();
+        mpmSettingsService.setRemoteAccessSettings(settings);
+        mpmSettingsService.save();
+        log.debug("Remote access settings saved");
     }
 
     private RemoteAccessSettings defaultSettings() {
@@ -328,62 +297,4 @@ public class RemoteAccessSettingsService {
         }
     }
 
-    private RemoteAccessSettings migrateLegacy(LegacySettings legacy) {
-        RemoteAccessSettings settings = defaultSettings();
-        if (legacy == null) {
-            return settings;
-        }
-        ServerSettings server = settings.getServer();
-        ClientSettings client = settings.getClient();
-        if (legacy.getMpmPort() > 0) {
-            server.setMpmPort(legacy.getMpmPort());
-        }
-        if (legacy.getPassword() != null) {
-            server.setPassword(legacy.getPassword());
-            client.setPassword(legacy.getPassword());
-        }
-        if (legacy.getSessionName() != null) {
-            server.setSessionName(legacy.getSessionName());
-            client.setSessionName(legacy.getSessionName());
-        }
-        if (legacy.getSonoBusHeadless() != null) {
-            server.setSonoBusHeadless(legacy.getSonoBusHeadless());
-            client.setSonoBusHeadless(legacy.getSonoBusHeadless());
-        }
-        if (legacy.getSonoBusUsername() != null && !legacy.getSonoBusUsername()
-                .isBlank()) {
-            server.setSonoBusUsername(legacy.getSonoBusUsername());
-            client.setSonoBusUsername(legacy.getSonoBusUsername());
-        }
-        if (legacy.getSonoBusExecutable() != null) {
-            server.setSonoBusExecutable(legacy.getSonoBusExecutable());
-            client.setSonoBusExecutable(legacy.getSonoBusExecutable());
-        }
-        if (legacy.getSonoBusSetupFile() != null) {
-            server.setSonoBusSetupFile(legacy.getSonoBusSetupFile());
-            client.setSonoBusSetupFile(legacy.getSonoBusSetupFile());
-        }
-        if (legacy.getLaunchSonoBus() != null) {
-            server.setLaunchSonoBus(legacy.getLaunchSonoBus());
-        }
-        return settings;
-    }
-
-    /**
-     * Shape of the flat {@code remote-access.yaml} written by earlier versions.
-     */
-    @Getter
-    @Setter
-    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
-    private static class LegacySettings {
-        private int mpmPort = 10192;
-        private String password = "";
-        private String sessionName = "";
-        private Boolean launchSonoBus = true;
-        private Boolean sonoBusHeadless = true;
-        private String sonoBusUsername = "MPM";
-        private String sonoBusServer = "";
-        private String sonoBusExecutable = "";
-        private String sonoBusSetupFile = "";
-    }
 }

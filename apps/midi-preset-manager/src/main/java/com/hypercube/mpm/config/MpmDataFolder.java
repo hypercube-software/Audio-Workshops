@@ -41,8 +41,8 @@ public class MpmDataFolder {
     public static final String LOGS_FOLDER = "logs";
     public static final String NETWORKING_FOLDER = "networking";
     public static final String FAVORITES_FILE = "favorite-patches.yml";
+    public static final String SETTINGS_FILE = "mpm-settings.yml";
     public static final String CONFIG_FILE = "mpm-config.mpm";
-    public static final String REMOTE_ACCESS_FILE = "remote-access.yml";
     public static final String SONOBUS_SERVER_SETUP_FILE = "sonobus-mpm-server.sonobus";
     public static final String SONOBUS_CLIENT_SETUP_FILE = "sonobus-mpm-client.sonobus";
     public static final String SONOBUS_USER_SETTINGS_BACKUP_FILE = "sonobus-user-settings.backup";
@@ -52,7 +52,7 @@ public class MpmDataFolder {
     public static final String APPLICATION_FOLDER_NAME = "MidiPresetManager";
 
     /**
-     * @return the folder holding the user settings: favorites, project configuration and logs
+     * @return the folder holding the user data: settings, favorites, project configuration and logs
      */
     public File getDataFolder() {
         return getExplicitDataFolder().orElseGet(() -> isPackaged() ? getPlatformDataFolder() : getCodeSourceFolder());
@@ -74,8 +74,8 @@ public class MpmDataFolder {
         return new File(getDataFolder(), CONFIG_FILE);
     }
 
-    public File getRemoteAccessFile() {
-        return new File(getNetworkingFolder(), REMOTE_ACCESS_FILE);
+    public File getSettingsFile() {
+        return new File(getDataFolder(), SETTINGS_FILE);
     }
 
     public File getSonoBusServerSetupFile() {

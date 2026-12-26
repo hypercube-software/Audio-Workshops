@@ -61,6 +61,7 @@ C:\Program Files\MidiPresetManager\        program files, read-only
 ```
 %LOCALAPPDATA%\MidiPresetManager\          user data, writable
     mpm-config.mpm                         project configuration
+    mpm-settings.yml                       global settings: total recall, modulation matrices, remote access
     favorite-patches.yml                   favorite patches
     devices-library\                       device definitions and the patches of the user
     logs\
@@ -68,7 +69,6 @@ C:\Program Files\MidiPresetManager\        program files, read-only
         sonobus-server.log                 SonoBus log when MPM runs the server
         sonobus-client.log                 SonoBus log when MPM runs the client
     networking\
-        remote-access.yml                  server and client networking settings
         sonobus-mpm-server.sonobus         generated SonoBus setup for the server
         sonobus-mpm-client.sonobus         generated SonoBus setup for the client
 ```
@@ -91,6 +91,7 @@ and *File > Open device library folder* open these two folders in the file manag
 ```
 ~/Library/Application Support/MidiPresetManager/    user data, writable
     mpm-config.mpm
+    mpm-settings.yml
     favorite-patches.yml
     devices-library/
     logs/
@@ -98,7 +99,6 @@ and *File > Open device library folder* open these two folders in the file manag
         sonobus-server.log
         sonobus-client.log
     networking/
-        remote-access.yml
         sonobus-mpm-server.sonobus
         sonobus-mpm-client.sonobus
 ```

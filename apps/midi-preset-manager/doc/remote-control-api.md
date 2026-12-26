@@ -2,8 +2,8 @@
 
 MPM can run the MIDI network server and the official SonoBus application on the server side,
 and can launch SonoBus and query a remote MPM server on the client side. Settings are stored in
-`networking/remote-access.yml` in the MPM user data folder with two sections: `server` and
-`client`.
+the `remoteAccess` section of `mpm-settings.yml` in the MPM user data folder, with two sub-sections:
+`server` and `client`.
 
 ## Managed session
 
@@ -20,7 +20,7 @@ returns `409 Conflict`. To change the session name, password, mode or scope, sto
 and start a new one: there is no hot password rotation endpoint.
 
 Server settings edited through the menu or through the control API are persisted in
-`remote-access.yml` at the same place. Only the session scope (`ALL`/`GRANTED`) and the
+the `remoteAccess` section of `mpm-settings.yml`. Only the session scope (`ALL`/`GRANTED`) and the
 `grantedSynths` list are ephemeral: after a scoped API session is stopped, a later manual
 start is unscoped again.
 
@@ -344,7 +344,7 @@ direct SonoBus ports (`10999` TCP+UDP and `mpmPort + 2` UDP).
 
 ### Client side
 
-In `remote-access.yaml`, configure the WebSocket endpoint separately from the direct port:
+In the `remoteAccess.client` section of `mpm-settings.yml`, configure the WebSocket endpoint separately from the direct port:
 
 ```yaml
 client:
@@ -414,7 +414,7 @@ Multiplexing protocol and behaviour:
   to the embedded SonoBus connection server (`127.0.0.1:10999`) and prevents ghost peers when a
   client disappears behind a WebSocket proxy.
 - The client settings carry a stable `clientId` (auto-generated UUID, persisted in
-  `remote-access.yaml`) sent in the tunnel `HELLO`. When a client reconnects with the same
+  `mpm-settings.yml`) sent in the tunnel `HELLO`. When a client reconnects with the same
   `clientId`, the server immediately evicts its previous tunnel session (closing its SonoBus
   TCP connection and WebSocket) before opening the new one.
 - Server-side WebSocket sends are queued per session and written by a dedicated virtual thread;

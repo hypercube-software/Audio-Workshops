@@ -1,6 +1,7 @@
 package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.MpmSettingsService;
 import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.midi.MidiInputs;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
@@ -62,11 +63,14 @@ public class DeviceStateManager {
     private final ConfigurationService configurationService;
     private final PatchesManager patchesManager;
     private final MidiDeviceSyncService midiDeviceSyncService;
+    private final MpmSettingsService mpmSettingsService;
 
-    public DeviceStateManager(ConfigurationService configurationService, PatchesManager patchesManager, MidiDeviceSyncService midiDeviceSyncService) {
+    public DeviceStateManager(ConfigurationService configurationService, PatchesManager patchesManager,
+                              MidiDeviceSyncService midiDeviceSyncService, MpmSettingsService mpmSettingsService) {
         this.configurationService = configurationService;
         this.patchesManager = patchesManager;
         this.midiDeviceSyncService = midiDeviceSyncService;
+        this.mpmSettingsService = mpmSettingsService;
         this.model = MainModel.getObservableInstance();
     }
 
@@ -340,8 +344,7 @@ public class DeviceStateManager {
             return false;
         }
         restoreDeviceStatesFromConfig();
-        return configurationService.getProjectConfiguration()
-                .isTotalRecallOnStart();
+        return mpmSettingsService.isTotalRecallOnStart();
     }
 
     /**

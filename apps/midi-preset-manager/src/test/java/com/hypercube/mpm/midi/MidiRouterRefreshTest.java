@@ -88,6 +88,7 @@ class MidiRouterRefreshTest {
 
     private static final class TestContext {
         final ConfigurationService configurationService = mock(ConfigurationService.class);
+        final com.hypercube.mpm.config.MpmSettingsService mpmSettingsService = mock(com.hypercube.mpm.config.MpmSettingsService.class);
         final ProjectConfiguration configuration = new ProjectConfiguration();
         final MidiPortsManager ports = mock(MidiPortsManager.class);
         final MidiDeviceLibrary library = mock(MidiDeviceLibrary.class);
@@ -97,6 +98,7 @@ class MidiRouterRefreshTest {
             configuration.setMidiPortsManager(ports);
             configuration.setMidiDeviceLibrary(library);
             when(configurationService.getProjectConfiguration()).thenReturn(configuration);
+            when(mpmSettingsService.getModulationMatrices()).thenReturn(List.of());
             MidiDeviceDefinition daw = device(MidiDeviceDefinition.DAW_DEVICE_NAME);
             MidiDeviceDefinition synth = device("Synth");
             synth.setDawMidiDevice("DAW IN");
@@ -108,7 +110,7 @@ class MidiRouterRefreshTest {
             when(library.getDevices()).thenReturn(devices);
             when(library.getDevice(MidiDeviceDefinition.DAW_DEVICE_NAME)).thenReturn(Optional.of(daw));
             when(library.getDevice("Synth")).thenReturn(Optional.of(synth));
-            router = new MidiRouter(configurationService, mock(MidiBandwidthService.class));
+            router = new MidiRouter(configurationService, mpmSettingsService, mock(MidiBandwidthService.class));
         }
     }
 }

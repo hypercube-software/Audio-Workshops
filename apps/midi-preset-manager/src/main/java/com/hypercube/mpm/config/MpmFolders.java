@@ -51,8 +51,8 @@ public class MpmFolders {
     public static final String LOGS_FOLDER = MpmDataFolder.LOGS_FOLDER;
     public static final String NETWORKING_FOLDER = MpmDataFolder.NETWORKING_FOLDER;
     public static final String FAVORITES_FILE = MpmDataFolder.FAVORITES_FILE;
+    public static final String SETTINGS_FILE = MpmDataFolder.SETTINGS_FILE;
     public static final String CONFIG_FILE = MpmDataFolder.CONFIG_FILE;
-    public static final String REMOTE_ACCESS_FILE = MpmDataFolder.REMOTE_ACCESS_FILE;
     public static final String SONOBUS_SERVER_SETUP_FILE = MpmDataFolder.SONOBUS_SERVER_SETUP_FILE;
     public static final String SONOBUS_CLIENT_SETUP_FILE = MpmDataFolder.SONOBUS_CLIENT_SETUP_FILE;
     public static final String SONOBUS_USER_SETTINGS_BACKUP_FILE = MpmDataFolder.SONOBUS_USER_SETTINGS_BACKUP_FILE;
@@ -66,7 +66,7 @@ public class MpmFolders {
     private static final List<String> USER_FILE_SUFFIXES = List.of("-user.yml", "-user.yaml", ".syx");
 
     /**
-     * @return the folder holding the user settings: favorites, project configuration and logs
+     * @return the folder holding the user data: settings, favorites, project configuration and logs
      */
     public File getDataFolder() {
         return MpmDataFolder.getDataFolder();
@@ -88,8 +88,8 @@ public class MpmFolders {
         return MpmDataFolder.getConfigFile();
     }
 
-    public File getRemoteAccessFile() {
-        return MpmDataFolder.getRemoteAccessFile();
+    public File getSettingsFile() {
+        return MpmDataFolder.getSettingsFile();
     }
 
     public File getSonoBusServerSetupFile() {

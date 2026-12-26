@@ -1,7 +1,7 @@
 package com.hypercube.mpm.config;
 
-import tools.jackson.databind.MapperFeature;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -105,11 +105,7 @@ public class ConfigurationService {
                 .addModule(observableModule)
                 .disable(MapperFeature.DETECT_PARAMETER_NAMES)
                 .build();
-        try {
-            mapper.writeValue(configFile, projectConfiguration);
-        } catch (JacksonException e) {
-            throw new ConfigError(e);
-        }
+        MpmYaml.writeAtomically(configFile, mapper, projectConfiguration);
     }
 
     public void updateFavorites(Patch patch) {

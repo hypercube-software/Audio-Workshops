@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Root remote access configuration stored in {@code remote-access.yaml}.
+ * Root remote access configuration stored in the {@code remoteAccess} section of {@code mpm-settings.yml}.
  * <p>It is split into a {@code server} section (MPM MIDI server, control API and SonoBus
  * server) and a {@code client} section (SonoBus launched alone on the client side).</p>
  */

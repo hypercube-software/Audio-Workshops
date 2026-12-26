@@ -1,9 +1,11 @@
 package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ConfigurationService;
-import com.hypercube.mpm.config.ModulationMatrix;
-import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.config.DeviceControllersYaml;
+import com.hypercube.mpm.config.ModulationMatrix;
+import com.hypercube.mpm.config.MpmFolders;
+import com.hypercube.mpm.config.MpmSettingsService;
+import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.midi.MidiControllerMapping;
 import com.hypercube.mpm.midi.MidiInputs;
 import com.hypercube.mpm.midi.MidiRouter;
@@ -51,6 +53,7 @@ import java.util.Set;
 public class ModulationMatrixService {
     private final ConfigurationService configurationService;
     private final MidiRouter midiRouter;
+    private final MpmSettingsService mpmSettingsService;
     /**
      * State captured while the modulation matrix dialog is open, so changes can be previewed live
      * on the MIDI router and rolled back when the dialog is cancelled.
@@ -106,8 +109,7 @@ public class ModulationMatrixService {
         List<ModulationParameter> sourceParameters = parametersOf(sourceDevices.values());
         List<ModulationParameter> targetParameters = parametersOf(targetDevices.values());
 
-        List<ModulationMatrix> matrices = Optional.ofNullable(cfg.getModulationMatrices())
-                .orElse(List.of());
+        List<ModulationMatrix> matrices = mpmSettingsService.getModulationMatrices();
         Set<MatrixPair> configuredPairs = new LinkedHashSet<>();
         List<ModulationBinding> bindings = new ArrayList<>();
         Set<String> sourceNames = sourceDevices.keySet();
@@ -181,8 +183,7 @@ public class ModulationMatrixService {
         }
         if (!previewActive) {
             previewActive = true;
-            previewOriginalMatrices = new ArrayList<>(Optional.ofNullable(cfg.getModulationMatrices())
-                    .orElse(List.of()));
+            previewOriginalMatrices = new ArrayList<>(mpmSettingsService.getModulationMatrices());
             previewOriginalControllers.clear();
             previewNewDevices.clear();
         }
@@ -222,7 +223,7 @@ public class ModulationMatrixService {
         Map<String, List<MidiDeviceController>> previewControllers = new LinkedHashMap<>();
         collectDraftControllers(draft).forEach((deviceName, controllers) -> previewControllers.put(deviceName,
                 new ArrayList<>(controllers.values())));
-        cfg.setModulationMatrices(buildMatrices(entriesByPair, preserved, previewControllers));
+        mpmSettingsService.setModulationMatrices(buildMatrices(entriesByPair, preserved, previewControllers));
         midiRouter.refreshModulationMatrices();
     }
 
@@ -235,7 +236,7 @@ public class ModulationMatrixService {
         }
         ProjectConfiguration cfg = configurationService.getProjectConfiguration();
         MidiDeviceLibrary library = cfg.getMidiDeviceLibrary();
-        cfg.setModulationMatrices(new ArrayList<>(previewOriginalMatrices));
+        mpmSettingsService.setModulationMatrices(new ArrayList<>(previewOriginalMatrices));
         restorePreviewControllers(library);
         removePreviewNewDevices(library);
         clearPreview();
@@ -334,13 +335,12 @@ public class ModulationMatrixService {
         ProjectConfiguration cfg = configurationService.getProjectConfiguration();
         MidiDeviceLibrary library = cfg.getMidiDeviceLibrary();
         if (previewActive) {
-            cfg.setModulationMatrices(new ArrayList<>(previewOriginalMatrices));
+            mpmSettingsService.setModulationMatrices(new ArrayList<>(previewOriginalMatrices));
             restorePreviewControllers(library);
             removePreviewNewDevices(library);
             clearPreview();
         }
-        List<ModulationMatrix> previous = new ArrayList<>(Optional.ofNullable(cfg.getModulationMatrices())
-                .orElse(List.of()));
+        List<ModulationMatrix> previous = new ArrayList<>(mpmSettingsService.getModulationMatrices());
 
         Map<String, LinkedHashMap<ControllerKey, MidiDeviceController>> draftControllersByDevice = collectDraftControllers(draft);
         Map<String, List<MidiDeviceController>> previousControllers = new LinkedHashMap<>();
@@ -463,10 +463,11 @@ public class ModulationMatrixService {
                     DeviceControllersYaml.saveOverrides(existing, entry.getValue());
                 }
             }
-            cfg.setModulationMatrices(updated);
-            configurationService.saveConfig();
+            snapshot(MpmFolders.getSettingsFile(), fileSnapshots, createdFiles);
+            mpmSettingsService.setModulationMatrices(updated);
+            mpmSettingsService.save();
         } catch (RuntimeException e) {
-            cfg.setModulationMatrices(previous);
+            mpmSettingsService.setModulationMatrices(previous);
             restoreFiles(fileSnapshots, createdFiles);
             throw e;
         }

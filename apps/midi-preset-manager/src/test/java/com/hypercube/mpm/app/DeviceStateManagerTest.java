@@ -1,6 +1,7 @@
 package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ConfigurationService;
+import com.hypercube.mpm.config.MpmSettingsService;
 import com.hypercube.mpm.config.ProjectConfiguration;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.mpm.model.DeviceState;
@@ -38,6 +39,7 @@ class DeviceStateManagerTest {
     private ConfigurationService configurationService;
     private PatchesManager patchesManager;
     private MidiDeviceSyncService midiDeviceSyncService;
+    private MpmSettingsService mpmSettingsService;
     private MidiDeviceLibrary library;
     private MidiPortsManager portsManager;
     private ProjectConfiguration configuration;
@@ -65,6 +67,7 @@ class DeviceStateManagerTest {
         configurationService = mock(ConfigurationService.class);
         patchesManager = mock(PatchesManager.class);
         midiDeviceSyncService = mock(MidiDeviceSyncService.class);
+        mpmSettingsService = mock(MpmSettingsService.class);
         library = mock(MidiDeviceLibrary.class);
         portsManager = mock(MidiPortsManager.class);
         configuration = new ProjectConfiguration();
@@ -76,7 +79,7 @@ class DeviceStateManagerTest {
         when(portsManager.getInputs()).thenReturn(List.of());
         when(portsManager.getOutputs()).thenReturn(List.of());
         when(configurationService.getProjectConfiguration()).thenReturn(configuration);
-        manager = new DeviceStateManager(configurationService, patchesManager, midiDeviceSyncService);
+        manager = new DeviceStateManager(configurationService, patchesManager, midiDeviceSyncService, mpmSettingsService);
     }
 
     @AfterEach
@@ -116,7 +119,7 @@ class DeviceStateManagerTest {
 
     @Test
     void startupWithTotalRecallDisabledRestoresUiWithoutMidi() throws Exception {
-        configuration.setTotalRecallOnStart(false);
+        when(mpmSettingsService.isTotalRecallOnStart()).thenReturn(false);
         Patch patch = new Patch(null, "TestSynth", "B", "Bank", "Patch", "Category", "05", null, 0, 0);
         configuration.setSelectedPatches(List.of(patch));
         JavaFxTestSupport.runOnFxThread(() -> model.setDevices(List.of("TestSynth")));
@@ -137,7 +140,7 @@ class DeviceStateManagerTest {
 
     @Test
     void startupWithTotalRecallEnabledRestoresUiAndRequestsRecall() throws Exception {
-        configuration.setTotalRecallOnStart(true);
+        when(mpmSettingsService.isTotalRecallOnStart()).thenReturn(true);
         Patch patch = new Patch(null, "TestSynth", "B", "Bank", "Patch", "Category", "05", null, 0, 0);
         configuration.setSelectedPatches(List.of(patch));
         JavaFxTestSupport.runOnFxThread(() -> model.setDevices(List.of("TestSynth")));

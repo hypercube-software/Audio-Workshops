@@ -3,6 +3,7 @@ package com.hypercube.mpm.javafx.widgets;
 import com.hypercube.mpm.app.DeviceStateManager;
 import com.hypercube.mpm.app.DeviceToolBox;
 import com.hypercube.mpm.app.PatchesManager;
+import com.hypercube.mpm.app.ProjectLoadNotifier;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.event.*;
@@ -50,10 +51,19 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
     DeviceToolBox deviceToolBox;
     @Autowired
     ConfigurationService configurationService;
+    @Autowired
+    ProjectLoadNotifier projectLoadNotifier;
 
     @Override
     public void onViewLoaded() {
         setModel(MainModel.getObservableInstance());
+        projectLoadNotifier.setListener(() -> runLaterOnJavaFXThread(() -> {
+            try {
+                restoreConfigSelection();
+            } catch (MidiError e) {
+                showError(e);
+            }
+        }));
 
         addEventListener(SelectionChangedEvent.class, this::onSelectionChanged);
         addEventListener(SearchPatchesEvent.class, this::onSearchPatches);
@@ -96,6 +106,8 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
     public void onSceneDetach(Scene oldValue) {
 
     }
+
+
 
 
     private void showError(Throwable error) {

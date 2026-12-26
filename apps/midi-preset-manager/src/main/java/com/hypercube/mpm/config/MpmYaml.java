@@ -3,13 +3,17 @@ package com.hypercube.mpm.config;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.hypercube.mpm.javafx.error.ApplicationError;
 import lombok.experimental.UtilityClass;
+import tools.jackson.core.JacksonException;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 import tools.jackson.dataformat.yaml.YAMLWriteFeature;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -52,6 +56,49 @@ public class MpmYaml {
         return YAMLMapper.builder()
                 .enable(YAMLWriteFeature.INDENT_ARRAYS_WITH_INDICATOR)
                 .changeDefaultPropertyInclusion(inclusion -> inclusion.withValueInclusion(JsonInclude.Include.NON_NULL));
+    }
+
+    /**
+     * Write a YAML value to a temporary file next to {@code file}, then replace the target atomically.
+     */
+    public void writeAtomically(File file, YAMLMapper mapper, Object value) {
+        try {
+            writeAtomically(file, mapper.writeValueAsString(value));
+        } catch (JacksonException e) {
+            throw new ConfigError("Unable to serialize " + file.getAbsolutePath(), e);
+        }
+    }
+
+    /**
+     * Write {@code content} to a temporary file next to {@code file}, then replace the target atomically.
+     */
+    public void writeAtomically(File file, String content) {
+        try {
+            Path target = file.toPath()
+                    .toAbsolutePath();
+            Path parent = target.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Path temp = Files.createTempFile(parent, file.getName() + ".", ".tmp");
+            try {
+                Files.writeString(temp, content, StandardCharsets.UTF_8);
+                try {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (IOException | RuntimeException e) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException ignored) {
+                    // Best effort cleanup; the original error is more useful
+                }
+                throw e;
+            }
+        } catch (IOException e) {
+            throw new ConfigError("Unable to write " + file.getAbsolutePath(), e);
+        }
     }
 
     public List<String> readLines(File file) {
