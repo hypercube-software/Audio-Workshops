@@ -1,7 +1,6 @@
 package com.hypercube.mpm;
 
 import com.hypercube.mpm.api.RemoteControlWebConfig;
-import com.hypercube.mpm.cli.MidiPresetManagerCliApplication;
 import com.hypercube.mpm.config.MpmDataFolder;
 import com.hypercube.mpm.javafx.bootstrap.JavaFXApplication;
 import com.hypercube.mpm.javafx.bootstrap.StartupLog;
@@ -20,7 +19,6 @@ import java.util.Locale;
 @PropertySource("classpath:application.properties")
 @ComponentScan(basePackages = {"com.hypercube.mpm", "com.hypercube.workshop.midiworkshop.api", "com.hypercube.util.javafx"},
         excludeFilters = {
-                @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = MidiPresetManagerCliApplication.class),
                 // Registered in the child web context only, not in the JavaFX application context
                 @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = RemoteControlWebConfig.class)
         })
@@ -56,7 +54,8 @@ public class MidiPresetManagerApplication {
                     System.setProperty("mpm-config", configFile);
                     Application.launch(JavaFXApplication.class, args);
                 } else {
-                    MidiPresetManagerCliApplication.main(args);
+                    System.err.println("Project file not found: " + configFile);
+                    System.exit(1);
                 }
             } else {
                 Application.launch(JavaFXApplication.class, args);

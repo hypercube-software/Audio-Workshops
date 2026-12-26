@@ -21,8 +21,9 @@ The installed application never writes in its program folder:
     macOS     ~/Library/Application Support/MidiPresetManager
 
     devices-library\           device definitions, custom banks and the SysEx patches of the user
-    favorite-patches.yaml      favorites, with their score
+    favorite-patches.yml       favorites, with their score
     mpm-config.mpm             project configuration (selected ports, devices and patches)
+    mpm-settings.yml           global settings (total recall, modulation matrices, remote access)
     MidiPresetManager.log      log of the last run
 
 The device library is initialized from the one shipped with the application: the missing files are
@@ -37,7 +38,7 @@ In the portable archive, the folders stay next to the JAR.
 
 Settings
 --------
-    MPM_DATA_FOLDER=/some/folder      moves favorites, project, log and the default library
+    MPM_DATA_FOLDER=/some/folder      moves settings, favorites, project, log and the default library
     MDL_FOLDER=/some/devices-library  uses another device library, read and written
     -Dmpm-config=other.mpm            uses another project file
 
@@ -52,7 +53,7 @@ each song:
 Name it with the .mpm extension: the installer registers that extension, so a double click on the
 file starts MPM with that project. The menu "Devices > Total recall on Start" controls whether the
 project restores every device of the song at startup ("total recall"); "Devices > Total recall now"
-runs the same recall on demand. The setting is saved in the project file.
+runs the same recall on demand. The setting is saved in mpm-settings.yml, not in the project file.
 
 Close a running MPM before opening another project: a second instance would take the MIDI ports
 again.
