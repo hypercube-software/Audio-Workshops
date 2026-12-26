@@ -14,8 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>The remote MIDI port definitions keep their historical {@code host:port:deviceName} shape.
  * The transport mode decides how {@code host:port} is reached: raw TCP+UDP sockets in
  * {@link RemoteTransportMode#DIRECT}, or {@code wss://host:port<path>} in
- * {@link RemoteTransportMode#WEBSOCKET}. The host and port are the public Cloudflare hostname and
- * port (usually 443) in WebSocket mode.</p>
+ * {@link RemoteTransportMode#WEB}. The host and port are the WebSocket endpoint host and port
+ * (usually 443) in WebSocket mode.</p>
  */
 @Slf4j
 public class RemoteTransportRegistry {
@@ -76,7 +76,7 @@ public class RemoteTransportRegistry {
         RemoteTransportMode currentMode = mode;
         String key = currentMode + "|" + host + "|" + port + "|" + webSocketPath + "|" + webSocketTls;
         return transports.computeIfAbsent(key, ignored -> {
-            if (currentMode == RemoteTransportMode.WEBSOCKET) {
+            if (currentMode == RemoteTransportMode.WEB) {
                 MidiWebSocketClientFactory factory = webSocketClientFactory;
                 if (factory == null) {
                     throw new RemoteDeviceError("No WebSocket client adapter is configured for MPM over HTTP", null);

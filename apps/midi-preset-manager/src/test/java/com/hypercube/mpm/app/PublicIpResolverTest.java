@@ -1,7 +1,6 @@
 package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ServerSettings;
-import com.hypercube.mpm.config.SonoBusServerMode;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -20,7 +19,6 @@ class PublicIpResolverTest {
             }
         };
         ServerSettings settings = new ServerSettings();
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
         settings.setSonoBusPublicHost("synth.example.org");
 
         assertEquals(Optional.of("synth.example.org:10999"), resolver.resolveEndpoint(settings));
@@ -30,14 +28,13 @@ class PublicIpResolverTest {
     void explicitHostMayCarryItsOwnPort() {
         PublicIpResolver resolver = new PublicIpResolver();
         ServerSettings settings = new ServerSettings();
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
         settings.setSonoBusPublicHost("203.0.113.42:12000");
 
         assertEquals(Optional.of("203.0.113.42:12000"), resolver.resolveEndpoint(settings));
     }
 
     @Test
-    void automaticDetectionIsNotUsedForPublicServerOrDisabledSonoBus() {
+    void automaticDetectionIsNotUsedWhenSonoBusIsDisabled() {
         PublicIpResolver resolver = new PublicIpResolver() {
             @Override
             String fetchPublicIpv4() {
@@ -45,11 +42,6 @@ class PublicIpResolverTest {
             }
         };
         ServerSettings settings = new ServerSettings();
-        settings.setSonoBusServerMode(SonoBusServerMode.PUBLIC);
-        assertTrue(resolver.resolveEndpoint(settings)
-                .isEmpty());
-
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
         settings.setLaunchSonoBus(false);
         assertTrue(resolver.resolveEndpoint(settings)
                 .isEmpty());
@@ -66,7 +58,6 @@ class PublicIpResolverTest {
             }
         };
         ServerSettings settings = new ServerSettings();
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
 
         assertEquals(Optional.of("8.8.8.8:10999"), resolver.resolveEndpoint(settings));
         assertEquals(Optional.of("8.8.8.8:10999"), resolver.resolveEndpoint(settings));

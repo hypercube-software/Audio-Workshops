@@ -166,28 +166,40 @@ class RemoteClientSessionServiceTest {
     void appliesTheSonoBusEndpointAdvertisedByTheServerToTheRuntimeSettingsCopy() {
         when(queryClient.query(HOST, PORT, "phonic-garden", "secret"))
                 .thenReturn(SessionConfigNetworkMessage.ok("phonic-garden", List.of("Mininova"),
-                        "203.0.113.42:10999"));
+                        "203.0.113.42:10999", com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode.DIRECT));
         ClientSettings settings = clientSettings();
-        settings.setSonoBusServerMode(com.hypercube.mpm.config.SonoBusServerMode.PRIVATE);
 
         service.connect(settings);
 
         assertEquals("203.0.113.42:10999", settings.getSonoBusServer());
         assertEquals("203.0.113.42:10999", settings.copy()
                 .getSonoBusServer());
+        assertEquals(com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode.DIRECT,
+                settings.getSonoBusConnectionMode());
         assertEquals(HOST, settings.getMpmHost());
     }
 
     @Test
-    void keepsTheHistoricalSonoBusDerivationWhenTheServerAdvertisesNoEndpoint() {
+    void directSonoBusModeWithoutAdvertisedEndpointFails() {
+        when(queryClient.query(HOST, PORT, "phonic-garden", "secret"))
+                .thenReturn(SessionConfigNetworkMessage.ok("phonic-garden", List.of("Mininova"), "",
+                        com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode.DIRECT));
+        ClientSettings settings = clientSettings();
+
+        assertThrows(RemoteSessionException.class, () -> service.connect(settings));
+        assertFalse(service.isConnected());
+    }
+
+    @Test
+    void leavesSonoBusDisabledWhenTheServerAnnouncesNoSonoBus() {
         when(queryClient.query(HOST, PORT, "phonic-garden", "secret"))
                 .thenReturn(SessionConfigNetworkMessage.ok("phonic-garden", List.of("Mininova")));
         ClientSettings settings = clientSettings();
-        settings.setSonoBusServerMode(com.hypercube.mpm.config.SonoBusServerMode.PRIVATE);
 
         service.connect(settings);
 
-        assertEquals(HOST + ":10999", settings.getSonoBusServer());
+        assertTrue(settings.isSonoBusDisabled());
+        assertEquals("", settings.getSonoBusServer());
     }
 
     @Test

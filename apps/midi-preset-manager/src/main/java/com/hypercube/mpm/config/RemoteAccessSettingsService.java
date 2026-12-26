@@ -103,7 +103,6 @@ public class RemoteAccessSettingsService {
                 RemoteAccessSettings loaded;
                 if (root.has("server") || root.has("client")) {
                     loaded = mapper.treeToValue(root, RemoteAccessSettings.class);
-                    applyLegacySonoBusServerModes(root, loaded);
                 } else {
                     loaded = migrateLegacy(mapper.treeToValue(root, LegacySettings.class));
                 }
@@ -201,10 +200,10 @@ public class RemoteAccessSettingsService {
                     .setSonoBusPublicHost("");
         }
         if (loaded.getServer()
-                .getTransport() == null) {
+                .getMode() == null) {
             loaded.getServer()
-                    .setTransport(defaults.getServer()
-                            .getTransport());
+                    .setMode(defaults.getServer()
+                            .getMode());
         }
         sanitizeTunnel(loaded.getClient(), defaults.getClient());
         sanitizeHostHistory(loaded);
@@ -311,9 +310,6 @@ public class RemoteAccessSettingsService {
         if (loaded.getSessionName() == null) {
             loaded.setSessionName(defaults.getSessionName());
         }
-        if (loaded.getSonoBusServerMode() == null) {
-            loaded.setSonoBusServerMode(defaults.getSonoBusServerMode());
-        }
         if (loaded.getSonoBusUsername() == null || loaded.getSonoBusUsername()
                 .isBlank()) {
             loaded.setSonoBusUsername(defaults.getSonoBusUsername());
@@ -330,39 +326,6 @@ public class RemoteAccessSettingsService {
         if (loaded instanceof ClientSettings clientSettings && clientSettings.getSonoBusJitterProfile() == null) {
             clientSettings.setSonoBusJitterProfile(SonoBusJitterProfile.LIVE);
         }
-    }
-
-    /**
-     * Earlier structured files stored the SonoBus connection server as a free {@code host:port}.
-     * Map it to the new public/private mode when the mode itself is absent.
-     */
-    private void applyLegacySonoBusServerModes(JsonNode root, RemoteAccessSettings loaded) {
-        applyLegacySonoBusServerMode(root.get("server"), loaded.getServer());
-        applyLegacySonoBusServerMode(root.get("client"), loaded.getClient());
-    }
-
-    private void applyLegacySonoBusServerMode(JsonNode section, SonoBusLaunchSettings target) {
-        if (section == null || !section.isObject() || target == null) {
-            return;
-        }
-        if (section.has("sonoBusServerMode")) {
-            return;
-        }
-        JsonNode legacyServer = section.get("sonoBusServer");
-        if (legacyServer == null || !legacyServer.isString() || legacyServer.asString()
-                .isBlank()) {
-            return;
-        }
-        target.setSonoBusServerMode(modeFromServer(legacyServer.asString()));
-    }
-
-    private SonoBusServerMode modeFromServer(String server) {
-        if (server == null) {
-            return SonoBusServerMode.PUBLIC;
-        }
-        return server.contains("aoo.sonobus.net")
-                ? SonoBusServerMode.PUBLIC
-                : SonoBusServerMode.PRIVATE;
     }
 
     private RemoteAccessSettings migrateLegacy(LegacySettings legacy) {
@@ -382,12 +345,6 @@ public class RemoteAccessSettingsService {
         if (legacy.getSessionName() != null) {
             server.setSessionName(legacy.getSessionName());
             client.setSessionName(legacy.getSessionName());
-        }
-        if (legacy.getSonoBusServer() != null && !legacy.getSonoBusServer()
-                .isBlank()) {
-            SonoBusServerMode mode = modeFromServer(legacy.getSonoBusServer());
-            server.setSonoBusServerMode(mode);
-            client.setSonoBusServerMode(mode);
         }
         if (legacy.getSonoBusHeadless() != null) {
             server.setSonoBusHeadless(legacy.getSonoBusHeadless());

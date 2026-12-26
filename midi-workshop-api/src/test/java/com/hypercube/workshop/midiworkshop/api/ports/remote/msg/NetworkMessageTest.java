@@ -108,12 +108,13 @@ class NetworkMessageTest {
         assertEquals(List.of("Mininova", "Summit"), decoded.getDevices());
         assertEquals("", decoded.getErrorMessage());
         assertEquals("", decoded.getSonoBusServer());
+        assertEquals(SonoBusMode.DISABLED, decoded.getSonoBusMode());
     }
 
     @Test
-    void sessionConfigCarriesTheSonoBusEndpoint() throws Exception {
+    void sessionConfigCarriesTheSonoBusEndpointAndMode() throws Exception {
         SessionConfigNetworkMessage original = SessionConfigNetworkMessage.ok("phonic-garden",
-                List.of("Mininova"), "203.0.113.42:10999");
+                List.of("Mininova"), "203.0.113.42:10999", SonoBusMode.DIRECT);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         original.serialize(out);
 
@@ -122,6 +123,22 @@ class NetworkMessageTest {
 
         assertTrue(decoded.isOk());
         assertEquals("203.0.113.42:10999", decoded.getSonoBusServer());
+        assertEquals(SonoBusMode.DIRECT, decoded.getSonoBusMode());
+    }
+
+    @Test
+    void sessionConfigCarriesTheSonoBusTunnelMode() throws Exception {
+        SessionConfigNetworkMessage original = SessionConfigNetworkMessage.ok("phonic-garden",
+                List.of("Mininova"), "", SonoBusMode.TUNNEL);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        original.serialize(out);
+
+        SessionConfigNetworkMessage decoded = assertInstanceOf(SessionConfigNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.WEBSOCKET, new ByteArrayInputStream(out.toByteArray())));
+
+        assertTrue(decoded.isOk());
+        assertEquals("", decoded.getSonoBusServer());
+        assertEquals(SonoBusMode.TUNNEL, decoded.getSonoBusMode());
     }
 
     @Test

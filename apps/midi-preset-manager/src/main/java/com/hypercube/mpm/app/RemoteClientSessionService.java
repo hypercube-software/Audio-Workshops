@@ -5,8 +5,8 @@ import com.hypercube.mpm.app.websocket.MpmWebSocketHub;
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.ProjectConfiguration;
-import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientCredentials;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkSessionCloseListener;
@@ -97,8 +97,7 @@ public class RemoteClientSessionService {
         gracefulCloseNotified = false;
         RemoteTransportRegistry.configure(settings.getTransport(), webSocketClientFactory,
                 settings.getWebSocketPath(), settings.isWebSocketTls());
-        boolean webSocket = settings.getTransport() == RemoteTransportMode.WEBSOCKET;
-        boolean tunnelled = settings.isSonoBusTunnelEnabled();
+        boolean webSocket = settings.getTransport() == RemoteTransportMode.WEB;
         String wsHost = settings.getWebSocketHost();
         String host = (webSocket && wsHost != null && !wsHost.isBlank() ? wsHost : settings.getMpmHost())
                 .trim();
@@ -118,18 +117,19 @@ public class RemoteClientSessionService {
                         .name() : response.getErrorMessage();
                 throw new RemoteSessionException("The MPM server refused the remote session (%s): %s".formatted(response.getStatus(), reason));
             }
+            SonoBusMode sonoBusMode = response.getSonoBusMode() == null
+                    ? SonoBusMode.DISABLED
+                    : response.getSonoBusMode();
+            boolean tunnelled = sonoBusMode == SonoBusMode.TUNNEL;
+            if (tunnelled && !webSocket) {
+                throw new RemoteSessionException("SonoBus is tunnelled by the MPM server: use the WEB connection mode to reach it.");
+            }
+            applySonoBusFromServer(settings, response, sonoBusMode);
             if (tunnelled) {
-                if (!response.isSonoBusTunnel()) {
-                    throw new RemoteSessionException("The MPM server does not have the SonoBus WebSocket tunnel enabled. "
-                            + "Use the WebSocket transport with a PRIVATE SonoBus connection server on the server side.");
-                }
                 if (tunnelClientService == null) {
                     throw new RemoteSessionException("The SonoBus tunnel client is not available");
                 }
-                // Never fall back to the server direct endpoint in WebSocket tunnel mode.
-                settings.setSonoBusServerOverride("");
-            } else {
-                applySonoBusServerFromServer(settings, response);
+                validateTunnel(settings);
             }
             ProjectConfiguration project = configurationService.getProjectConfiguration();
             MidiDeviceLibrary library = project.getMidiDeviceLibrary();
@@ -161,8 +161,8 @@ public class RemoteClientSessionService {
             if (!overrides.isEmpty()) {
                 midiPortsRefreshService.refreshLibraryState();
             }
-            log.info("Remote session '{}' active on {}:{} with {} device(s){}", sessionName, host, port, activated.size(),
-                    tunnelled ? " (SonoBus tunnelled on " + settings.getSonoBusTunnelServer() + ")" : "");
+            log.info("Remote session '{}' active on {}:{} with {} device(s), SonoBus mode {}, server '{}'",
+                    sessionName, host, port, activated.size(), sonoBusMode, settings.getSonoBusServer());
             return List.copyOf(activated);
         } catch (RuntimeException e) {
             disconnectInternal(true);
@@ -258,44 +258,54 @@ public class RemoteClientSessionService {
     }
 
     /**
-     * The server may advertise the direct SonoBus connection server endpoint in the session
-     * discovery response (for example its public IP when MIDI goes through Cloudflare). Apply it
-     * to the caller's runtime settings copy only; it is never persisted.
+     * Apply the SonoBus connection mode and direct endpoint advertised by the MPM server to the
+     * caller's runtime settings copy only; they are never persisted.
      */
-    private void applySonoBusServerFromServer(ClientSettings settings, SessionConfigNetworkMessage response) {
-        if (settings.getSonoBusServerMode() != SonoBusServerMode.PRIVATE || settings.isSonoBusTunnelEnabled()) {
-            return;
+    private void applySonoBusFromServer(ClientSettings settings, SessionConfigNetworkMessage response,
+                                        SonoBusMode sonoBusMode) {
+        switch (sonoBusMode) {
+            case TUNNEL -> {
+                settings.setSonoBusConnectionMode(SonoBusMode.TUNNEL);
+                // Never fall back to the server direct endpoint in tunnel mode.
+                settings.setSonoBusServerOverride("");
+            }
+            case DIRECT -> {
+                String endpoint = response.getSonoBusServer();
+                if (endpoint == null || endpoint.isBlank()) {
+                    throw new RemoteSessionException("The MPM server did not advertise a SonoBus endpoint for this direct session.");
+                }
+                settings.setSonoBusConnectionMode(SonoBusMode.DIRECT);
+                settings.setSonoBusServerOverride(endpoint.trim());
+                log.info("Using SonoBus connection server advertised by MPM server: {}", endpoint);
+            }
+            case DISABLED -> {
+                settings.setSonoBusConnectionMode(SonoBusMode.DISABLED);
+                settings.setSonoBusServerOverride("");
+            }
         }
-        String endpoint = response.getSonoBusServer();
-        if (endpoint == null || endpoint.isBlank()) {
-            settings.setSonoBusServerOverride("");
-            return;
-        }
-        settings.setSonoBusServerOverride(endpoint.trim());
-        log.info("Using SonoBus connection server advertised by MPM server: {}", endpoint);
     }
 
     private void validate(ClientSettings settings) {
         if (settings == null) {
             throw new IllegalArgumentException("The client configuration is required");
         }
-        if (settings.getMpmHost() == null || settings.getMpmHost()
-                .isBlank()) {
+        boolean webSocket = settings.getTransport() == RemoteTransportMode.WEB;
+        boolean hasHost = settings.getMpmHost() != null && !settings.getMpmHost()
+                .isBlank();
+        boolean hasWebSocketHost = settings.getWebSocketHost() != null && !settings.getWebSocketHost()
+                .isBlank();
+        if (!hasHost && !(webSocket && hasWebSocketHost)) {
             throw new IllegalArgumentException("The MPM server host is required");
         }
         if (settings.getMpmPort() < 1 || settings.getMpmPort() > 65535) {
             throw new IllegalArgumentException("The MPM server port must be between 1 and 65535");
         }
-        if (settings.getTransport() == RemoteTransportMode.WEBSOCKET
-                && (settings.getWebSocketPort() < 1 || settings.getWebSocketPort() > 65535)) {
+        if (webSocket && (settings.getWebSocketPort() < 1 || settings.getWebSocketPort() > 65535)) {
             throw new IllegalArgumentException("The MPM WebSocket port must be between 1 and 65535");
         }
         if (settings.getSessionName() == null || settings.getSessionName()
                 .isBlank()) {
             throw new IllegalArgumentException("The session name is required");
-        }
-        if (settings.isSonoBusTunnelEnabled()) {
-            validateTunnel(settings);
         }
     }
 

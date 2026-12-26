@@ -1,15 +1,15 @@
 package com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport;
 
 /**
- * Client transport selected for remote MIDI devices.
+ * Client connection mode selected to reach a remote MPM server.
  */
 public enum RemoteTransportMode {
     /**
-     * Direct TCP+UDP sockets (historical mode, lowest latency, exposes the server IP).
+     * Reliable WebSocket connection multiplexed per MPM server.
      */
-    DIRECT,
+    WEB,
     /**
-     * Reliable WebSocket only, multiplexed per MPM server (no UDP).
+     * Direct TCP+UDP sockets.
      */
-    WEBSOCKET
+    DIRECT
 }

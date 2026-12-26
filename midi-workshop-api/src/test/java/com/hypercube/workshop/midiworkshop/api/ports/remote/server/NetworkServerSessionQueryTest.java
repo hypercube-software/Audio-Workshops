@@ -6,6 +6,7 @@ import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.NetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.QuerySessionNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SessionConfigNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SessionConfigStatus;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import org.junit.jupiter.api.AfterEach;
@@ -112,14 +113,28 @@ class NetworkServerSessionQueryTest {
     }
 
     @Test
-    void sendsTheConfiguredSonoBusEndpointToGrantedClients() throws IOException {
+    void sendsTheConfiguredSonoBusEndpointAndModeToGrantedClients() throws IOException {
         server.setSonoBusPublicServer("203.0.113.42:10999");
+        server.setSonoBusMode(SonoBusMode.DIRECT);
         server.start(0);
 
         SessionConfigNetworkMessage response = query("secret", "phonic-garden");
 
         assertTrue(response.isOk());
         assertEquals("203.0.113.42:10999", response.getSonoBusServer());
+        assertEquals(SonoBusMode.DIRECT, response.getSonoBusMode());
+    }
+
+    @Test
+    void sendsTunnelModeToGrantedClients() throws IOException {
+        server.setSonoBusMode(SonoBusMode.TUNNEL);
+        server.start(0);
+
+        SessionConfigNetworkMessage response = query("secret", "phonic-garden");
+
+        assertTrue(response.isOk());
+        assertEquals("", response.getSonoBusServer());
+        assertEquals(SonoBusMode.TUNNEL, response.getSonoBusMode());
     }
 
     @Test

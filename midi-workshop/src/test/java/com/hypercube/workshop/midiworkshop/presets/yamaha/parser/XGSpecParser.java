@@ -142,7 +142,7 @@ public class XGSpecParser {
             Elements tables = doc.select("body>ul>li>table table[border=1]");
             Elements tables2 = doc.select("body>ul>li>table[border=1]");
             tables.addAll(tables2);
-            log.info("Scanning " + tables.size() + " tables...");
+            log.debug("Scanning " + tables.size() + " tables...");
             return tables.stream()
                     .flatMap(t -> parseVoiceTable(t).stream())
                     .distinct()
@@ -160,7 +160,7 @@ public class XGSpecParser {
     private List<MidiPreset> parseVoiceTable(Element table) {
         List<MidiPreset> result = new ArrayList<>();
         Elements rows = table.select("tr");
-        log.info(rows.size() + " rows");
+        log.debug(rows.size() + " rows");
         int start = rows.size() == 67 ? 0 : 1;
         List<String> msbRow = getAllCells(rows.get(start));
         List<String> lsbRow = getAllCells(rows.get(start + 1));
@@ -179,10 +179,10 @@ public class XGSpecParser {
                 .mapToObj(i -> lsbRow.get(i))
                 .map(Integer::parseInt)
                 .toList();
-        log.info("MSB: " + msbList.stream()
+        log.debug("MSB: " + msbList.stream()
                 .map(Object::toString)
                 .collect(Collectors.joining(",")));
-        log.info("LSB: " + lsbList.stream()
+        log.debug("LSB: " + lsbList.stream()
                 .map(Object::toString)
                 .collect(Collectors.joining(",")));
         for (int i = start + 3; i < rows.size(); i++) {
@@ -210,7 +210,7 @@ public class XGSpecParser {
                         Integer bankSelectMSB = msbList.get(bank);
                         Integer bankSelectLSB = lsbList.get(bank);
                         String bankName = getXGBankName(bankSelectMSB, bankSelectLSB);
-                        log.info("    Bank: {} MSB: {} LSB: {} PRG:{} NAME:{}", bank, bankSelectMSB, bankSelectLSB, program, name);
+                        log.debug("    Bank: {} MSB: {} LSB: {} PRG:{} NAME:{}", bank, bankSelectMSB, bankSelectLSB, program, name);
                         if (bankName == null) {
                             throw new RuntimeException("Undeclared XG bank");
                         }

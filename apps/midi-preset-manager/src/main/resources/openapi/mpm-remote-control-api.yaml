@@ -122,6 +122,15 @@ components:
       enum:
         - ALL
         - GRANTED
+    ServerAccessMode:
+      type: string
+      description: |
+        Server access mode, from the least exposed to the most exposed: WEB (WebSocket only),
+        WEB_DIRECT (MPM over WebSocket, direct SonoBus), DIRECT (direct MPM and SonoBus).
+      enum:
+        - WEB
+        - WEB_DIRECT
+        - DIRECT
     StartServerRequest:
       type: object
       required:
@@ -129,6 +138,8 @@ components:
         - password
         - grantedSynths
       properties:
+        mode:
+          $ref: '#/components/schemas/ServerAccessMode'
         mpmPort:
           type: integer
           format: int32
@@ -172,8 +183,11 @@ components:
         - apiPort
         - authenticationEnabled
         - sessionName
+        - mode
         - sonoBus
       properties:
+        mode:
+          $ref: '#/components/schemas/ServerAccessMode'
         running:
           type: boolean
           description: True when the MPM MIDI network server is listening.

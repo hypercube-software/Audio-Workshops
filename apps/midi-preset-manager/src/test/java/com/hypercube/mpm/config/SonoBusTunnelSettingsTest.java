@@ -3,6 +3,7 @@ package com.hypercube.mpm.config;
 import com.hypercube.mpm.app.SonoBusLink;
 import com.hypercube.mpm.javafx.widgets.dialog.server.ServerSettingsModel;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -11,27 +12,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SonoBusTunnelSettingsTest {
     @Test
-    void serverTunnelUsesLocalEmbeddedConnectionServer() {
+    void serverWebModeUsesLocalEmbeddedConnectionServer() {
         ServerSettings settings = new ServerSettings();
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
-        settings.setTransport(RemoteTransportMode.WEBSOCKET);
+        settings.setMode(ServerAccessMode.WEB);
         settings.setMpmHost("");
 
+        assertThat(settings.getMode()).isEqualTo(ServerAccessMode.WEB);
         assertThat(settings.isSonoBusTunnelEnabled()).isTrue();
         assertThat(settings.getSonoBusServer()).isEqualTo("127.0.0.1:10999");
 
         ServerSettings copy = settings.copy();
-        assertThat(copy.getTransport()).isEqualTo(RemoteTransportMode.WEBSOCKET);
+        assertThat(copy.getMode()).isEqualTo(ServerAccessMode.WEB);
         assertThat(copy.isSonoBusTunnelEnabled()).isTrue();
     }
 
     @Test
-    void serverDirectPrivateModeStillUsesMpmHost() {
+    void serverDirectAndWebDirectModesUseMpmHost() {
         ServerSettings settings = new ServerSettings();
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
-        settings.setTransport(RemoteTransportMode.DIRECT);
+        settings.setMode(ServerAccessMode.DIRECT);
         settings.setMpmHost("studio.example.com");
 
+        assertThat(settings.isSonoBusTunnelEnabled()).isFalse();
+        assertThat(settings.getSonoBusServer()).isEqualTo("studio.example.com:10999");
+
+        settings.setMode(ServerAccessMode.WEB_DIRECT);
         assertThat(settings.isSonoBusTunnelEnabled()).isFalse();
         assertThat(settings.getSonoBusServer()).isEqualTo("studio.example.com:10999");
     }
@@ -40,8 +44,8 @@ class SonoBusTunnelSettingsTest {
     void clientTunnelUsesLocalTunnelListenerForStandaloneAndVst() {
         ClientSettings settings = new ClientSettings();
         settings.setMpmHost("mpm.phonic-garden.com");
-        settings.setTransport(RemoteTransportMode.WEBSOCKET);
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
+        settings.setTransport(RemoteTransportMode.WEB);
+        settings.setSonoBusConnectionMode(SonoBusMode.TUNNEL);
         settings.setSessionName("phonic-garden");
         settings.setPassword("secret");
 
@@ -65,43 +69,51 @@ class SonoBusTunnelSettingsTest {
         assertThat(copy.getSonoBusTunnelLocalPort()).isEqualTo(12500);
         assertThat(copy.getSonoBusTunnelPeerPort()).isEqualTo(12001);
         assertThat(copy.getSonoBusTunnelMaxPeerPorts()).isEqualTo(32);
+        assertThat(copy.getSonoBusConnectionMode()).isEqualTo(SonoBusMode.TUNNEL);
     }
 
     @Test
-    void clientDirectPrivateModeIgnoresTunnelListener() {
+    void clientDirectModeUsesTheServerAdvertisedEndpoint() {
         ClientSettings settings = new ClientSettings();
         settings.setMpmHost("studio.example.com");
-        settings.setTransport(RemoteTransportMode.DIRECT);
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
+        settings.setTransport(RemoteTransportMode.WEB);
+        settings.setSonoBusConnectionMode(SonoBusMode.DIRECT);
+        settings.setSonoBusServerOverride("203.0.113.42:10999");
 
         assertThat(settings.isSonoBusTunnelEnabled()).isFalse();
-        assertThat(settings.getSonoBusServer()).isEqualTo("studio.example.com:10999");
+        assertThat(settings.getSonoBusServer()).isEqualTo("203.0.113.42:10999");
+        assertThat(settings.getSonoBusUdpPort()).isEqualTo(10194);
     }
 
     @Test
-    void serverSettingsDialogAllowsEmptyHostInWebSocketTunnelMode() {
+    void serverSettingsDialogAllowsEmptyHostInWebMode() {
         ServerSettingsModel model = ServerSettingsModel.fromSettings(new ServerSettings());
-        model.updateFromDraft("", "10192", "secret", "session-1", true, false, "MPM", "",
-                SonoBusServerMode.PRIVATE, "", RemoteTransportMode.WEBSOCKET);
+        model.updateFromDraft("", "10192", "secret", "session-1", true, false, "MPM", "", "",
+                ServerAccessMode.WEB);
 
         assertThat(model.isInvalid()).isFalse();
-        assertThat(model.isWebSocketMode()).isTrue();
+        assertThat(model.isSonoBusTunnel()).isTrue();
         assertThat(model.getSonoBusServer()).isEqualTo("127.0.0.1:10999");
         Optional<ServerSettings> settings = model.toSettings(null);
         assertThat(settings).isPresent();
         assertThat(settings.get()
-                .getTransport()).isEqualTo(RemoteTransportMode.WEBSOCKET);
+                .getMode()).isEqualTo(ServerAccessMode.WEB);
         assertThat(settings.get()
                 .isSonoBusTunnelEnabled()).isTrue();
     }
 
     @Test
-    void serverSettingsDialogStillRequiresHostInDirectPrivateMode() {
+    void serverSettingsDialogRequiresHostInDirectModeOnly() {
         ServerSettingsModel model = ServerSettingsModel.fromSettings(new ServerSettings());
-        model.updateFromDraft("", "10192", "secret", "session-1", true, false, "MPM", "",
-                SonoBusServerMode.PRIVATE, "", RemoteTransportMode.DIRECT);
+        model.updateFromDraft("", "10192", "secret", "session-1", true, false, "MPM", "", "",
+                ServerAccessMode.DIRECT);
 
         assertThat(model.isInvalid()).isTrue();
         assertThat(model.getErrorMessage()).contains("MPM server host is required");
+
+        model.updateFromDraft("", "10192", "secret", "session-1", true, false, "MPM", "", "",
+                ServerAccessMode.WEB_DIRECT);
+        assertThat(model.isInvalid()).isFalse();
+        assertThat(model.getSonoBusServer()).isEqualTo("public IPv4 (automatic):10999");
     }
 }

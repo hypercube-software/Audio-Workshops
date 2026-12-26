@@ -127,7 +127,6 @@ class RemoteAccessServiceTest {
     void startRejectsLocalConnectionServerInHeadlessMode() {
         ServerSettings settings = new ServerSettings();
         settings.setSessionName("phonic-garden");
-        settings.setSonoBusServerMode(com.hypercube.mpm.config.SonoBusServerMode.PRIVATE);
         settings.setSonoBusHeadless(true);
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.setServer(settings);
@@ -138,10 +137,9 @@ class RemoteAccessServiceTest {
     }
 
     @Test
-    void startRejectsPrivateSonoBusModeWithoutServerHost() {
+    void startRejectsDirectModeWithoutServerHost() {
         ServerSettings settings = new ServerSettings();
         settings.setSessionName("phonic-garden");
-        settings.setSonoBusServerMode(com.hypercube.mpm.config.SonoBusServerMode.PRIVATE);
         settings.setSonoBusHeadless(false);
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.setServer(settings);
@@ -262,6 +260,8 @@ class RemoteAccessServiceTest {
         RemoteAccessSettings root = new RemoteAccessSettings();
         root.getServer()
                 .setSessionName("phonic-garden");
+        root.getServer()
+                .setMpmHost("studio.example.com");
         RemoteAccessSettingsService settingsService = mockSettingsService(root);
         NetworkServerService networkServerService = mock(NetworkServerService.class);
         SonoBusService sonoBusService = mock(SonoBusService.class);

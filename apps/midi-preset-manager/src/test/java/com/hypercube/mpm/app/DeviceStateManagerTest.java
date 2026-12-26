@@ -254,11 +254,11 @@ class DeviceStateManagerTest {
         });
         when(portsManager.getOutput("Out")).thenReturn(Optional.empty());
 
-        boolean selectionCleared = manager.refreshAfterPortsScan();
-
-        assertTrue(selectionCleared);
-        assertFalse(manager.refreshAfterPortsScan());
         JavaFxTestSupport.runOnFxThread(() -> {
+            boolean selectionCleared = manager.refreshAfterPortsScan();
+
+            assertTrue(selectionCleared);
+            assertFalse(manager.refreshAfterPortsScan());
             assertNull(model.getCurrentDeviceState());
             assertNull(model.getSelectedDevice());
             assertTrue(model.getDeviceModes()

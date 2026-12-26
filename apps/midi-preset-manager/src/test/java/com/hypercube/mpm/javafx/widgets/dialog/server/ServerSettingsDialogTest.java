@@ -1,7 +1,7 @@
 package com.hypercube.mpm.javafx.widgets.dialog.server;
 
+import com.hypercube.mpm.config.ServerAccessMode;
 import com.hypercube.mpm.config.ServerSettings;
-import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.mpm.javafx.JavaFxTestSupport;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.DialogIcon;
@@ -48,7 +48,7 @@ class ServerSettingsDialogTest {
             assertNotNull(okButton);
             assertNotNull(errorLabel);
 
-            assertFalse(okButton.isDisabled());
+            assertTrue(okButton.isDisabled());
             assertEquals("10192", controller.mpmPortField.getText());
             assertEquals("10193", controller.apiPortField.getText());
             assertEquals("10194", controller.sonoBusUdpPortField.getText());
@@ -56,9 +56,10 @@ class ServerSettingsDialogTest {
             assertFalse(controller.sonoBusUdpPortField.isEditable());
             assertFalse(controller.sonoBusServerField.isEditable());
             assertEquals("phonic-garden", controller.sessionNameField.getText());
-            assertEquals("aoo.sonobus.net:10998", controller.sonoBusServerField.getText());
-            assertEquals(SonoBusServerMode.PUBLIC, controller.serverModeCombo.getValue());
+            assertEquals("127.0.0.1:10999", controller.sonoBusServerField.getText());
+            assertEquals(ServerAccessMode.DIRECT, controller.modeCombo.getValue());
             assertEquals(executablePath, controller.sonoBusExecutableField.getText());
+            assertTrue(okButton.isDisabled());
 
             controller.mpmPortField.setText("70000");
             assertTrue(okButton.isDisabled());
@@ -67,12 +68,17 @@ class ServerSettingsDialogTest {
             controller.mpmPortField.setText("10200");
             assertEquals("10201", controller.apiPortField.getText());
             assertEquals("10202", controller.sonoBusUdpPortField.getText());
-            controller.serverModeCombo.setValue(SonoBusServerMode.PRIVATE);
+            controller.modeCombo.setValue(ServerAccessMode.WEB);
+            assertTrue(controller.sonoBusPublicHostField.isDisabled());
             assertEquals("127.0.0.1:10999", controller.sonoBusServerField.getText());
-            assertTrue(okButton.isDisabled());
+            assertFalse(okButton.isDisabled());
             controller.mpmHostField.getEditor()
                     .setText("phonic-garden.serverpit.com");
-            assertEquals("phonic-garden.serverpit.com:10999", controller.sonoBusServerField.getText());
+            controller.modeCombo.setValue(ServerAccessMode.WEB_DIRECT);
+            assertEquals("public IPv4 (automatic):10999", controller.sonoBusServerField.getText());
+            controller.sonoBusPublicHostField.getEditor()
+                    .setText("203.0.113.42");
+            assertEquals("203.0.113.42:10999", controller.sonoBusServerField.getText());
             controller.passwordField.setText("newpass");
             controller.sessionNameField.setText("my-session");
             assertFalse(okButton.isDisabled());
@@ -86,8 +92,8 @@ class ServerSettingsDialogTest {
                     .getApiPort());
             assertEquals(10202, controller.getResult()
                     .getSonoBusUdpPort());
-            assertEquals(SonoBusServerMode.PRIVATE, controller.getResult()
-                    .getSonoBusServerMode());
+            assertEquals(ServerAccessMode.WEB_DIRECT, controller.getResult()
+                    .getMode());
             assertEquals("newpass", controller.getResult()
                     .getPassword());
             assertEquals("my-session", controller.getResult()

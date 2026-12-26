@@ -18,7 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>The API is intended for a trusted internal network: it listens on all interfaces and has
  * no authentication.</p>
  * <p>The raw binary WebSocket endpoint for the optional <em>MPM over HTTP</em> transport is mapped
- * on {@code /mpm}. Cloudflare Tunnel must publish only this path, never the control API paths.</p>
+ * on {@code /mpm}. A reverse proxy or tunnel must publish only this path, never the control
+ * API paths.</p>
  */
 @Configuration
 @EnableWebMvc

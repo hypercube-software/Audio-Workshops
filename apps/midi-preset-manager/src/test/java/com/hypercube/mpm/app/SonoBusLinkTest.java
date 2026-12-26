@@ -1,7 +1,7 @@
 package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ClientSettings;
-import com.hypercube.mpm.config.SonoBusServerMode;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import org.junit.jupiter.api.Test;
 
 import java.net.URLDecoder;
@@ -15,19 +15,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SonoBusLinkTest {
     @Test
-    void buildsAPublicShareLinkWithTheDefaultServer() {
+    void buildsAShareLinkWithTheAdvertisedServer() {
         ClientSettings settings = new ClientSettings();
+        settings.setSonoBusConnectionMode(SonoBusMode.DIRECT);
+        settings.setSonoBusServerOverride("phonic-garden.example.com:10999");
         settings.setSessionName("phonic-garden");
         settings.setPassword("secret");
 
         String link = SonoBusLink.build(settings);
 
         assertTrue(link.startsWith("http://go.sonobus.net/sblaunch?"));
-        assertFalse(link.contains("aoo.sonobus.net"));
+        assertFalse(link.contains("phonic-garden.example.com"));
         assertFalse(link.contains("phonic-garden"));
         assertFalse(link.contains("secret"));
         Map<String, String> params = decodeParameters(link);
-        assertEquals("aoo.sonobus.net:10998", params.get("s"));
+        assertEquals("phonic-garden.example.com:10999", params.get("s"));
         assertEquals("phonic-garden", params.get("g"));
         assertEquals("secret", params.get("p"));
     }
@@ -35,8 +37,8 @@ class SonoBusLinkTest {
     @Test
     void fullyEncodesTheServerAndOmitsAnEmptyPassword() {
         ClientSettings settings = new ClientSettings();
-        settings.setMpmHost("phonic.example.com");
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
+        settings.setSonoBusConnectionMode(SonoBusMode.DIRECT);
+        settings.setSonoBusServerOverride("phonic.example.com:10999");
         settings.setSessionName("my group&x");
         settings.setPassword("p@ss word+1");
 
@@ -58,8 +60,8 @@ class SonoBusLinkTest {
     @Test
     void hidesTheIpAddressInTheServerParameter() {
         ClientSettings settings = new ClientSettings();
-        settings.setMpmHost("2.7.114.135");
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
+        settings.setSonoBusConnectionMode(SonoBusMode.DIRECT);
+        settings.setSonoBusServerOverride("2.7.114.135:10999");
         settings.setSessionName("phonic-garden-session");
         settings.setPassword("test");
 
@@ -74,7 +76,7 @@ class SonoBusLinkTest {
     void usesTheServerAdvertisedByTheMpmServer() {
         ClientSettings settings = new ClientSettings();
         settings.setMpmHost("internal.example");
-        settings.setSonoBusServerMode(SonoBusServerMode.PRIVATE);
+        settings.setSonoBusConnectionMode(SonoBusMode.DIRECT);
         settings.setSonoBusServerOverride("203.0.113.42:10999");
         settings.setSessionName("session-1");
 

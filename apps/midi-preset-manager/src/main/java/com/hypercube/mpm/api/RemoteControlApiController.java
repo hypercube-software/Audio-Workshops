@@ -60,6 +60,10 @@ public class RemoteControlApiController implements RemoteControlApi {
             if (startServerRequest.getMpmPort() != null) {
                 config.setMpmPort(startServerRequest.getMpmPort());
             }
+            if (startServerRequest.getMode() != null) {
+                config.setMode(com.hypercube.mpm.config.ServerAccessMode.valueOf(startServerRequest.getMode()
+                        .name()));
+            }
             config.setSessionName(startServerRequest.getSessionName()
                     .trim());
             config.setPassword(startServerRequest.getPassword());

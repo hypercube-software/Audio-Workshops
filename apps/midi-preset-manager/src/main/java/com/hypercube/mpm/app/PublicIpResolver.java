@@ -2,7 +2,6 @@ package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ServerSettings;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
-import com.hypercube.mpm.config.SonoBusServerMode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +27,6 @@ public class PublicIpResolver {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(3);
     private static final long CACHE_DURATION_MS = 5 * 60 * 1000L;
     private static final String IPIFY_URL = "https://api.ipify.org";
-    private static final String CLOUDFLARE_TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace";
 
     private final HttpClient httpClient;
     private volatile String cachedIpv4;
@@ -43,12 +41,11 @@ public class PublicIpResolver {
 
     /**
      * Resolve the SonoBus connection server endpoint ({@code host:port}) for the given server
-     * settings. Returns empty when SonoBus is disabled, uses the public AOO server, or when no
-     * public endpoint can be determined.
+     * settings. Returns empty when SonoBus is disabled or when no public endpoint can be
+     * determined.
      */
     public Optional<String> resolveEndpoint(ServerSettings settings) {
-        if (settings == null || !settings.isLaunchSonoBus()
-                || settings.getSonoBusServerMode() != SonoBusServerMode.PRIVATE) {
+        if (settings == null || !settings.isLaunchSonoBus()) {
             return Optional.empty();
         }
         String override = settings.getSonoBusPublicHost() == null ? "" : settings.getSonoBusPublicHost()
@@ -80,18 +77,6 @@ public class PublicIpResolver {
         String ip = fetchPlainText(IPIFY_URL);
         if (isPublicIpv4(ip)) {
             return ip;
-        }
-        String trace = fetchPlainText(CLOUDFLARE_TRACE_URL);
-        if (trace != null) {
-            for (String line : trace.split("\\R")) {
-                if (line.startsWith("ip=")) {
-                    String traceIp = line.substring(3)
-                            .trim();
-                    if (isPublicIpv4(traceIp)) {
-                        return traceIp;
-                    }
-                }
-            }
         }
         log.warn("Unable to determine the public IPv4 address for SonoBus; configure server.sonoBusPublicHost or check the outbound HTTPS connection");
         return null;

@@ -29,7 +29,7 @@ public class NetworkSessionQueryClient {
     private static final int READ_TIMEOUT_MS = 5000;
 
     public SessionConfigNetworkMessage query(String host, int port, String sessionName, String password) {
-        if (RemoteTransportRegistry.getMode() == RemoteTransportMode.WEBSOCKET) {
+        if (RemoteTransportRegistry.getMode() == RemoteTransportMode.WEB) {
             try {
                 return WebSocketSessionQuery.query(host, port, sessionName, password);
             } catch (RuntimeException e) {

@@ -40,7 +40,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>Both protocols are self-identifying: MPM messages start with a {@code NetworkMessageType}
  * ordinal (0..6), tunnel frames start with the {@code ST} magic. The hub demultiplexes incoming
  * binary frames, serializes outgoing frames, tracks activity to send an idle-only WebSocket ping
- * (Cloudflare closes WebSockets after about 100 seconds without traffic) and reconnects when a
+ * (an idle WebSocket proxy may close the connection after about 100 seconds without traffic)
+ * and reconnects when a
  * tunnel listener is waiting for a connection.</p>
  */
 @Slf4j

@@ -3,6 +3,7 @@ package com.hypercube.mpm.app;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.RemoteAccessSettingsService;
 import com.hypercube.mpm.model.MainModel;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.NetworkServer;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.WebSocketNetworkServer;
 import jakarta.annotation.PostConstruct;
@@ -107,10 +108,10 @@ public class NetworkServerService {
     }
 
     /**
-     * Advertise that SonoBus traffic is tunnelled over the MPM WebSocket in session discovery.
+     * Advertise how clients must connect SonoBus in session discovery.
      */
-    public void setSonoBusTunnel(boolean tunnel) {
-        networkServer.setSonoBusTunnel(tunnel);
+    public void setSonoBusMode(SonoBusMode mode) {
+        networkServer.setSonoBusMode(mode);
     }
 
     /**

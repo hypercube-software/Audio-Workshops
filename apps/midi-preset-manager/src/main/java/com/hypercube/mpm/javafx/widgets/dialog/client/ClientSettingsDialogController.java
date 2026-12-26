@@ -4,12 +4,9 @@ import com.hypercube.mpm.app.SonoBusService;
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.SonoBusClientMode;
 import com.hypercube.mpm.config.SonoBusJitterProfile;
-import com.hypercube.mpm.config.SonoBusLaunchSettings;
-import com.hypercube.mpm.config.SonoBusServerMode;
 import com.hypercube.mpm.javafx.widgets.dialog.HeadlessModeConverter;
 import com.hypercube.mpm.javafx.widgets.dialog.SonoBusClientModeConverter;
 import com.hypercube.mpm.javafx.widgets.dialog.SonoBusJitterProfileConverter;
-import com.hypercube.mpm.javafx.widgets.dialog.SonoBusServerModeConverter;
 import com.hypercube.mpm.javafx.widgets.dialog.server.ServerSettingsDialogController;
 import com.hypercube.util.javafx.controller.DialogController;
 import com.hypercube.util.javafx.controller.DialogIcon;
@@ -36,22 +33,22 @@ import java.util.Optional;
 
 @JavaFXSpringController
 public class ClientSettingsDialogController extends DialogController<ClientSettingsDialog, ClientSettingsModel> {
-    private static final StringConverter<RemoteTransportMode> TRANSPORT_CONVERTER = new StringConverter<>() {
+    private static final StringConverter<RemoteTransportMode> MODE_CONVERTER = new StringConverter<>() {
         @Override
         public String toString(RemoteTransportMode mode) {
-            if (mode == null) {
-                return "";
-            }
-            return switch (mode) {
-                case DIRECT -> "Direct (TCP+UDP, lowest latency)";
-                case WEBSOCKET -> "MPM over HTTP (WebSocket, no UDP)";
-            };
+            return mode == null ? "" : mode.name();
         }
 
         @Override
         public RemoteTransportMode fromString(String value) {
-            return RemoteTransportMode.WEBSOCKET.name()
-                    .equals(value) ? RemoteTransportMode.WEBSOCKET : RemoteTransportMode.DIRECT;
+            if (value == null) {
+                return RemoteTransportMode.DIRECT;
+            }
+            try {
+                return RemoteTransportMode.valueOf(value.trim());
+            } catch (IllegalArgumentException e) {
+                return RemoteTransportMode.DIRECT;
+            }
         }
     };
 
@@ -73,8 +70,6 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
     ComboBox<SonoBusClientMode> sonoBusModeCombo;
     @FXML
     ComboBox<SonoBusJitterProfile> jitterProfileCombo;
-    @FXML
-    ComboBox<SonoBusServerMode> serverModeCombo;
     @FXML
     TextField sonoBusServerField;
     @FXML
@@ -112,16 +107,13 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         setModel(ModelHelper.forgeMMVM(new ClientSettingsModel()));
         transportCombo.getItems()
                 .setAll(RemoteTransportMode.values());
-        transportCombo.setConverter(TRANSPORT_CONVERTER);
+        transportCombo.setConverter(MODE_CONVERTER);
         sonoBusModeCombo.getItems()
                 .setAll(SonoBusClientMode.values());
         sonoBusModeCombo.setConverter(SonoBusClientModeConverter.INSTANCE);
         jitterProfileCombo.getItems()
                 .setAll(SonoBusJitterProfile.values());
         jitterProfileCombo.setConverter(SonoBusJitterProfileConverter.INSTANCE);
-        serverModeCombo.getItems()
-                .setAll(SonoBusServerMode.values());
-        serverModeCombo.setConverter(SonoBusServerModeConverter.INSTANCE);
         headlessCombo.getItems()
                 .setAll(Boolean.FALSE, Boolean.TRUE);
         headlessCombo.setConverter(HeadlessModeConverter.INSTANCE);
@@ -136,7 +128,6 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         PropertiesHelper.onChange(webSocketTlsCheck, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(sonoBusModeCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(jitterProfileCombo, (oldValue, newValue) -> onFormChange());
-        PropertiesHelper.onChange(serverModeCombo, (oldValue, newValue) -> onFormChange());
         PropertiesHelper.onChange(sessionNameField, this::onFormChange);
         PropertiesHelper.onChange(passwordField, this::onFormChange);
         PropertiesHelper.onChange(sonoBusUsernameField, this::onFormChange);
@@ -170,9 +161,6 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         jitterProfileCombo.setValue(baseSettings.getSonoBusJitterProfile() == null
                 ? SonoBusJitterProfile.LIVE
                 : baseSettings.getSonoBusJitterProfile());
-        serverModeCombo.setValue(baseSettings.getSonoBusServerMode() == null
-                ? SonoBusServerMode.PUBLIC
-                : baseSettings.getSonoBusServerMode());
         onFormChange();
     }
 
@@ -183,7 +171,6 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
                 sessionNameField.getText(),
                 passwordField.getText(),
                 currentSonoBusMode(),
-                currentServerMode(),
                 sonoBusUsernameField.getText(),
                 Boolean.TRUE.equals(headlessCombo.getValue()),
                 sonoBusExecutableField.getText(),
@@ -211,34 +198,10 @@ public class ClientSettingsDialogController extends DialogController<ClientSetti
         return mode == null ? SonoBusClientMode.STANDALONE : mode;
     }
 
-    private SonoBusServerMode currentServerMode() {
-        SonoBusServerMode mode = serverModeCombo.getValue();
-        return mode == null ? SonoBusServerMode.PUBLIC : mode;
-    }
-
     private void updateComputedFields() {
         Integer port = parsePort(mpmPortField.getText());
-        if (port != null) {
-            if (currentServerMode() == SonoBusServerMode.PRIVATE
-                    && currentTransport() == RemoteTransportMode.WEBSOCKET) {
-                sonoBusUdpPortField.setText(Integer.toString(baseSettings.getSonoBusTunnelPeerPort()
-                        + baseSettings.getSonoBusTunnelMaxPeerPorts()));
-            } else {
-                sonoBusUdpPortField.setText(Integer.toString(port + 2));
-            }
-        } else {
-            sonoBusUdpPortField.setText("");
-        }
-        if (currentServerMode() == SonoBusServerMode.PUBLIC) {
-            sonoBusServerField.setText(SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER);
-        } else if (currentTransport() == RemoteTransportMode.WEBSOCKET) {
-            sonoBusServerField.setText("127.0.0.1:" + ClientSettings.DEFAULT_SONOBUS_TUNNEL_LOCAL_PORT);
-        } else {
-            String host = hostText(mpmHostField).trim();
-            sonoBusServerField.setText(host.isEmpty()
-                    ? ""
-                    : host + ":" + SonoBusLaunchSettings.PRIVATE_SONOBUS_PORT);
-        }
+        sonoBusServerField.setText("Auto");
+        sonoBusUdpPortField.setText(port == null ? "" : Integer.toString(port + 2));
     }
 
     private void onHostSelection(ComboBox<String> combo, String newValue) {

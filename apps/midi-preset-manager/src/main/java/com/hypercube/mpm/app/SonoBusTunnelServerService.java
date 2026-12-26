@@ -31,7 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * valid {@code HELLO} frame carrying the active MPM session name and password. Closing a tunnel
  * session never closes the shared WebSocket.</p>
  * <p>A server watchdog closes tunnel sessions that show no inbound frame for the heartbeat
- * timeout, so a dead client (for example after a network drop behind Cloudflare) cannot leave a
+ * timeout, so a dead client (for example after a network drop behind a WebSocket proxy) cannot
+ * leave a
  * ghost peer in SonoBus. Healthy clients send a tunnel PING whenever they have no outbound
  * tunnel traffic, so one-way server-to-client audio keeps the tunnel alive. A reconnection with
  * the same client id evicts the previous tunnel session immediately.</p>

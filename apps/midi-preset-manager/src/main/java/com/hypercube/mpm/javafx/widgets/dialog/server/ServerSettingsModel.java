@@ -1,9 +1,8 @@
 package com.hypercube.mpm.javafx.widgets.dialog.server;
 
+import com.hypercube.mpm.config.ServerAccessMode;
 import com.hypercube.mpm.config.ServerSettings;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
-import com.hypercube.mpm.config.SonoBusServerMode;
-import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -26,15 +25,15 @@ public class ServerSettingsModel {
     private String sonoBusPublicHost = "";
     private int mpmPort = 10192;
     private int apiPort = 10193;
-    private RemoteTransportMode transport = RemoteTransportMode.DIRECT;
+    private ServerAccessMode accessMode = ServerAccessMode.DIRECT;
+    private boolean sonoBusTunnel;
     private String password = "";
     private String sessionName = "";
     private boolean launchSonoBus = true;
     private boolean sonoBusHeadless = false;
     private int sonoBusUdpPort = 10194;
     private String sonoBusUsername = "MPM";
-    private SonoBusServerMode sonoBusServerMode = SonoBusServerMode.PUBLIC;
-    private String sonoBusServer = SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER;
+    private String sonoBusServer = SonoBusLaunchSettings.PRIVATE_LOCAL_SONOBUS_SERVER;
     private String sonoBusExecutable = "";
 
     public static ServerSettingsModel fromSettings(ServerSettings settings) {
@@ -43,35 +42,19 @@ public class ServerSettingsModel {
         model.sonoBusPublicHost = settings.getSonoBusPublicHost() == null ? "" : settings.getSonoBusPublicHost();
         model.mpmPort = settings.getMpmPort();
         model.apiPort = settings.getApiPort();
-        model.transport = settings.getTransport() == null ? RemoteTransportMode.DIRECT : settings.getTransport();
+        model.accessMode = settings.getMode() == null ? ServerAccessMode.DIRECT : settings.getMode();
+        model.sonoBusTunnel = model.accessMode == ServerAccessMode.WEB;
         model.password = settings.getPassword() == null ? "" : settings.getPassword();
         model.sessionName = settings.getSessionName() == null ? "" : settings.getSessionName();
         model.launchSonoBus = settings.isLaunchSonoBus();
         model.sonoBusHeadless = settings.isSonoBusHeadless();
         model.sonoBusUdpPort = settings.getSonoBusUdpPort();
         model.sonoBusUsername = settings.getSonoBusUsername() == null ? "" : settings.getSonoBusUsername();
-        model.sonoBusServerMode = settings.getSonoBusServerMode() == null
-                ? SonoBusServerMode.PUBLIC
-                : settings.getSonoBusServerMode();
         model.sonoBusServer = settings.getSonoBusServer();
         model.sonoBusExecutable = settings.getSonoBusExecutable() == null ? "" : settings.getSonoBusExecutable();
         model.invalid = false;
         model.errorMessage = null;
         return model;
-    }
-
-    /**
-     * Derived flag used by the dialog to disable the WebSocket-only fields in direct mode.
-     */
-    public boolean isWebSocketMode() {
-        return transport == RemoteTransportMode.WEBSOCKET;
-    }
-
-    /**
-     * Derived flag used by the dialog to disable the direct-only fields in WebSocket mode.
-     */
-    public boolean isDirectMode() {
-        return transport != RemoteTransportMode.WEBSOCKET;
     }
 
     /**
@@ -85,51 +68,19 @@ public class ServerSettingsModel {
                                 boolean sonoBusHeadlessDraft,
                                 String sonoBusUsernameDraft,
                                 String sonoBusExecutableDraft,
-                                SonoBusServerMode sonoBusServerModeDraft) {
-        updateFromDraft(mpmHostDraft, mpmPortDraft, passwordDraft, sessionNameDraft, launchSonoBusDraft,
-                sonoBusHeadlessDraft, sonoBusUsernameDraft, sonoBusExecutableDraft, sonoBusServerModeDraft,
-                sonoBusPublicHost, transport);
-    }
-
-    public void updateFromDraft(String mpmHostDraft,
-                                String mpmPortDraft,
-                                String passwordDraft,
-                                String sessionNameDraft,
-                                boolean launchSonoBusDraft,
-                                boolean sonoBusHeadlessDraft,
-                                String sonoBusUsernameDraft,
-                                String sonoBusExecutableDraft,
-                                SonoBusServerMode sonoBusServerModeDraft,
-                                String sonoBusPublicHostDraft) {
-        updateFromDraft(mpmHostDraft, mpmPortDraft, passwordDraft, sessionNameDraft, launchSonoBusDraft,
-                sonoBusHeadlessDraft, sonoBusUsernameDraft, sonoBusExecutableDraft, sonoBusServerModeDraft,
-                sonoBusPublicHostDraft, transport);
-    }
-
-    public void updateFromDraft(String mpmHostDraft,
-                                String mpmPortDraft,
-                                String passwordDraft,
-                                String sessionNameDraft,
-                                boolean launchSonoBusDraft,
-                                boolean sonoBusHeadlessDraft,
-                                String sonoBusUsernameDraft,
-                                String sonoBusExecutableDraft,
-                                SonoBusServerMode sonoBusServerModeDraft,
                                 String sonoBusPublicHostDraft,
-                                RemoteTransportMode transportDraft) {
+                                ServerAccessMode modeDraft) {
         Integer mpmPortValue = parsePort(mpmPortDraft);
         String mpmHostValue = trimToNull(mpmHostDraft);
         String sonoBusPublicHostValue = sonoBusPublicHostDraft == null ? "" : sonoBusPublicHostDraft.trim();
         String sessionNameValue = trimToNull(sessionNameDraft);
         String usernameValue = trimToNull(sonoBusUsernameDraft);
         String executableValue = trimToNull(sonoBusExecutableDraft);
-        SonoBusServerMode modeValue = sonoBusServerModeDraft == null
-                ? SonoBusServerMode.PUBLIC
-                : sonoBusServerModeDraft;
-        RemoteTransportMode transportValue = transportDraft == null ? RemoteTransportMode.DIRECT : transportDraft;
+        ServerAccessMode modeValue = modeDraft == null ? ServerAccessMode.DIRECT : modeDraft;
+        setSonoBusTunnel(modeValue == ServerAccessMode.WEB);
 
         String error = validationError(mpmPortValue, mpmHostValue, sessionNameValue, usernameValue, launchSonoBusDraft,
-                sonoBusHeadlessDraft, modeValue, transportValue);
+                sonoBusHeadlessDraft, modeValue);
         setInvalid(error != null);
         setErrorMessage(error);
         if (error == null) {
@@ -137,15 +88,14 @@ public class ServerSettingsModel {
             setSonoBusPublicHost(sonoBusPublicHostValue);
             setMpmPort(mpmPortValue);
             setApiPort(mpmPortValue + 1);
-            setTransport(transportValue);
+            setAccessMode(modeValue);
             setSonoBusUdpPort(mpmPortValue + 2);
             setPassword(passwordDraft == null ? "" : passwordDraft);
             setSessionName(sessionNameValue);
             setLaunchSonoBus(launchSonoBusDraft);
             setSonoBusHeadless(sonoBusHeadlessDraft);
             setSonoBusUsername(usernameValue);
-            setSonoBusServerMode(modeValue);
-            setSonoBusServer(sonoBusServer(modeValue, mpmHostValue, transportValue));
+            setSonoBusServer(sonoBusServer(modeValue, mpmHostValue, sonoBusPublicHostValue));
             setSonoBusExecutable(executableValue == null ? "" : executableValue);
         }
     }
@@ -158,13 +108,12 @@ public class ServerSettingsModel {
         settings.setMpmHost(mpmHost == null ? "" : mpmHost);
         settings.setSonoBusPublicHost(sonoBusPublicHost == null ? "" : sonoBusPublicHost);
         settings.setMpmPort(mpmPort);
-        settings.setTransport(transport);
+        settings.setMode(accessMode);
         settings.setPassword(password == null ? "" : password);
         settings.setSessionName(sessionName);
         settings.setLaunchSonoBus(launchSonoBus);
         settings.setSonoBusHeadless(sonoBusHeadless);
         settings.setSonoBusUsername(sonoBusUsername);
-        settings.setSonoBusServerMode(sonoBusServerMode);
         settings.setSonoBusExecutable(sonoBusExecutable == null ? "" : sonoBusExecutable);
         return Optional.of(settings);
     }
@@ -175,8 +124,7 @@ public class ServerSettingsModel {
                                    String usernameValue,
                                    boolean launchSonoBusValue,
                                    boolean headlessValue,
-                                   SonoBusServerMode modeValue,
-                                   RemoteTransportMode transportValue) {
+                                   ServerAccessMode modeValue) {
         if (mpmPortValue == null) {
             return "MPM listening port must be a number between 1 and " + MAX_MPM_PORT + ".";
         }
@@ -186,23 +134,23 @@ public class ServerSettingsModel {
         if (usernameValue == null) {
             return "SonoBus user name is required.";
         }
-        if (launchSonoBusValue && headlessValue && modeValue == SonoBusServerMode.PRIVATE) {
+        if (launchSonoBusValue && headlessValue) {
             return "The SonoBus embedded connection server requires SonoBus to run non-headless.";
         }
-        if (launchSonoBusValue && modeValue == SonoBusServerMode.PRIVATE
-                && transportValue != RemoteTransportMode.WEBSOCKET
-                && mpmHostValue == null) {
-            return "MPM server host is required in PRIVATE SonoBus mode.";
+        if (launchSonoBusValue && modeValue == ServerAccessMode.DIRECT && mpmHostValue == null) {
+            return "MPM server host is required in DIRECT mode.";
         }
         return null;
     }
 
-    private String sonoBusServer(SonoBusServerMode modeValue, String mpmHostValue, RemoteTransportMode transportValue) {
-        if (modeValue == SonoBusServerMode.PUBLIC) {
-            return SonoBusLaunchSettings.PUBLIC_SONOBUS_SERVER;
-        }
-        if (transportValue == RemoteTransportMode.WEBSOCKET) {
+    private String sonoBusServer(ServerAccessMode modeValue, String mpmHostValue, String sonoBusPublicHostValue) {
+        if (modeValue == ServerAccessMode.WEB) {
             return SonoBusLaunchSettings.PRIVATE_LOCAL_SONOBUS_SERVER;
+        }
+        if (modeValue == ServerAccessMode.WEB_DIRECT) {
+            String publicHost = sonoBusPublicHostValue == null ? "" : sonoBusPublicHostValue.trim();
+            return (publicHost.isEmpty() ? "public IPv4 (automatic)" : publicHost)
+                    + ":" + SonoBusLaunchSettings.PRIVATE_SONOBUS_PORT;
         }
         return (mpmHostValue == null || mpmHostValue.isBlank() ? "127.0.0.1" : mpmHostValue)
                 + ":" + SonoBusLaunchSettings.PRIVATE_SONOBUS_PORT;

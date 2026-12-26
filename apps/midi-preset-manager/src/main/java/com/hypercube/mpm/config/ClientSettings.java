@@ -2,13 +2,14 @@ package com.hypercube.mpm.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Client-side remote access settings. A client only needs the MPM server host and port, the
- * session name and the session password. The SonoBus UDP port and connection server are
- * derived from them.
+ * Client-side remote access settings. A client only needs to reach the MPM server (direct or
+ * WebSocket), the session name and the session password. How SonoBus connects is announced by
+ * the server during session discovery and applied as non-persisted runtime overrides.
  */
 @Getter
 @Setter
@@ -16,7 +17,7 @@ public class ClientSettings extends SonoBusLaunchSettings {
     public static final int DEFAULT_SONOBUS_TUNNEL_LOCAL_PORT = 12000;
 
     /**
-     * Host name or IP address of the MPM server to query for the remote synthesizer list.
+     * Host name or IP address of the MPM server for a direct connection.
      */
     private String mpmHost = "";
     /**
@@ -24,30 +25,30 @@ public class ClientSettings extends SonoBusLaunchSettings {
      */
     private int mpmPort = 10192;
     /**
-     * Remote MIDI transport: DIRECT keeps the historical TCP+UDP sockets, WEBSOCKET uses a single
-     * reliable WebSocket connection per MPM server (for example through Cloudflare Tunnel).
+     * How the client reaches the MPM server: {@code WEB} (WebSocket endpoint) or {@code DIRECT}
+     * (TCP+UDP).
      */
     private RemoteTransportMode transport = RemoteTransportMode.DIRECT;
     /**
-     * Optional public host name used in WEBSOCKET mode (for example the Cloudflare Tunnel
-     * hostname). Empty means the same host as {@link #mpmHost}.
+     * Optional public host name used in {@code WEB} mode. Empty means the same host as
+     * {@link #mpmHost}.
      */
     private String webSocketHost = "";
     /**
-     * Public port used in WEBSOCKET mode (443 for Cloudflare over HTTPS, 80 for plain HTTP).
+     * Public port used in {@code WEB} mode.
      */
     private int webSocketPort = 443;
     /**
-     * WebSocket endpoint path on the public host in WEBSOCKET mode.
+     * WebSocket endpoint path on the public host in {@code WEB} mode.
      */
     private String webSocketPath = "/mpm";
     /**
-     * True to use wss:// (Cloudflare public hostname), false for ws:// (local test).
+     * True to use wss:// in {@code WEB} mode, false for ws:// (local test).
      */
     private boolean webSocketTls = true;
     /**
      * Local TCP+UDP port listened to by the MPM SonoBus tunnel client. SonoBus (standalone or VST)
-     * connects to {@code 127.0.0.1:<this port>} in WebSocket + PRIVATE mode.
+     * connects to {@code 127.0.0.1:<this port>} when the server announces a tunnelled session.
      */
     private int sonoBusTunnelLocalPort = DEFAULT_SONOBUS_TUNNEL_LOCAL_PORT;
     /**
@@ -79,8 +80,14 @@ public class ClientSettings extends SonoBusLaunchSettings {
      */
     private SonoBusClientMode sonoBusMode = SonoBusClientMode.STANDALONE;
     /**
+     * Runtime-only SonoBus connection mode announced by the MPM server during session discovery.
+     * Never persisted; null means no session negotiation has happened yet.
+     */
+    @JsonIgnore
+    private SonoBusMode sonoBusConnectionMode;
+    /**
      * Runtime-only SonoBus connection server endpoint sent by the MPM server during session
-     * discovery. Never persisted; empty means the historical derivation from {@link #mpmHost}.
+     * discovery. Never persisted.
      */
     @JsonIgnore
     private String sonoBusServerOverride = "";
@@ -97,16 +104,13 @@ public class ClientSettings extends SonoBusLaunchSettings {
     @Override
     @JsonIgnore
     public String getSonoBusServer() {
-        if (getSonoBusServerMode() == SonoBusServerMode.PUBLIC) {
-            return PUBLIC_SONOBUS_SERVER;
-        }
         if (isSonoBusTunnelEnabled()) {
             return formatServer("127.0.0.1", getSonoBusTunnelLocalPort());
         }
         if (sonoBusServerOverride != null && !sonoBusServerOverride.isBlank()) {
             return sonoBusServerOverride.trim();
         }
-        return formatServer(mpmHost, PRIVATE_SONOBUS_PORT);
+        return "";
     }
 
     /**
@@ -132,7 +136,15 @@ public class ClientSettings extends SonoBusLaunchSettings {
      */
     @JsonIgnore
     public boolean isSonoBusTunnelEnabled() {
-        return getTransport() == RemoteTransportMode.WEBSOCKET && getSonoBusServerMode() == SonoBusServerMode.PRIVATE;
+        return getSonoBusConnectionMode() == SonoBusMode.TUNNEL;
+    }
+
+    /**
+     * @return true when the server announced that SonoBus is not used for this session
+     */
+    @JsonIgnore
+    public boolean isSonoBusDisabled() {
+        return getSonoBusConnectionMode() == SonoBusMode.DISABLED;
     }
 
     /**
@@ -167,6 +179,7 @@ public class ClientSettings extends SonoBusLaunchSettings {
         copy.clientId = clientId;
         copy.sonoBusJitterProfile = sonoBusJitterProfile;
         copy.sonoBusMode = sonoBusMode;
+        copy.sonoBusConnectionMode = sonoBusConnectionMode;
         copy.sonoBusServerOverride = sonoBusServerOverride;
         return copy;
     }

@@ -10,48 +10,44 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Server response carrying the list of synthesizers a client must activate as remote devices.
+ * Server response carrying the list of synthesizers a client must activate as remote devices
+ * and how the client must connect SonoBus.
  * <p>This message has no {@code networkId}: it is the response to
  * {@link QuerySessionNetworkMessage}.</p>
  * <p>{@code sonoBusServer} is the direct SonoBus connection server endpoint ({@code host:port})
- * the client should use. It is empty when SonoBus is disabled, uses the public AOO server, or
- * when the server could not determine its public endpoint.</p>
+ * the client should use when {@code sonoBusMode} is {@link SonoBusMode#DIRECT}.</p>
  */
 @Getter
 public class SessionConfigNetworkMessage extends NetworkMessage {
-    public static final int PROTOCOL_VERSION = 1;
+    public static final int PROTOCOL_VERSION = 2;
     private int version = PROTOCOL_VERSION;
     private SessionConfigStatus status = SessionConfigStatus.OK;
     private String errorMessage;
     private String sessionName;
     private List<String> devices = List.of();
     private String sonoBusServer = "";
-    /**
-     * True when the server tunnels SonoBus (chat and audio) over the MPM WebSocket; the client
-     * must connect SonoBus to its local tunnel endpoint and ignore {@link #sonoBusServer}.
-     */
-    private boolean sonoBusTunnel;
+    private SonoBusMode sonoBusMode = SonoBusMode.DISABLED;
 
     public SessionConfigNetworkMessage(NetWorkMessageOrigin origin, SessionConfigStatus status, String errorMessage,
                                        String sessionName, List<String> devices) {
-        this(origin, status, errorMessage, sessionName, devices, "", false);
+        this(origin, status, errorMessage, sessionName, devices, "", SonoBusMode.DISABLED);
     }
 
     public SessionConfigNetworkMessage(NetWorkMessageOrigin origin, SessionConfigStatus status, String errorMessage,
                                        String sessionName, List<String> devices, String sonoBusServer) {
-        this(origin, status, errorMessage, sessionName, devices, sonoBusServer, false);
+        this(origin, status, errorMessage, sessionName, devices, sonoBusServer, SonoBusMode.DIRECT);
     }
 
     public SessionConfigNetworkMessage(NetWorkMessageOrigin origin, SessionConfigStatus status, String errorMessage,
                                        String sessionName, List<String> devices, String sonoBusServer,
-                                       boolean sonoBusTunnel) {
+                                       SonoBusMode sonoBusMode) {
         super(origin, NetworkMessageType.SESSION_CONFIG, 0L);
         this.status = status;
         this.errorMessage = errorMessage;
         this.sessionName = sessionName;
         this.devices = devices == null ? List.of() : List.copyOf(devices);
         this.sonoBusServer = sonoBusServer == null ? "" : sonoBusServer;
-        this.sonoBusTunnel = sonoBusTunnel;
+        this.sonoBusMode = sonoBusMode == null ? SonoBusMode.DISABLED : sonoBusMode;
     }
 
     SessionConfigNetworkMessage(NetWorkMessageOrigin origin) {
@@ -59,21 +55,22 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
     }
 
     public static SessionConfigNetworkMessage ok(String sessionName, List<String> devices) {
-        return ok(sessionName, devices, "");
+        return ok(sessionName, devices, "", SonoBusMode.DISABLED);
     }
 
     public static SessionConfigNetworkMessage ok(String sessionName, List<String> devices, String sonoBusServer) {
-        return ok(sessionName, devices, sonoBusServer, false);
+        return ok(sessionName, devices, sonoBusServer, SonoBusMode.DIRECT);
     }
 
     public static SessionConfigNetworkMessage ok(String sessionName, List<String> devices, String sonoBusServer,
-                                                 boolean sonoBusTunnel) {
+                                                 SonoBusMode sonoBusMode) {
         return new SessionConfigNetworkMessage(NetWorkMessageOrigin.TCP, SessionConfigStatus.OK, null, sessionName, devices,
-                sonoBusServer, sonoBusTunnel);
+                sonoBusServer, sonoBusMode);
     }
 
     public static SessionConfigNetworkMessage error(SessionConfigStatus status, String sessionName, String errorMessage) {
-        return new SessionConfigNetworkMessage(NetWorkMessageOrigin.TCP, status, errorMessage, sessionName, List.of(), "");
+        return new SessionConfigNetworkMessage(NetWorkMessageOrigin.TCP, status, errorMessage, sessionName, List.of(), "",
+                SonoBusMode.DISABLED);
     }
 
     public boolean isOk() {
@@ -93,7 +90,7 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
                 writeString(out, device);
             }
             writeString(out, sonoBusServer);
-            writeInt8(out, sonoBusTunnel ? 1 : 0);
+            writeInt8(out, sonoBusMode.ordinal());
         } catch (IOException e) {
             throw new MidiError(e);
         }
@@ -118,8 +115,11 @@ public class SessionConfigNetworkMessage extends NetworkMessage {
         }
         devices = List.copyOf(names);
         sonoBusServer = readString(in);
-        // Older servers stop after sonoBusServer: EOF means "not tunnelled".
-        int tunnelFlag = in.read();
-        sonoBusTunnel = tunnelFlag == 1;
+        int sonoBusModeOrdinal = readInt8(in);
+        SonoBusMode[] modes = SonoBusMode.values();
+        if (sonoBusModeOrdinal < 0 || sonoBusModeOrdinal >= modes.length) {
+            throw new IOException("Unknown SonoBus mode: " + sonoBusModeOrdinal);
+        }
+        sonoBusMode = modes[sonoBusModeOrdinal];
     }
 }

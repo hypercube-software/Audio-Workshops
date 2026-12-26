@@ -12,7 +12,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public abstract class SonoBusLaunchSettings {
-    public static final String PUBLIC_SONOBUS_SERVER = "aoo.sonobus.net:10998";
     public static final String PRIVATE_LOCAL_SONOBUS_SERVER = "127.0.0.1:10999";
     public static final int PRIVATE_SONOBUS_PORT = 10999;
 
@@ -24,10 +23,6 @@ public abstract class SonoBusLaunchSettings {
      * SonoBus group name.
      */
     private String sessionName = "";
-    /**
-     * SonoBus connection server mode: public official server or private embedded server.
-     */
-    private SonoBusServerMode sonoBusServerMode = SonoBusServerMode.PUBLIC;
     /**
      * True when SonoBus runs without its window.
      */
@@ -75,7 +70,6 @@ public abstract class SonoBusLaunchSettings {
     protected void copySonoBusFieldsTo(SonoBusLaunchSettings target) {
         target.password = password;
         target.sessionName = sessionName;
-        target.sonoBusServerMode = sonoBusServerMode;
         target.sonoBusHeadless = sonoBusHeadless;
         target.sonoBusUsername = sonoBusUsername;
         target.sonoBusExecutable = sonoBusExecutable;

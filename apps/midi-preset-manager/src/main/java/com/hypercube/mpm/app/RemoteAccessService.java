@@ -6,9 +6,10 @@ import com.hypercube.mpm.api.generated.model.SynthInfo;
 import com.hypercube.mpm.api.generated.model.SynthList;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.RemoteAccessSettingsService;
+import com.hypercube.mpm.config.ServerAccessMode;
 import com.hypercube.mpm.config.ServerSettings;
 import com.hypercube.mpm.config.SonoBusLaunchSettings;
-import com.hypercube.mpm.config.SonoBusServerMode;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import jakarta.annotation.PostConstruct;
@@ -51,6 +52,7 @@ public class RemoteAccessService {
     private SonoBusTunnelServerService tunnelServerService;
 
     private volatile ManagedSession session;
+    private volatile String activeSonoBusEndpoint;
     private final List<Consumer<Integer>> sonoBusExitListeners = new CopyOnWriteArrayList<>();
 
     @PostConstruct
@@ -74,6 +76,7 @@ public class RemoteAccessService {
         }
         networkServerService.stop();
         session = null;
+        activeSonoBusEndpoint = null;
         sonoBusExitListeners.forEach(listener -> {
             try {
                 listener.accept(exitCode);
@@ -128,11 +131,25 @@ public class RemoteAccessService {
         }
         ServerSettings settings = requested.copy();
         Set<String> allowedDevices = scope == ManagedSessionScope.GRANTED ? new HashSet<>(grantedSynths) : null;
-        boolean tunnel = settings.isSonoBusTunnelEnabled();
-        String sonoBusEndpoint = tunnel ? null : resolveSonoBusPublicServer(settings);
+        boolean tunnel = settings.isLaunchSonoBus() && settings.isSonoBusTunnelEnabled();
+        String sonoBusEndpoint = null;
+        SonoBusMode sonoBusMode = SonoBusMode.DISABLED;
+        if (settings.isLaunchSonoBus()) {
+            if (tunnel) {
+                sonoBusMode = SonoBusMode.TUNNEL;
+            } else {
+                sonoBusEndpoint = resolveSonoBusPublicServer(settings);
+                if (sonoBusEndpoint == null) {
+                    throw new IllegalStateException("Unable to determine the public SonoBus endpoint. "
+                            + "Set server.sonoBusPublicHost or check the outbound HTTPS connection.");
+                }
+                settings.setSonoBusServerOverride(sonoBusEndpoint);
+                sonoBusMode = SonoBusMode.DIRECT;
+            }
+        }
         try {
             networkServerService.setSonoBusPublicServer(sonoBusEndpoint);
-            networkServerService.setSonoBusTunnel(tunnel);
+            networkServerService.setSonoBusMode(sonoBusMode);
             networkServerService.start(settings.getMpmPort(), settings.getPassword(), settings.getSessionName(), allowedDevices);
             if (settings.isLaunchSonoBus()) {
                 sonoBusService.start(settings);
@@ -152,14 +169,16 @@ public class RemoteAccessService {
             sonoBusService.stop();
             networkServerService.stop();
             networkServerService.setSonoBusPublicServer(null);
-            networkServerService.setSonoBusTunnel(false);
+            networkServerService.setSonoBusMode(SonoBusMode.DISABLED);
             throw e;
         }
         session = new ManagedSession(settings.getSessionName(), settings.getPassword(), scope,
                 scope == ManagedSessionScope.GRANTED ? grantedSynths : List.of());
+        activeSonoBusEndpoint = sonoBusEndpoint;
         settingsService.mutate(root -> root.setServer(settings.copy()));
-        log.info("Remote access started: scope {}, MPM port {}, SonoBus session '{}', server {}, UDP port {}",
-                scope, settings.getMpmPort(), settings.getSessionName(), settings.getSonoBusServer(), settings.getSonoBusUdpPort());
+        log.info("Remote access started: scope {}, mode {}, MPM port {}, SonoBus session '{}', server {}, UDP port {}",
+                scope, settings.getMode(), settings.getMpmPort(), settings.getSessionName(), settings.getSonoBusServer(),
+                settings.getSonoBusUdpPort());
         return getStatus();
     }
 
@@ -174,8 +193,9 @@ public class RemoteAccessService {
         sonoBusService.stop();
         networkServerService.stop();
         networkServerService.setSonoBusPublicServer(null);
-        networkServerService.setSonoBusTunnel(false);
+        networkServerService.setSonoBusMode(SonoBusMode.DISABLED);
         session = null;
+        activeSonoBusEndpoint = null;
         log.info("Remote access stopped");
         return getStatus();
     }
@@ -212,6 +232,7 @@ public class RemoteAccessService {
                 : active != null && active.password() != null && !active.password()
                         .isEmpty());
         status.setSessionName(active != null ? active.sessionName() : settings.getSessionName());
+        status.setMode(toApiMode(settings.getMode()));
         status.setScope(active == null ? null : toApiScope(active.scope()));
         status.setGrantedSynths(active != null && active.isScoped() ? new ArrayList<>(active.grantedSynths()) : null);
 
@@ -222,7 +243,7 @@ public class RemoteAccessService {
         sonoBus.setUdpPort(settings.getSonoBusUdpPort());
         sonoBus.setHeadless(settings.isSonoBusHeadless());
         sonoBus.setSessionName(active != null ? active.sessionName() : settings.getSessionName());
-        sonoBus.setServer(settings.getSonoBusServer());
+        sonoBus.setServer(activeSonoBusEndpoint != null ? activeSonoBusEndpoint : settings.getSonoBusServer());
         sonoBus.setLastError(sonoBusService.getLastError());
         status.setSonoBus(sonoBus);
         return status;
@@ -253,6 +274,11 @@ public class RemoteAccessService {
         SynthList list = new SynthList();
         list.setSynths(synths);
         return list;
+    }
+
+    private com.hypercube.mpm.api.generated.model.ServerAccessMode toApiMode(ServerAccessMode mode) {
+        ServerAccessMode value = mode == null ? ServerAccessMode.DIRECT : mode;
+        return com.hypercube.mpm.api.generated.model.ServerAccessMode.valueOf(value.name());
     }
 
     private com.hypercube.mpm.api.generated.model.ManagedSessionScope toApiScope(ManagedSessionScope scope) {
@@ -302,30 +328,30 @@ public class RemoteAccessService {
                 .isBlank()) {
             throw new IllegalArgumentException("The SonoBus user name is required");
         }
-        if (settings.getSonoBusServerMode() == null) {
-            throw new IllegalArgumentException("The SonoBus connection server mode is required");
+        if (settings.getMode() == null) {
+            throw new IllegalArgumentException("The server access mode is required");
         }
         String sonoBusServer = settings.getSonoBusServer();
         if (sonoBusServer == null || sonoBusServer.isBlank()) {
             throw new IllegalArgumentException("The SonoBus connection server is required");
         }
         parseEndpoint(sonoBusServer);
-        if (settings.isLaunchSonoBus() && settings.getSonoBusServerMode() == SonoBusServerMode.PRIVATE) {
+        if (settings.isLaunchSonoBus()) {
             if (settings.isSonoBusHeadless()) {
                 throw new IllegalArgumentException(
                         "The SonoBus embedded connection server requires SonoBus to run non-headless (disable headless mode)");
             }
-            if (!settings.isSonoBusTunnelEnabled()
+            if (settings.getMode() == ServerAccessMode.DIRECT
                     && (settings.getMpmHost() == null || settings.getMpmHost()
                             .isBlank())) {
                 throw new IllegalArgumentException(
-                        "The MPM server host is required in PRIVATE SonoBus mode so the embedded connection server advertises a reachable address");
+                        "The MPM server host is required in DIRECT mode so the embedded connection server advertises a reachable address");
             }
         }
     }
 
     private void verifyEmbeddedConnectionServer(ServerSettings settings) {
-        if (!settings.isLaunchSonoBus() || settings.getSonoBusServerMode() != SonoBusServerMode.PRIVATE) {
+        if (!settings.isLaunchSonoBus()) {
             return;
         }
         // The embedded AOO server always listens on 0.0.0.0:10999 in the local SonoBus process.
@@ -420,12 +446,11 @@ public class RemoteAccessService {
     }
 
     /**
-     * Direct SonoBus endpoint sent to clients in SESSION_CONFIG. Only applicable in PRIVATE
-     * SonoBus mode with a launched SonoBus process.
+     * Direct SonoBus endpoint sent to clients in SESSION_CONFIG. Only applicable when SonoBus is
+     * launched and not tunnelled.
      */
     private String resolveSonoBusPublicServer(ServerSettings settings) {
         if (!settings.isLaunchSonoBus()
-                || settings.getSonoBusServerMode() != com.hypercube.mpm.config.SonoBusServerMode.PRIVATE
                 || settings.isSonoBusTunnelEnabled()
                 || publicIpResolver == null) {
             return null;

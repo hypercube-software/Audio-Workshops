@@ -98,7 +98,7 @@ class SpringWebSocketTransportIntegrationTest {
         api = new RemoteControlApiService(mock(RemoteAccessSettingsService.class), context);
         wsPort = api.start(0, "127.0.0.1");
         wsServer.start(wsPort);
-        RemoteTransportRegistry.configure(RemoteTransportMode.WEBSOCKET,
+        RemoteTransportRegistry.configure(RemoteTransportMode.WEB,
                 context.getBean(SpringWebSocketClientFactory.class), "/mpm", false);
     }
 

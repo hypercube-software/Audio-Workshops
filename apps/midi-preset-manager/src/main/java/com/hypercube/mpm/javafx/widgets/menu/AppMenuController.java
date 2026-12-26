@@ -469,6 +469,13 @@ public class AppMenuController extends Controller<MenuBar, MainModel> implements
                     .getClient()
                     .copy();
             remoteClientSessionService.connect(settings);
+            if (settings.isSonoBusDisabled()) {
+                getModel().setSonoBusClientRunning(true);
+                getModel().setSonoBusVstClientRunning(false);
+                activeVstClientSettings = null;
+                log.info("Remote client session started without SonoBus (disabled by the server)");
+                return;
+            }
             if (settings.getSonoBusMode() == SonoBusClientMode.VST) {
                 getModel().setSonoBusClientRunning(true);
                 getModel().setSonoBusVstClientRunning(true);

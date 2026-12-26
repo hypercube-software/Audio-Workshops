@@ -82,15 +82,14 @@ public class NetworkServer {
     private volatile String sessionName;
     /**
      * Optional direct SonoBus connection server endpoint ({@code host:port}) sent to clients in
-     * the {@code SESSION_CONFIG} response. Empty when SonoBus is disabled, uses the public AOO
-     * server, or when the server could not resolve its public endpoint.
+     * the {@code SESSION_CONFIG} response when {@link #sonoBusMode} is
+     * {@link SonoBusMode#DIRECT}.
      */
     private volatile String sonoBusPublicServer;
     /**
-     * True when SonoBus traffic is tunnelled over the MPM WebSocket. Clients must then use their
-     * local tunnel endpoint instead of {@link #sonoBusPublicServer}.
+     * How clients must connect SonoBus for the active session.
      */
-    private volatile boolean sonoBusTunnel;
+    private volatile SonoBusMode sonoBusMode = SonoBusMode.DISABLED;
 
     public NetworkServer(NetworkServerConfig config, @Value("${midi.server.password:}") String password) {
         this.config = config;
@@ -201,7 +200,7 @@ public class NetworkServer {
         synchronized (lifecycleLock) {
             shutdown = true;
             sonoBusPublicServer = null;
-            sonoBusTunnel = false;
+            sonoBusMode = SonoBusMode.DISABLED;
             closeServerSockets();
             shutdownExecutor();
             disconnectAllSessions();
@@ -430,15 +429,14 @@ public class NetworkServer {
     }
 
     /**
-     * Enable or disable the SonoBus-over-WebSocket tunnel advertisement sent to clients in
-     * {@code SESSION_CONFIG}.
+     * Set the SonoBus connection mode advertised to clients in {@code SESSION_CONFIG}.
      */
-    public void setSonoBusTunnel(boolean sonoBusTunnel) {
-        this.sonoBusTunnel = sonoBusTunnel;
+    public void setSonoBusMode(SonoBusMode sonoBusMode) {
+        this.sonoBusMode = sonoBusMode == null ? SonoBusMode.DISABLED : sonoBusMode;
     }
 
-    public boolean isSonoBusTunnel() {
-        return sonoBusTunnel;
+    public SonoBusMode getSonoBusMode() {
+        return sonoBusMode;
     }
 
     /**
@@ -735,7 +733,7 @@ public class NetworkServer {
                 } else {
                     List<String> devices = effectiveDeviceNames();
                     log.info("Session query from {} accepted: {} device(s) granted", String.valueOf(connection.remoteAddress()), devices.size());
-                    response = SessionConfigNetworkMessage.ok(activeSessionName, devices, sonoBusPublicServer, sonoBusTunnel);
+                    response = SessionConfigNetworkMessage.ok(activeSessionName, devices, sonoBusPublicServer, sonoBusMode);
                 }
             }
         }
