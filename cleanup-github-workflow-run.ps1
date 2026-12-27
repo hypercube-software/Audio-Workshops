@@ -39,11 +39,12 @@ if ($deployments) {
     Write-Host "No deployments found." -ForegroundColor Gray
 }
 
-# 2. Remove all Action Runs
+# 2. Remove all Action Runs except the latest one
 Write-Host "`nCleaning up action runs..." -ForegroundColor Cyan
-$runs = gh run list --json databaseId -q '.[].databaseId' --limit 1000
-if ($runs) {
-    foreach ($runId in $runs) {
+$runs = @(gh run list --json databaseId -q '.[].databaseId' --limit 1000)
+if ($runs.Count -gt 0) {
+    Write-Host "Keeping latest run ID: $($runs[0])" -ForegroundColor Green
+    foreach ($runId in ($runs | Select-Object -Skip 1)) {
         Write-Host "Deleting run ID: $runId" -ForegroundColor Red
         gh api -X DELETE "repos/$repoFullName/actions/runs/$runId" --silent
     }
