@@ -264,3 +264,22 @@ We are targeting Windows OS but things should work on OSX in the same way.
 
 Go to the [website](https://hypercube-software.github.io/Audio-Workshops).
 
+# License
+
+Copyright (C) 2026 [hypercube-software](https://github.com/hypercube-software).
+
+This repository is licensed under the **GNU Affero General Public License v3.0 only**
+(AGPL-3.0-only). See [`LICENSE`](LICENSE) for the full text.
+
+# Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Authors and reviewers: [hypercube-software](https://github.com/hypercube-software)
+- Approvers: [hypercube-software](https://github.com/hypercube-software)
+
+Privacy policy: this program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or operating it. MIDI Preset
+Manager opens network connections only to the hosts configured by the user for its optional remote
+control and MIDI session features.
+

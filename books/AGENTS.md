@@ -567,13 +567,13 @@ cells.
   title alone.
 - Never write that the image was cropped, resized, extracted or otherwise modified. The reader buys a
   book, not a provenance file.
-- The license of a photo must be compatible with the book's **CC BY-NC-SA 4.0**. Read the license on
-  the source page and link it; keep the file in `assets/`.
-  - Accepted: CC0 and public domain; CC BY, any version, which allows the crop and the commercial
-    terms of the collection; and a photo with **no stated license**, used with its credit.
+- The license of a photo must be compatible with the repository's **AGPL-3.0-only** license. Read the
+  license on the source page and link it; keep the file in `assets/`.
+  - Accepted: CC0 and public domain; CC BY, any version; and a photo with **no stated license**, used
+    with its credit.
   - Refused: an explicit all rights reserved notice; CC BY-ND and CC BY-NC-ND, which forbid the crop.
   - A CC BY-SA image is used only unmodified: a crop makes it an adaptation that must stay under its
-    own ShareAlike, which CC BY-NC-SA does not satisfy.
+    own ShareAlike license.
 - When a photo is modified, the credit stays the same: the license, when there is one, already covers
   the change.
 

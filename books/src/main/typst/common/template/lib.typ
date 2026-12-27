@@ -6,11 +6,6 @@
   features: ("ss01",),
   box($cal(it)$),
 )
-#let mathcal = it => {
-  set text(size: 1.3em, font: "OPTIOriginal", fallback: false)
-  it
-  h(0.1em)
-}
 
 #let normal-text = 1em
 #let large-text = 3em

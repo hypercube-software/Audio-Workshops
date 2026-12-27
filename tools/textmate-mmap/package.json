@@ -4,6 +4,7 @@
   "description": "Syntax highlighting for .mmap files (MIDI device memory layouts)",
   "version": "0.1.0",
   "publisher": "hypercube-software",
+  "license": "AGPL-3.0-only",
   "categories": [
     "Programming Languages"
   ],

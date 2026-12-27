@@ -3,7 +3,8 @@
   "version": "0.0.1",
   "description": "Front-end Synth Editor",
   "productName": "Synth Editor",
-  "author": "Hypercube <hypercube.softwares.org@gmail.com>",
+  "author": "hypercube-software (https://github.com/hypercube-software)",
+  "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
     "lint": "eslint --ext .js,.vue ./",

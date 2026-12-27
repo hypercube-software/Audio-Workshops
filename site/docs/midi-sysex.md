@@ -435,7 +435,7 @@ Every guide below is a **free and open source** PDF book dedicated to the SysEx 
 
 <!-- END BOOKS TABLE -->
 
-All the books are **open source**: their Typst sources live in this repository (`books/`), so you can read them, rebuild them and adapt them, and they stay in sync with the code and the memory maps. The repository, books included, is licensed under [CC BY-NC-SA 4.0](https://github.com/hypercube-software/Audio-Workshops/blob/main/LICENSE): attribution, no commercial use, derivatives under the same license.
+All the books are **open source**: their Typst sources live in this repository (`books/`), so you can read them, rebuild them and adapt them, and they stay in sync with the code and the memory maps. The repository, books included, is licensed under the [GNU Affero General Public License v3.0](https://github.com/hypercube-software/Audio-Workshops/blob/main/LICENSE): you can reuse, modify and redistribute it under the same license, including when you offer a modified version as a network service.
 
 # Roland
 

@@ -220,12 +220,12 @@
 #let copyright-notice(edition: none) = [
   #link("https://github.com/hypercube-software", "HYPERCUBE-SOFTWARE")
 
-  This work is licensed under the Creative Commons
-  Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).
-  You may share and adapt it, provided you give appropriate credit, do not use it for
-  commercial purposes and distribute your contributions under the same license.
+  This work is licensed under the GNU Affero General Public License v3.0 only
+  (AGPL-3.0-only). You may share and adapt it, provided you give appropriate credit,
+  distribute your contributions under the same license and offer the source code to
+  users who interact with a modified version over a network.
   To view a copy of this license, visit
-  #link("https://creativecommons.org/licenses/by-nc-sa/4.0/").
+  #link("https://www.gnu.org/licenses/agpl-3.0.html").
 
   #if edition != none { emph(edition) }
 ]
