@@ -279,7 +279,6 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 - Approvers: [hypercube-software](https://github.com/hypercube-software)
 
 Privacy policy: this program will not transfer any information to other networked systems
-unless specifically requested by the user or the person installing or operating it. MIDI Preset
-Manager opens network connections only to the hosts configured by the user for its optional remote
-control and MIDI session features.
+unless specifically requested by the user or the person installing or operating it. See
+[`PRIVACY.md`](PRIVACY.md) for the full privacy policy.
 
