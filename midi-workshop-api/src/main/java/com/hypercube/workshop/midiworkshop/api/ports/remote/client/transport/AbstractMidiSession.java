@@ -1,10 +1,13 @@
 package com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport;
 
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientSession;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.ClockTempoNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.CloseSessionNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.MidiNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.NetWorkMessageOrigin;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.NetworkMessage;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.PingNetworkMessage;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.PongNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SessionErrorNetworkMessage;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -45,16 +48,24 @@ public abstract class AbstractMidiSession implements MidiSession {
         return fresh;
     }
 
-    protected long nextPacketId() {
-        return clientSession.getNextPacketId();
-    }
-
     protected NetWorkMessageOrigin origin() {
         return transport.origin();
     }
 
     protected MidiNetworkMessage midiMessage(com.hypercube.workshop.midiworkshop.api.CustomMidiEvent event) {
-        return new MidiNetworkMessage(origin(), networkId, nextPacketId(), event);
+        NetworkClientSession current = clientSession;
+        long timestamp = current.timestampTicks();
+        long sequence = current.getNextSequence();
+        return new MidiNetworkMessage(origin(), networkId, timestamp, sequence, event);
+    }
+
+    protected ClockTempoNetworkMessage clockTempoMessage(boolean active, long tickPeriodNanos) {
+        return new ClockTempoNetworkMessage(origin(), networkId, clientSession.getNextClockSequence(),
+                active, tickPeriodNanos);
+    }
+
+    protected PongNetworkMessage pongMessage(long pingId) {
+        return new PongNetworkMessage(origin(), networkId, pingId);
     }
 
     protected void handleInbound(NetworkMessage msg) {
@@ -69,6 +80,10 @@ public abstract class AbstractMidiSession implements MidiSession {
                 closedByServer = true;
                 terminal.set(true);
                 listener.onServerClosed();
+            }
+        } else if (msg instanceof PingNetworkMessage ping) {
+            if (ping.getNetworkId() == networkId) {
+                sendPong(ping.getPingId());
             }
         } else if (msg instanceof SessionErrorNetworkMessage sessionError) {
             if (sessionError.getNetworkId() == networkId) {

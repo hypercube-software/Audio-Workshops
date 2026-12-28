@@ -136,8 +136,8 @@ class NetworkMidiOutPortMockServerTest {
                             .getMessage()
                             .getStatus();
                     midiMessage.countDown();
-                    new MidiNetworkMessage(NetWorkMessageOrigin.TCP, midi.getNetworkId(), midi.getPacketId() + 1,
-                            midi.getEvent())
+                    new MidiNetworkMessage(NetWorkMessageOrigin.TCP, midi.getNetworkId(), midi.getTimestampTicks(),
+                            midi.getSequence() + 1, midi.getEvent())
                             .serialize(client.getOutputStream());
                 }
                 // Keep the connection open until the client closes it.

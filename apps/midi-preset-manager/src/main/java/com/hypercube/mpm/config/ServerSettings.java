@@ -1,6 +1,7 @@
 package com.hypercube.mpm.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.server.NetworkServer;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,6 +17,15 @@ public class ServerSettings extends SonoBusLaunchSettings {
      * {@link ServerAccessMode#DIRECT} mode.
      */
     private String mpmHost = "";
+    /**
+     * Delay applied by the server to incoming MIDI events to absorb network jitter.
+     * {@code -1} lets the server choose it automatically from a Ping/Pong measurement.
+     */
+    private long midiPlayoutDelayMs = NetworkServer.AUTO_PLAYOUT_DELAY_MS;
+    /**
+     * Maximum lateness accepted for an incoming MIDI event before it is discarded.
+     */
+    private long midiMaxLatenessMs = NetworkServer.DEFAULT_MAX_LATENESS_MS;
     /**
      * Optional host name or IP address advertised to clients for the direct SonoBus connection
      * server. Empty means MPM detects its public IPv4 address automatically.
@@ -84,6 +94,8 @@ public class ServerSettings extends SonoBusLaunchSettings {
         ServerSettings copy = new ServerSettings();
         copySonoBusFieldsTo(copy);
         copy.mpmHost = mpmHost;
+        copy.midiPlayoutDelayMs = midiPlayoutDelayMs;
+        copy.midiMaxLatenessMs = midiMaxLatenessMs;
         copy.sonoBusPublicHost = sonoBusPublicHost;
         copy.mpmPort = mpmPort;
         copy.launchSonoBus = launchSonoBus;

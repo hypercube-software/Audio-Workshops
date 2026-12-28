@@ -34,6 +34,9 @@ public abstract class NetworkMessage {
                 case AUTHENTICATION_FAILED, SESSION_EXPIRED -> new SessionErrorNetworkMessage(origin, networkId, type);
                 case QUERY_SESSION -> new QuerySessionNetworkMessage(origin);
                 case SESSION_CONFIG -> new SessionConfigNetworkMessage(origin);
+                case CLOCK_TEMPO -> new ClockTempoNetworkMessage(origin, networkId);
+                case PING -> new PingNetworkMessage(origin, networkId);
+                case PONG -> new PongNetworkMessage(origin, networkId);
             };
             msg.completeDeserialize(in);
             return msg;

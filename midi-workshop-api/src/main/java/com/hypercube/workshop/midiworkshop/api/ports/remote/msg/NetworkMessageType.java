@@ -16,7 +16,10 @@ public enum NetworkMessageType {
     AUTHENTICATION_FAILED(true),
     SESSION_EXPIRED(true),
     QUERY_SESSION(false),
-    SESSION_CONFIG(false);
+    SESSION_CONFIG(false),
+    CLOCK_TEMPO(true),
+    PING(true),
+    PONG(true);
 
     private final boolean networkId;
 

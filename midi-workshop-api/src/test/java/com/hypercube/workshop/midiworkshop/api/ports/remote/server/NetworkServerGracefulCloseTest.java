@@ -45,7 +45,11 @@ class NetworkServerGracefulCloseTest {
 
             server.stop();
 
+            // The server may have sent timing probe pings before the close message.
             NetworkMessage message = NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, client.getInputStream());
+            while (!(message instanceof CloseSessionNetworkMessage)) {
+                message = NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, client.getInputStream());
+            }
             CloseSessionNetworkMessage close = assertInstanceOf(CloseSessionNetworkMessage.class, message);
             assertEquals(networkId, close.getNetworkId());
         } finally {

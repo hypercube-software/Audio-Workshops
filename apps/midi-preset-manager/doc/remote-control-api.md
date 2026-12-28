@@ -85,6 +85,8 @@ Only `mpmHost` and `mpmPort` are entered by the user; the other ports and the co
 | `mpmHost` | empty | Public host name or IP address of the MPM server; required in `DIRECT` mode only |
 | `sonoBusPublicHost` | empty | Optional host name or IP address used for the direct SonoBus connection server; empty means MPM detects its public IPv4 address automatically |
 | `mpmPort` | `10192` | TCP and UDP port of the MPM MIDI network server (1 to 65533) |
+| `midiPlayoutDelayMs` | `-1` | Server-side delay used to absorb network jitter; `-1` chooses it automatically from a Ping/Pong jitter probe (fallback 100 ms if no event was anchored yet), a fixed value forces it |
+| `midiMaxLatenessMs` | `500` | Maximum lateness accepted for an incoming MIDI event before it is discarded (note-offs are always forwarded) |
 | `apiPort` (derived) | `mpmPort + 1` | TCP port of the HTTP control API and WebSocket endpoint, listening on all interfaces (LAN only) |
 | `sonoBusUdpPort` (derived) | `mpmPort + 2` | UDP audio port of the server SonoBus |
 | `sessionName` | empty | SonoBus group name for a manual start; required |

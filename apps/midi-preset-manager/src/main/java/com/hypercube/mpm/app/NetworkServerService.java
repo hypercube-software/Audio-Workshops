@@ -2,6 +2,7 @@ package com.hypercube.mpm.app;
 
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.RemoteAccessSettingsService;
+import com.hypercube.mpm.config.ServerSettings;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.NetworkServer;
@@ -47,7 +48,18 @@ public class NetworkServerService {
     public synchronized void start() {
         var settings = settingsService.getSettings()
                 .getServer();
+        configureTiming(settings);
         start(settings.getMpmPort(), settings.getPassword(), settings.getSessionName(), null);
+    }
+
+    /**
+     * Apply the timing settings of a managed session before the network server starts.
+     */
+    public void configureTiming(ServerSettings settings) {
+        if (settings != null) {
+            networkServer.setPlayoutDelayMs(settings.getMidiPlayoutDelayMs());
+            networkServer.setMaxLatenessMs(settings.getMidiMaxLatenessMs());
+        }
     }
 
     /**

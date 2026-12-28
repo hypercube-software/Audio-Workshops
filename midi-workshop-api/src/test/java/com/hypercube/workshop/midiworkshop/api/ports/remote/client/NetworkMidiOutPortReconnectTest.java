@@ -158,12 +158,13 @@ class NetworkMidiOutPortReconnectTest {
                             monitor.notifyAll();
                         }
                     } else if (msg instanceof MidiNetworkMessage midi) {
-                        packetIds.add(midi.getPacketId());
+                        packetIds.add(midi.getSequence());
                         synchronized (monitor) {
                             midiCount++;
                             monitor.notifyAll();
                         }
-                        new MidiNetworkMessage(NetWorkMessageOrigin.TCP, midi.getNetworkId(), midi.getPacketId() + 1, midi.getEvent())
+                        new MidiNetworkMessage(NetWorkMessageOrigin.TCP, midi.getNetworkId(), midi.getTimestampTicks(),
+                                midi.getSequence() + 1, midi.getEvent())
                                 .serialize(client.getOutputStream());
                     }
                 }

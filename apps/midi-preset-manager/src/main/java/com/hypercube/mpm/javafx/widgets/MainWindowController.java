@@ -17,6 +17,7 @@ import com.hypercube.util.javafx.controller.JavaFXSpringController;
 import com.hypercube.util.javafx.view.properties.SceneListener;
 import com.hypercube.util.javafx.worker.LongWork;
 import com.hypercube.workshop.midiworkshop.api.errors.MidiError;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.MidiClockTempoMonitor;
 import com.hypercube.workshop.midiworkshop.api.presets.MidiPresetCategory;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
@@ -30,7 +31,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.sound.midi.MidiUnavailableException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -54,9 +57,13 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
     @Autowired
     ProjectLoadNotifier projectLoadNotifier;
 
+    private final Consumer<Optional<MidiClockTempoMonitor.Tempo>> tempoListener = this::onTempoChanged;
+    private boolean tempoListenerRegistered;
+
     @Override
     public void onViewLoaded() {
         setModel(MainModel.getObservableInstance());
+        registerTempoListener();
         projectLoadNotifier.setListener(() -> runLaterOnJavaFXThread(() -> {
             try {
                 restoreConfigSelection();
@@ -74,6 +81,7 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
 
     @Override
     public void onSceneAttach(Scene newScene) {
+        registerTempoListener();
         newScene.setOnKeyPressed(virtualKeyboard::translateKeyDown);
         newScene.setOnKeyReleased(virtualKeyboard::translateKeyUp);
         // The total recall may wake some MIDI interfaces with Active Sensing and waits several
@@ -104,7 +112,28 @@ public class MainWindowController extends Controller<MainWindow, MainModel> impl
 
     @Override
     public void onSceneDetach(Scene oldValue) {
+        if (tempoListenerRegistered) {
+            tempoListenerRegistered = false;
+            MidiClockTempoMonitor.removeListener(tempoListener);
+        }
+    }
 
+    private void registerTempoListener() {
+        if (!tempoListenerRegistered) {
+            tempoListenerRegistered = true;
+            MidiClockTempoMonitor.addListener(tempoListener);
+        }
+    }
+
+    private void onTempoChanged(Optional<MidiClockTempoMonitor.Tempo> tempo) {
+        String text = tempo.map(value -> String.format(Locale.ROOT, "%d BPM", Math.round(value.bpm())))
+                .orElse("");
+        runLaterOnJavaFXThread(() -> {
+            MainModel model = getModel();
+            if (model != null) {
+                model.setTempoInfo(text);
+            }
+        });
     }
 
 

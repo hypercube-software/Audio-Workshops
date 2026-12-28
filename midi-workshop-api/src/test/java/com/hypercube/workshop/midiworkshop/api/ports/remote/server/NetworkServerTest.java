@@ -4,6 +4,8 @@ import com.hypercube.workshop.midiworkshop.api.errors.MidiError;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.net.DatagramSocket;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -15,12 +17,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NetworkServerTest {
 
+    /**
+     * Find a port that can be bound for both UDP and TCP. Some Windows installations exclude
+     * ranges of ephemeral ports for UDP, so choosing a TCP port first is not enough.
+     */
+    private static int freeTcpUdpPort() throws IOException {
+        for (int attempt = 0; attempt < 20; attempt++) {
+            try (DatagramSocket udp = new DatagramSocket(null)) {
+                udp.setReuseAddress(true);
+                udp.bind(new InetSocketAddress(0));
+                int port = udp.getLocalPort();
+                try (ServerSocket tcp = new ServerSocket()) {
+                    tcp.setReuseAddress(true);
+                    tcp.bind(new InetSocketAddress(port));
+                    return port;
+                }
+            } catch (IOException e) {
+                // Try another port.
+            }
+        }
+        throw new IOException("No port available for both TCP and UDP");
+    }
+
     @Test
     void serverCanStartStopAndRestart() throws IOException {
-        int port;
-        try (ServerSocket probe = new ServerSocket(0)) {
-            port = probe.getLocalPort();
-        }
+        int port = freeTcpUdpPort();
         NetworkServer server = new NetworkServer(new NetworkServerConfig(null, null), "");
         List<Boolean> states = new CopyOnWriteArrayList<>();
         server.addListeningListener(states::add);

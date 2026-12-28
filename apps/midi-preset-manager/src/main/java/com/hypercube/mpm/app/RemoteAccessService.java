@@ -150,6 +150,7 @@ public class RemoteAccessService {
         try {
             networkServerService.setSonoBusPublicServer(sonoBusEndpoint);
             networkServerService.setSonoBusMode(sonoBusMode);
+            networkServerService.configureTiming(settings);
             networkServerService.start(settings.getMpmPort(), settings.getPassword(), settings.getSessionName(), allowedDevices);
             if (settings.isLaunchSonoBus()) {
                 sonoBusService.start(settings);

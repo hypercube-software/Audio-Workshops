@@ -1,7 +1,9 @@
 package com.hypercube.workshop.midiworkshop.api.ports.remote.msg;
 
+import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
 import org.junit.jupiter.api.Test;
 
+import javax.sound.midi.ShortMessage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
@@ -62,9 +64,65 @@ class NetworkMessageTest {
         assertEquals(4, NetworkMessageType.SESSION_EXPIRED.ordinal());
         assertEquals(5, NetworkMessageType.QUERY_SESSION.ordinal());
         assertEquals(6, NetworkMessageType.SESSION_CONFIG.ordinal());
+        assertEquals(7, NetworkMessageType.CLOCK_TEMPO.ordinal());
+        assertEquals(8, NetworkMessageType.PING.ordinal());
+        assertEquals(9, NetworkMessageType.PONG.ordinal());
         assertTrue(NetworkMessageType.OPEN_SESSION.isNetworkId());
         assertFalse(NetworkMessageType.QUERY_SESSION.isNetworkId());
         assertFalse(NetworkMessageType.SESSION_CONFIG.isNetworkId());
+        assertTrue(NetworkMessageType.CLOCK_TEMPO.isNetworkId());
+        assertTrue(NetworkMessageType.PING.isNetworkId());
+        assertTrue(NetworkMessageType.PONG.isNetworkId());
+    }
+
+    @Test
+    void pingAndPongRoundTrip() throws Exception {
+        PingNetworkMessage ping = new PingNetworkMessage(NetWorkMessageOrigin.TCP, 0x01020304L, 77L);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ping.serialize(out);
+        PingNetworkMessage decodedPing = assertInstanceOf(PingNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, new ByteArrayInputStream(out.toByteArray())));
+        assertEquals(0x01020304L, decodedPing.getNetworkId());
+        assertEquals(77L, decodedPing.getPingId());
+
+        PongNetworkMessage pong = new PongNetworkMessage(NetWorkMessageOrigin.TCP, 0x01020304L, 77L);
+        ByteArrayOutputStream pongOut = new ByteArrayOutputStream();
+        pong.serialize(pongOut);
+        PongNetworkMessage decodedPong = assertInstanceOf(PongNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, new ByteArrayInputStream(pongOut.toByteArray())));
+        assertEquals(77L, decodedPong.getPingId());
+    }
+
+    @Test
+    void clockTempoRoundTrips() throws Exception {
+        ClockTempoNetworkMessage original = new ClockTempoNetworkMessage(NetWorkMessageOrigin.TCP, 0x12345678L,
+                42L, true, 20_833_333L);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        original.serialize(out);
+
+        ClockTempoNetworkMessage decoded = assertInstanceOf(ClockTempoNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, new ByteArrayInputStream(out.toByteArray())));
+        assertEquals(0x12345678L, decoded.getNetworkId());
+        assertEquals(42L, decoded.getClockSequence());
+        assertTrue(decoded.isActive());
+        assertEquals(20_833_333L, decoded.getTickPeriodNanos());
+    }
+
+    @Test
+    void midiEventCarriesTimestampAndSequence() throws Exception {
+        CustomMidiEvent event = new CustomMidiEvent(new ShortMessage(ShortMessage.NOTE_ON, 0, 60, 100));
+        MidiNetworkMessage original = new MidiNetworkMessage(NetWorkMessageOrigin.TCP, 7L, 0xFFFFFFFE_12345678L,
+                0xFFFFFFFE_87654321L, event);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        original.serialize(out);
+
+        MidiNetworkMessage decoded = assertInstanceOf(MidiNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, new ByteArrayInputStream(out.toByteArray())));
+        assertEquals(0x12345678L, decoded.getTimestampTicks());
+        assertEquals(0x87654321L, decoded.getSequence());
+        assertEquals(3, decoded.getEvent()
+                .getMessage()
+                .getLength());
     }
 
     @Test

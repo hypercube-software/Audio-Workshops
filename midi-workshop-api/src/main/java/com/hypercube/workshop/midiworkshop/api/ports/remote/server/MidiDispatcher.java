@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 @RequiredArgsConstructor
 public class MidiDispatcher {
+    private static final byte[] TIMING_CLOCK = new byte[]{(byte) 0xF8};
     private final NetworkServer networkServer;
     /**
      * Output ports opened by the server itself: they are closed when the server stops.
@@ -25,32 +26,49 @@ public class MidiDispatcher {
     private final Set<MidiOutPort> openedOutputs = ConcurrentHashMap.newKeySet();
 
     public void onNewNetworkPacket(NetworkPacket packet) {
+        sendPayload(packet.session(), packet.payload());
+    }
+
+    /**
+     * Send a locally generated MIDI clock tick to the device bound to the session.
+     */
+    public void sendClock(NetworkServerSession session) {
+        sendPayload(session, TIMING_CLOCK);
+    }
+
+    private void sendPayload(NetworkServerSession session, byte[] payload) {
         try {
-            MidiDeviceDefinition device = networkServer.getConfig()
-                    .getDeviceByNetworkId(packet.session()
-                            .getNetworkId());
-            if (device == null || !networkServer.isDeviceAllowed(device)) {
-                log.warn("Drop MIDI packet for disabled or unknown device (session {})", "%08X".formatted(packet.session()
-                        .getNetworkId()));
+            if (networkServer.getSessions()
+                    .get(session.getNetworkId()) != session) {
                 return;
             }
-
+            MidiDeviceDefinition device = networkServer.getConfig()
+                    .getDeviceByNetworkId(session.getNetworkId());
+            if (device == null || !networkServer.isDeviceAllowed(device)) {
+                log.debug("Drop MIDI event for disabled or unknown device (session {})", "%08X".formatted(session.getNetworkId()));
+                return;
+            }
             networkServer.getConfig()
                     .midiPortsManager()
                     .getOutput(device.getOutputMidiDevice())
                     .ifPresentOrElse(port -> {
-                        CustomMidiEvent evt = MidiEventBuilder.forgeCustomMidiEvent(packet.payload(), MidiOutPort.NO_TIME_STAMP);
-                        log.info("Send {} to device {}", evt.getHexValues(), device.getDeviceName());
-                        if (!(port instanceof NetworkMidiOutPort)) {
+                        if (port instanceof NetworkMidiOutPort) {
+                            log.error("The port {} is not a MIDI port", port.getName());
+                            return;
+                        }
+                        CustomMidiEvent evt = MidiEventBuilder.forgeCustomMidiEvent(payload, MidiOutPort.NO_TIME_STAMP);
+                        // A port can be shared by the event scheduler and the local clock generator;
+                        // synchronize so bytes from both streams are never interleaved.
+                        synchronized (port) {
                             if (!port.isOpen()) {
                                 port.open();
                                 openedOutputs.add(port);
                             }
                             port.send(evt);
-                        } else {
-                            log.error("The port {} is not a MIDI port", port.getName());
                         }
-                    }, () -> log.error("The port '{}' for device '{}' is not available. Did you switch on the device ?", device.getOutputMidiDevice(), device.getDeviceName()));
+                        log.debug("Send {} to device {}", evt.getHexValues(), device.getDeviceName());
+                    }, () -> log.error("The port '{}' for device '{}' is not available. Did you switch on the device ?",
+                            device.getOutputMidiDevice(), device.getDeviceName()));
         } catch (MidiError e) {
             log.error("Unexpected error in MidiDispatcher", e);
         }

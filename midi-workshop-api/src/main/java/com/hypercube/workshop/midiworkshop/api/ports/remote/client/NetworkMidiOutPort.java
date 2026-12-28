@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 import javax.sound.midi.MidiMessage;
+import javax.sound.midi.ShortMessage;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -60,6 +61,7 @@ public class NetworkMidiOutPort extends MidiOutPort {
      */
     private volatile String password;
     private volatile MidiSession session;
+    private volatile MidiClockTempoTracker clockTempoTracker;
 
     private final MidiSessionListener sessionListener = new MidiSessionListener() {
         @Override
@@ -186,6 +188,18 @@ public class NetworkMidiOutPort extends MidiOutPort {
             log.debug("Connection to {} is being restored, MIDI event dropped", name);
             return;
         }
+        int status = msg.getStatus();
+        MidiClockTempoTracker tracker = clockTempoTracker;
+        if (status == ShortMessage.TIMING_CLOCK) {
+            // Raw F8 ticks stay local: the server regenerates its own clock from the tempo.
+            if (tracker != null) {
+                tracker.onClockTick();
+            }
+            return;
+        }
+        if ((status == ShortMessage.START || status == ShortMessage.CONTINUE) && tracker != null) {
+            tracker.onTransportStart();
+        }
         try {
             current.sendMidi(new CustomMidiEvent(msg));
         } catch (RuntimeException e) {
@@ -199,10 +213,19 @@ public class NetworkMidiOutPort extends MidiOutPort {
     @Override
     protected void effectiveOpen() throws IOException {
         ensureNetworkMidiInPort();
+        MidiClockTempoTracker tracker = new MidiClockTempoTracker((active, period) -> {
+            MidiSession current = session;
+            if (current != null) {
+                current.sendClockTempo(active, period);
+            }
+        });
+        clockTempoTracker = tracker;
         try {
             session = RemoteTransportRegistry.openSession(host, port,
                     new SessionParameters(networkId, password, definition), sessionListener);
         } catch (RuntimeException e) {
+            clockTempoTracker = null;
+            tracker.close();
             closeNetworkMidiInPort();
             throw e;
         }
@@ -213,6 +236,11 @@ public class NetworkMidiOutPort extends MidiOutPort {
         log.info("Close network connection from {}", name);
         MidiSession current = session;
         session = null;
+        MidiClockTempoTracker tracker = clockTempoTracker;
+        clockTempoTracker = null;
+        if (tracker != null) {
+            tracker.close();
+        }
         closeNetworkMidiInPort();
         if (current != null) {
             current.close();

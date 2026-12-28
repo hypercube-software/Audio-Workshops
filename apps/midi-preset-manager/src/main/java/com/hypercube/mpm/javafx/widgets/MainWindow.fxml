@@ -26,6 +26,14 @@
             </padding>
         </Label>
         <Region HBox.hgrow="ALWAYS"/>
+        <Label minWidth="90.0" text="${controller.model.tempoInfo}">
+            <padding>
+                <Insets right="10.0"/>
+            </padding>
+            <tooltip>
+                <Tooltip text="Current MIDI clock tempo (received or synthesized)"/>
+            </tooltip>
+        </Label>
         <Label minWidth="100.0" text="${controller.model.eventInfo}">
             <padding>
                 <Insets right="10.0"/>

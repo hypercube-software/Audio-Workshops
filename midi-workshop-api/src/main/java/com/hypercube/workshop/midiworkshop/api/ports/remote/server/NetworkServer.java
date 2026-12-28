@@ -31,6 +31,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -65,9 +66,26 @@ public class NetworkServer {
     private volatile DatagramSocket udpServerSocket;
     private Thread tcpServerThread;
     private Thread udpServerThread;
-    private Thread dispatcherThread;
     private Thread shutdownHook;
     private volatile int listenPort;
+    private volatile NetworkEventScheduler eventScheduler;
+    private static final int MAX_PENDING_EVENTS_DURING_PROBE = 8192;
+    private final Map<NetworkServerSession, ServerMidiClock> sessionClocks = new ConcurrentHashMap<>();
+    private final Map<NetworkServerSession, PlayoutDelayProbe> delayProbes = new ConcurrentHashMap<>();
+    private final Map<NetworkServerSession, List<PendingEvent>> pendingEventsDuringProbe = new ConcurrentHashMap<>();
+    private final Object probeLock = new Object();
+    private volatile ScheduledExecutorService pingScheduler;
+    /**
+     * Default playout delay applied to incoming MIDI events: network jitter is absorbed by
+     * delaying every event by this fixed amount on the server clock.
+     */
+    public static final long AUTO_PLAYOUT_DELAY_MS = -1L;
+    public static final long DEFAULT_FALLBACK_PLAYOUT_DELAY_MS = 100L;
+    public static final long DEFAULT_PLAYOUT_DELAY_MS = DEFAULT_FALLBACK_PLAYOUT_DELAY_MS;
+    public static final long DEFAULT_MAX_LATENESS_MS = 500L;
+    private volatile boolean autoPlayoutDelay = true;
+    private volatile long playoutDelayNanos = DEFAULT_FALLBACK_PLAYOUT_DELAY_MS * 1_000_000L;
+    private volatile long maxLatenessNanos = DEFAULT_MAX_LATENESS_MS * 1_000_000L;
     /**
      * Optional allowlist of device names for the current session. A {@code null} value allows
      * every device of the library, an empty set allows none. The filter is configured when the
@@ -106,31 +124,48 @@ public class NetworkServer {
      */
     public void start(int port) {
         synchronized (lifecycleLock) {
-            if (tcpServerThread != null || udpServerThread != null || dispatcherThread != null) {
+            if (tcpServerThread != null || udpServerThread != null || eventScheduler != null) {
                 throw new IllegalStateException("The MIDI network server is already running");
             }
             listenPort = port;
             ServerSocket tcpSocket = null;
             DatagramSocket udpSocket = null;
-            try {
-                tcpSocket = new ServerSocket();
-                tcpSocket.setReuseAddress(true);
-                tcpSocket.bind(new InetSocketAddress(port));
-                listenPort = tcpSocket.getLocalPort();
-                udpSocket = new DatagramSocket(null);
-                udpSocket.setReuseAddress(true);
-                udpSocket.bind(new InetSocketAddress(listenPort));
-            } catch (IOException e) {
-                if (tcpSocket != null) {
-                    try {
-                        tcpSocket.close();
-                    } catch (IOException ignored) {
+            int attempts = port == 0 ? 20 : 1;
+            IOException bindError = null;
+            for (int attempt = 0; attempt < attempts; attempt++) {
+                try {
+                    // Bind the UDP socket first when an ephemeral port is requested: the OS then
+                    // chooses a port outside its UDP-excluded ranges; the TCP socket reuses it.
+                    udpSocket = new DatagramSocket(null);
+                    udpSocket.setReuseAddress(true);
+                    udpSocket.bind(new InetSocketAddress(port));
+                    listenPort = port == 0 ? udpSocket.getLocalPort() : port;
+                    tcpSocket = new ServerSocket();
+                    tcpSocket.setReuseAddress(true);
+                    tcpSocket.bind(new InetSocketAddress(listenPort));
+                    bindError = null;
+                    break;
+                } catch (IOException e) {
+                    bindError = e;
+                    if (tcpSocket != null) {
+                        try {
+                            tcpSocket.close();
+                        } catch (IOException ignored) {
+                        }
+                        tcpSocket = null;
+                    }
+                    if (udpSocket != null) {
+                        udpSocket.close();
+                        udpSocket = null;
+                    }
+                    if (port != 0) {
+                        break;
                     }
                 }
-                if (udpSocket != null) {
-                    udpSocket.close();
-                }
-                throw new MidiError("Unable to start the MIDI network server on port " + port, e);
+            }
+            if (tcpSocket == null || udpSocket == null) {
+                throw new MidiError("Unable to start the MIDI network server on port " + port,
+                        bindError == null ? new IOException("Could not bind TCP and UDP sockets") : bindError);
             }
             final ServerSocket boundTcpSocket = tcpSocket;
             final DatagramSocket boundUdpSocket = udpSocket;
@@ -138,8 +173,14 @@ public class NetworkServer {
             udpServerSocket = boundUdpSocket;
             shutdown = false;
             executor = Executors.newFixedThreadPool(4);
-            dispatcherThread = new Thread(this::dispatcherThread, "NetworkServer-Dispatcher");
-            dispatcherThread.setPriority(Thread.MAX_PRIORITY);
+            pingScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "NetworkServer-PingProbe");
+                thread.setDaemon(true);
+                return thread;
+            });
+            NetworkEventScheduler scheduler = new NetworkEventScheduler(this::dispatchScheduledPacket);
+            eventScheduler = scheduler;
+            scheduler.start();
             tcpServerThread = new Thread(() -> tcpListener(boundTcpSocket), "NetworkServer-TCP");
             udpServerThread = new Thread(() -> udpListener(boundUdpSocket), "NetworkServer-UDP");
             shutdownHook = new Thread(this::stop, "NetworkServer-Shutdown");
@@ -150,7 +191,6 @@ public class NetworkServer {
                 log.warn("Unable to register the network server shutdown hook", e);
                 shutdownHook = null;
             }
-            dispatcherThread.start();
             tcpServerThread.start();
             udpServerThread.start();
             setListening(true);
@@ -163,11 +203,9 @@ public class NetworkServer {
     public void awaitTermination() {
         Thread tcpThread;
         Thread udpThread;
-        Thread dispatchThread;
         synchronized (lifecycleLock) {
             tcpThread = tcpServerThread;
             udpThread = udpServerThread;
-            dispatchThread = dispatcherThread;
         }
         try {
             if (udpThread != null) {
@@ -175,9 +213,6 @@ public class NetworkServer {
             }
             if (tcpThread != null) {
                 tcpThread.join();
-            }
-            if (dispatchThread != null) {
-                dispatchThread.join();
             }
             log.info("MIDIUDPProxy done");
         } catch (InterruptedException e) {
@@ -195,8 +230,8 @@ public class NetworkServer {
     public void stop() {
         Thread tcpThread;
         Thread udpThread;
-        Thread dispatchThread;
         Thread hook;
+        NetworkEventScheduler scheduler;
         synchronized (lifecycleLock) {
             shutdown = true;
             sonoBusPublicServer = null;
@@ -204,10 +239,19 @@ public class NetworkServer {
             closeServerSockets();
             shutdownExecutor();
             disconnectAllSessions();
+            ScheduledExecutorService ping = pingScheduler;
+            pingScheduler = null;
+            if (ping != null) {
+                ping.shutdownNow();
+            }
+            scheduler = eventScheduler;
+            eventScheduler = null;
             tcpThread = tcpServerThread;
             udpThread = udpServerThread;
-            dispatchThread = dispatcherThread;
             hook = shutdownHook;
+        }
+        if (scheduler != null) {
+            scheduler.close();
         }
         setListening(false);
         if (hook != null && hook != Thread.currentThread()) {
@@ -215,9 +259,8 @@ public class NetworkServer {
         }
         joinThread(tcpThread);
         joinThread(udpThread);
-        joinThread(dispatchThread);
         midiDispatcher.closeOpenedPorts();
-        cleanupThreads(tcpThread, udpThread, dispatchThread);
+        cleanupThreads(tcpThread, udpThread);
     }
 
     /**
@@ -259,7 +302,7 @@ public class NetworkServer {
         }
     }
 
-    private void cleanupThreads(Thread tcpThread, Thread udpThread, Thread dispatchThread) {
+    private void cleanupThreads(Thread tcpThread, Thread udpThread) {
         Thread hookToRemove;
         synchronized (lifecycleLock) {
             if (tcpThread != null && tcpServerThread == tcpThread && (!tcpThread.isAlive() || tcpThread == Thread.currentThread())) {
@@ -268,10 +311,7 @@ public class NetworkServer {
             if (udpThread != null && udpServerThread == udpThread && (!udpThread.isAlive() || udpThread == Thread.currentThread())) {
                 udpServerThread = null;
             }
-            if (dispatchThread != null && dispatcherThread == dispatchThread && (!dispatchThread.isAlive() || dispatchThread == Thread.currentThread())) {
-                dispatcherThread = null;
-            }
-            if (tcpServerThread != null || udpServerThread != null || dispatcherThread != null) {
+            if (tcpServerThread != null || udpServerThread != null) {
                 return;
             }
             shutdown = true;
@@ -447,6 +487,45 @@ public class NetworkServer {
     }
 
     /**
+     * Set the fixed delay used to absorb network jitter before events are played on the device.
+     * A low value favors live playing; a higher value gives a sequencer more room to receive
+     * UDP-lost events through the TCP copy.
+     */
+    public void setPlayoutDelayMs(long delayMs) {
+        if (delayMs < 0) {
+            this.autoPlayoutDelay = true;
+            this.playoutDelayNanos = DEFAULT_FALLBACK_PLAYOUT_DELAY_MS * 1_000_000L;
+        } else {
+            this.autoPlayoutDelay = false;
+            this.playoutDelayNanos = delayMs * 1_000_000L;
+        }
+    }
+
+    /**
+     * @return the fixed playout delay in milliseconds, or {@link #AUTO_PLAYOUT_DELAY_MS} when the
+     *         server chooses it automatically from the Ping/Pong probe
+     */
+    public long getPlayoutDelayMs() {
+        return autoPlayoutDelay ? AUTO_PLAYOUT_DELAY_MS : playoutDelayNanos / 1_000_000L;
+    }
+
+    public boolean isAutoPlayoutDelay() {
+        return autoPlayoutDelay;
+    }
+
+    /**
+     * Maximum lateness accepted for an event before it is discarded (note-offs are always
+     * forwarded to avoid stuck notes).
+     */
+    public void setMaxLatenessMs(long latenessMs) {
+        this.maxLatenessNanos = Math.max(0L, latenessMs) * 1_000_000L;
+    }
+
+    public long getMaxLatenessMs() {
+        return maxLatenessNanos / 1_000_000L;
+    }
+
+    /**
      * Restrict the devices reachable during the current session.
      * <p>A {@code null} collection allows every device of the library, an empty collection
      * allows none. Sessions of devices that become disabled are disconnected immediately.</p>
@@ -485,6 +564,8 @@ public class NetworkServer {
             NetworkMessage msg = NetworkMessage.deserialize(NetWorkMessageOrigin.UDP, in);
             if (msg instanceof MidiNetworkMessage midiMsg) {
                 onNetworkMidiEvent(midiMsg);
+            } else if (msg instanceof ClockTempoNetworkMessage clockMsg) {
+                onClockTempo(clockMsg);
             } else {
                 // A session can only be opened over TCP: this is where the password is checked.
                 log.debug("Ignoring {} message received over UDP", msg.getType());
@@ -574,6 +655,21 @@ public class NetworkServer {
                 return;
             }
             onNetworkMidiEvent(midiMsg);
+        } else if (msg instanceof ClockTempoNetworkMessage clockMsg) {
+            NetworkServerSession session = sessions.get(clockMsg.getNetworkId());
+            if (session != null && session.getConnection() != connection) {
+                log.warn("Drop clock tempo for session {} from another connection", clockMsg.getHexNetworkId());
+                return;
+            }
+            onClockTempo(clockMsg);
+        } else if (msg instanceof PongNetworkMessage pongMsg) {
+            NetworkServerSession session = sessions.get(pongMsg.getNetworkId());
+            if (session != null && session.getConnection() == connection) {
+                PlayoutDelayProbe probe = delayProbes.get(session);
+                if (probe != null) {
+                    probe.onPong(pongMsg.getPingId(), System.nanoTime());
+                }
+            }
         } else if (msg instanceof SessionErrorNetworkMessage) {
             log.warn("Unexpected session error message received from {}", String.valueOf(connection.remoteAddress()));
         }
@@ -581,14 +677,17 @@ public class NetworkServer {
 
     private void onRealMidiEvent(NetworkServerSession session, CustomMidiEvent customMidiEvent) {
         try {
-            if (customMidiEvent.getMessage()
-                    .getStatus() != ShortMessage.ACTIVE_SENSING && customMidiEvent.getMessage()
-                    .getStatus() != ShortMessage.TIMING_CLOCK) {
-                log.info("Send back to TCP midi message from '{}': {}", session.getHardwareMidiInPort()
-                        .getName(), customMidiEvent.getHexValuesSpaced());
+            int status = customMidiEvent.getMessage()
+                    .getStatus();
+            // Never echo clock/active-sensing back to the client: the client regenerates the
+            // clock and an echoed F8 would be measured as a second, faster clock source.
+            if (status == ShortMessage.ACTIVE_SENSING || status == ShortMessage.TIMING_CLOCK) {
+                return;
             }
-            MidiNetworkMessage msg = new MidiNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId(), session.getNextSentPacketCounter()
-                    .incrementAndGet(), customMidiEvent);
+            log.debug("Send back to TCP midi message from '{}': {}", session.getHardwareMidiInPort()
+                    .getName(), customMidiEvent.getHexValuesSpaced());
+            MidiNetworkMessage msg = new MidiNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId(),
+                    0L, session.getNextSentSequence(), customMidiEvent);
             NetworkConnection connection = session.getConnection();
             if (connection != null) {
                 connection.send(msg);
@@ -639,14 +738,108 @@ public class NetworkServer {
                             .getName());
             return;
         }
-        log.info("Receive {} bytes , packet {}, networkId {} => {}",
-                msg.getEvent()
-                        .getMessage()
-                        .getLength(),
-                msg.getPacketId(),
-                msg.getHexNetworkId(),
-                device.getDeviceName());
-        session.addNewPacket(msg.getOrigin(), msg.getPacketId(), data);
+        long nowNanos = System.nanoTime();
+        if (autoPlayoutDelay) {
+            synchronized (probeLock) {
+                // The automatic playout delay must be measured before the session timeline is
+                // anchored: hold events received during the short Ping/Pong probe and replay
+                // them together once the delay is known.
+                if (!session.isAnchored() && delayProbes.containsKey(session)) {
+                    List<PendingEvent> pending = pendingEventsDuringProbe.computeIfAbsent(session,
+                            ignored -> new java.util.ArrayList<>());
+                    if (pending.size() < MAX_PENDING_EVENTS_DURING_PROBE) {
+                        pending.add(new PendingEvent(msg.getOrigin(), msg.getTimestampTicks(), msg.getSequence(), data));
+                    } else {
+                        log.debug("Pre-probe event queue full for session {}, dropping sequence {}",
+                                msg.getHexNetworkId(), msg.getSequence());
+                    }
+                    return;
+                }
+            }
+        }
+        scheduleAcceptedEvent(session, msg.getOrigin(), msg.getTimestampTicks(), msg.getSequence(), data, nowNanos, device);
+    }
+
+    private void scheduleAcceptedEvent(NetworkServerSession session, NetWorkMessageOrigin origin,
+                                       long timestampTicks, long sequence, byte[] data, long nowNanos,
+                                       MidiDeviceDefinition device) {
+        long delayNanos = autoPlayoutDelay
+                ? session.effectivePlayoutDelayNanos(playoutDelayNanos)
+                : playoutDelayNanos;
+        Optional<NetworkPacket> accepted = session.acceptMidiPacket(origin, timestampTicks,
+                sequence, data, nowNanos, delayNanos, maxLatenessNanos);
+        if (accepted.isEmpty()) {
+            return;
+        }
+        log.debug("Receive {} bytes, sequence {}, networkId {} => {}", data.length, sequence,
+                "%08X".formatted(session.getNetworkId()), device == null ? "?" : device.getDeviceName());
+        NetworkEventScheduler scheduler = eventScheduler;
+        if (scheduler != null) {
+            scheduler.schedule(accepted.get());
+        }
+    }
+
+    private record PendingEvent(NetWorkMessageOrigin origin, long timestampTicks, long sequence, byte[] data) {
+    }
+
+    private void onClockTempo(ClockTempoNetworkMessage msg) {
+        NetworkServerSession session = getSessions().get(msg.getNetworkId());
+        if (session == null) {
+            return;
+        }
+        if (session.getAuthGeneration() != security.getGeneration()) {
+            forceDisconnect(session, "Password changed");
+            return;
+        }
+        if (!session.acceptClockState(msg.getClockSequence(), msg.isActive(), msg.getTickPeriodNanos())) {
+            log.debug("Ignore stale clock tempo {} for session {}", msg.getClockSequence(), msg.getHexNetworkId());
+            return;
+        }
+        applyClockState(session);
+    }
+
+    /**
+     * Start/update/stop the local clock generator from the state stored on the session.
+     */
+    private void applyClockState(NetworkServerSession session) {
+        boolean active = session.isClockActive();
+        long period = session.getLastClockTempoNanos();
+        if (!active && !sessionClocks.containsKey(session)) {
+            return;
+        }
+        ServerMidiClock clock = sessionClocks.computeIfAbsent(session, s ->
+                new ServerMidiClock("%08X".formatted(s.getNetworkId()), () -> midiDispatcher.sendClock(s)));
+        clock.applyState(active, period);
+    }
+
+    private void stopSessionClock(NetworkServerSession session) {
+        ServerMidiClock clock = sessionClocks.remove(session);
+        if (clock != null) {
+            clock.close();
+        }
+    }
+
+    private void dispatchScheduledPacket(NetworkPacket packet) {
+        NetworkServerSession session = packet.session();
+        if (session == null || getSessions().get(session.getNetworkId()) != session) {
+            return;
+        }
+        session.markDispatched(packet.targetNanos(), packet.sequence());
+        midiDispatcher.onNewNetworkPacket(packet);
+        if (isTransportStart(packet.payload()) && session.hasKnownClockTempo() && !session.isClockActive()) {
+            // A transport Start/Continue received after a clock silence restarts the local clock
+            // at the last known tempo, even if the dedicated clock message did not arrive.
+            session.activateLastClockTempo();
+            applyClockState(session);
+        }
+    }
+
+    private static boolean isTransportStart(byte[] payload) {
+        if (payload == null || payload.length < 1) {
+            return false;
+        }
+        int status = payload[0] & 0xFF;
+        return status == ShortMessage.START || status == ShortMessage.CONTINUE;
     }
 
     /**
@@ -686,7 +879,59 @@ public class NetworkServer {
         }
     }
 
-    private static void closeSessionResources(NetworkServerSession session) {
+    private void startDelayProbe(NetworkServerSession session, NetworkConnection connection) {
+        ScheduledExecutorService scheduler = pingScheduler;
+        if (!autoPlayoutDelay || scheduler == null) {
+            return;
+        }
+        PlayoutDelayProbe probe = new PlayoutDelayProbe(session.getNetworkId(), connection::send,
+                delayMs -> finishDelayProbe(session, delayMs), scheduler);
+        delayProbes.put(session, probe);
+        probe.start();
+    }
+
+    private void finishDelayProbe(NetworkServerSession session, long delayMs) {
+        List<PendingEvent> pending = null;
+        MidiDeviceDefinition device = null;
+        synchronized (probeLock) {
+            delayProbes.remove(session);
+            if (getSessions().get(session.getNetworkId()) != session) {
+                pendingEventsDuringProbe.remove(session);
+                return;
+            }
+            session.setAutoPlayoutDelayNanos(delayMs * 1_000_000L);
+            log.info("Automatic MIDI playout delay for session %08X: {} ms".formatted(session.getNetworkId()), delayMs);
+            pending = pendingEventsDuringProbe.remove(session);
+            if (pending != null && !pending.isEmpty()) {
+                try {
+                    device = config.getDeviceByNetworkId(session.getNetworkId());
+                } catch (RuntimeException e) {
+                    device = null;
+                }
+                long nowNanos = System.nanoTime();
+                pending.sort(java.util.Comparator.comparingLong(PendingEvent::timestampTicks)
+                        .thenComparingLong(PendingEvent::sequence));
+                for (PendingEvent event : pending) {
+                    scheduleAcceptedEvent(session, event.origin(), event.timestampTicks(), event.sequence(),
+                            event.data(), nowNanos, device);
+                }
+            }
+        }
+    }
+
+    private void stopDelayProbe(NetworkServerSession session) {
+        synchronized (probeLock) {
+            pendingEventsDuringProbe.remove(session);
+            PlayoutDelayProbe probe = delayProbes.remove(session);
+            if (probe != null) {
+                probe.cancel();
+            }
+        }
+    }
+
+    private void closeSessionResources(NetworkServerSession session) {
+        stopDelayProbe(session);
+        stopSessionClock(session);
         synchronized (session) {
             var inputMidiPort = session.getHardwareMidiInPort();
             if (inputMidiPort != null) {
@@ -817,6 +1062,7 @@ public class NetworkServer {
                 closeSessionResources(session);
                 throw e;
             }
+            startDelayProbe(session, connection);
             return true;
         }
     }
@@ -940,10 +1186,15 @@ public class NetworkServer {
             DatagramPacket receivePacket = new DatagramPacket(receiveData, receiveData.length);
             while (!shutdown && !serverSocket.isClosed()) {
                 serverSocket.receive(receivePacket);
+                // Copy the datagram before handing it to a worker: the receive buffer is reused
+                // by the next packet and UDP workers run concurrently.
+                byte[] payload = java.util.Arrays.copyOfRange(receivePacket.getData(), receivePacket.getOffset(),
+                        receivePacket.getOffset() + receivePacket.getLength());
+                DatagramPacket copy = new DatagramPacket(payload, payload.length);
                 ExecutorService currentExecutor = executor;
                 if (currentExecutor != null && !currentExecutor.isShutdown()) {
                     try {
-                        currentExecutor.execute(() -> onNewUDPPacket(receivePacket));
+                        currentExecutor.execute(() -> onNewUDPPacket(copy));
                     } catch (RejectedExecutionException e) {
                         if (!shutdown) {
                             log.warn("UDP packet rejected", e);
@@ -962,40 +1213,6 @@ public class NetworkServer {
         }
         handleListenerExit();
         log.info("UDP Listener terminated");
-    }
-
-    private void dispatcherThread() {
-        log.info("DispatcherThread started, waiting ordered queued MIDI events...");
-        try {
-            while (!shutdown) {
-                boolean packetProcessed = false;
-                for (NetworkServerSession s : sessions.values()) {
-                    packetProcessed |= s.takePacket()
-                            .map(p -> {
-                                midiDispatcher.onNewNetworkPacket(p);
-                                return true;
-                            })
-                            .orElse(false);
-                }
-                // prevent active loop if no packet is processed
-                if (!packetProcessed) {
-                    try {
-                        Thread.sleep(1);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread()
-                                .interrupt();
-                        break;
-                    }
-                }
-            }
-        } catch (RuntimeException e) {
-            if (!shutdown) {
-                log.error("Unexpected error in dispatcher", e);
-            }
-        } finally {
-            log.info("DispatcherThread terminated");
-        }
-        handleListenerExit();
     }
 
     /**

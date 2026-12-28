@@ -43,6 +43,10 @@ public class MainModel {
      */
     private String eventInfo;
     /**
+     * Current MIDI clock tempo displayed in the status bar (empty when no clock is active).
+     */
+    private String tempoInfo = "";
+    /**
      * True when the MIDI network server is listening.
      */
     private boolean serverListening;

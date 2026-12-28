@@ -2,7 +2,9 @@ package com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport;
 
 import com.hypercube.workshop.midiworkshop.api.CustomMidiEvent;
 import com.hypercube.workshop.midiworkshop.api.errors.RemoteDeviceError;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.NetworkTiming;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientSession;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.ClockTempoNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.CloseSessionNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.MidiNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.NetWorkMessageOrigin;
@@ -22,17 +24,26 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.SocketAddress;
 import java.net.UnknownHostException;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 /**
- * Direct TCP+UDP session. This is the historical {@code NetworkMidiOutPort} connection logic
- * moved behind {@link MidiSession}: UDP is the fast path, TCP is the reliable path, the server
- * orders and deduplicates the packets.
+ * Direct TCP+UDP session. UDP is the low-latency path and TCP is the reliable path. Every MIDI
+ * event (SysEx included) is sent on both paths when its serialized frame fits in a UDP datagram;
+ * larger frames use TCP only. A dedicated writer drains TCP asynchronously so a congested TCP
+ * connection can never slow down the source thread or the UDP path.
  */
 @Slf4j
 public class RawSession extends AbstractMidiSession {
     public static final int MAX_UDP_PACKET_SIZE = 65507;
     private static final int CONNECTION_TIMEOUT_MS = 2000;
     private static final long RECONNECT_DELAY_MS = 500;
+    private static final int MAX_TCP_QUEUE = 4096;
+    /**
+     * TCP copies older than this are stale backup frames: they are dropped by the writer before
+     * being sent. 5 seconds in 100 microsecond ticks.
+     */
+    private static final long MAX_TCP_FRAME_AGE_TICKS = 5_000_000_000L / NetworkTiming.TICK_NANOS;
 
     private volatile RawConnection connection;
     private volatile Thread listener;
@@ -51,41 +62,83 @@ public class RawSession extends AbstractMidiSession {
     public void open() {
         long currentGeneration = ++generation;
         RawConnection opened = openConnection(false);
+        opened.prepareWriter();
         clientSession = opened.session();
         connection = opened;
-        startListener(opened, currentGeneration);
         try {
             sendViaTCP(opened, new OpenSesssionNetworkMessage(NetWorkMessageOrigin.TCP, networkId, password));
+            opened.startWriter();
         } catch (IOException | RuntimeException e) {
-            closePhysical(opened);
             connection = null;
-            interruptListener();
+            closePhysical(opened);
             throw new RemoteDeviceError("Unable to open session on " + definition + ": " + e.getMessage(), e);
         }
+        startListener(opened, currentGeneration);
     }
 
     @Override
     public boolean isConnected() {
         RawConnection current = connection;
-        return current != null && !current.clientTCPSocket().isClosed();
+        return current != null && current.isUsable();
     }
 
     @Override
     public void sendMidi(CustomMidiEvent event) {
         RawConnection current = connection;
-        if (current == null || current.clientTCPSocket().isClosed()) {
+        if (current == null || !current.isUsable()) {
             log.debug("Connection to {} is being restored, MIDI event dropped", definition);
             return;
         }
-        try {
-            MidiNetworkMessage msg = new MidiNetworkMessage(NetWorkMessageOrigin.BOTH, networkId,
-                    current.session().getNextPacketId(), event);
-            sendViaTCPAndUDP(current, msg);
-        } catch (IOException | RuntimeException e) {
-            // Closing the socket wakes up the listener, which then reconnects.
-            closePhysical(current);
-            throw new RemoteDeviceError("Unable to send MIDI message to %s: %s".formatted(definition, e.getMessage()), e);
+        long timestampTicks = current.session()
+                .timestampTicks();
+        long sequence = current.session()
+                .getNextSequence();
+        MidiNetworkMessage msg = new MidiNetworkMessage(NetWorkMessageOrigin.BOTH, networkId,
+                timestampTicks, sequence, event);
+        sendDual(current, msg, timestampTicks);
+    }
+
+    @Override
+    public void sendClockTempo(boolean active, long tickPeriodNanos) {
+        RawConnection current = connection;
+        if (current == null || !current.isUsable()) {
+            return;
         }
+        ClockTempoNetworkMessage msg = clockTempoMessage(active, tickPeriodNanos);
+        sendDual(current, msg, current.session()
+                .timestampTicks());
+    }
+
+    @Override
+    public void sendPong(long pingId) {
+        RawConnection current = connection;
+        if (current == null || !current.isUsable()) {
+            return;
+        }
+        TcpFrameWriter writer = current.writer();
+        if (writer != null) {
+            writer.enqueue(pongMessage(pingId).serialize(), current.session()
+                    .timestampTicks());
+        }
+    }
+
+    private void sendDual(RawConnection current, NetworkMessage msg, long timestampTicks) {
+        byte[] payload = msg.serialize();
+        try {
+            if (payload.length <= MAX_UDP_PACKET_SIZE) {
+                sendViaUDP(current, payload);
+            } else {
+                log.debug("Frame of {} bytes exceeds UDP capacity for {}, using TCP only", payload.length, definition);
+            }
+        } catch (Exception e) {
+            log.debug("Unable to send {} via UDP to {}: {}", msg.getType(), definition, e.getMessage());
+        }
+        TcpFrameWriter writer = current.writer();
+        if (writer == null) {
+            log.debug("TCP writer for {} is not ready, frame dropped", definition);
+            return;
+        }
+        writer.enqueue(payload, timestampTicks);
     }
 
     @Override
@@ -201,22 +254,18 @@ public class RawSession extends AbstractMidiSession {
                     log.debug("Reconnecting to {} (attempt {})...", definition, attempt);
                 }
                 RawConnection opened = openConnection(true);
-                if (!isListenerActive(currentGeneration)) {
-                    closePhysical(opened);
-                    return null;
-                }
+                opened.prepareWriter();
                 clientSession = opened.session();
                 connection = opened;
                 try {
                     sendViaTCP(opened, new OpenSesssionNetworkMessage(NetWorkMessageOrigin.TCP, networkId, password));
+                    opened.startWriter();
                 } catch (IOException | RuntimeException e) {
                     closePhysical(opened);
-                    connection = null;
                     throw e;
                 }
                 if (!isListenerActive(currentGeneration)) {
                     closePhysical(opened);
-                    connection = null;
                     return null;
                 }
                 log.info("Reconnected to {} (attempt {})", definition, attempt);
@@ -239,6 +288,7 @@ public class RawSession extends AbstractMidiSession {
         if (current == null) {
             return;
         }
+        current.stopWriter();
         closeQuietly(current.tcpOutputStream());
         closeQuietly(current.tcpInputStream());
         closeQuietly(current.clientTCPSocket());
@@ -269,15 +319,6 @@ public class RawSession extends AbstractMidiSession {
         }
     }
 
-    private void sendViaTCPAndUDP(RawConnection current, NetworkMessage msg) throws IOException {
-        try {
-            sendViaUDP(current, msg);
-        } catch (Exception e) {
-            log.warn("Unable to send packet via UDP to {}: {}", definition, e.getMessage());
-        }
-        sendViaTCP(current, msg);
-    }
-
     private void sendViaTCP(RawConnection current, NetworkMessage msg) throws IOException {
         synchronized (current.tcpOutputStream()) {
             OutputStream out = current.tcpOutputStream();
@@ -286,22 +327,180 @@ public class RawSession extends AbstractMidiSession {
         }
     }
 
-    private void sendViaUDP(RawConnection current, NetworkMessage msg) throws IOException {
-        try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
-            msg.serialize(outputStream);
-            byte[] payload = outputStream.toByteArray();
-            if (payload.length <= MAX_UDP_PACKET_SIZE) {
-                DatagramSocket socket = current.clientUDPSocket();
-                synchronized (socket) {
-                    socket.send(new DatagramPacket(payload, payload.length, current.inetAddress(), transport.getPort()));
+    private void sendViaUDP(RawConnection current, byte[] payload) throws IOException {
+        if (payload.length > MAX_UDP_PACKET_SIZE) {
+            return;
+        }
+        DatagramSocket socket = current.clientUDPSocket();
+        synchronized (socket) {
+            socket.send(new DatagramPacket(payload, payload.length, current.inetAddress(), transport.getPort()));
+        }
+    }
+
+    /**
+     * One connection and its TCP writer thread. The writer decouples TCP back-pressure from the
+     * event producer and from the UDP fast path.
+     */
+    private final class RawConnection {
+        private final NetworkClientSession session;
+        private final InetAddress inetAddress;
+        private final DatagramSocket clientUDPSocket;
+        private final Socket clientTCPSocket;
+        private final OutputStream tcpOutputStream;
+        private final InputStream tcpInputStream;
+        private volatile TcpFrameWriter writer;
+
+        private RawConnection(NetworkClientSession session, InetAddress inetAddress, DatagramSocket clientUDPSocket,
+                              Socket clientTCPSocket, OutputStream tcpOutputStream, InputStream tcpInputStream) {
+            this.session = session;
+            this.inetAddress = inetAddress;
+            this.clientUDPSocket = clientUDPSocket;
+            this.clientTCPSocket = clientTCPSocket;
+            this.tcpOutputStream = tcpOutputStream;
+            this.tcpInputStream = tcpInputStream;
+        }
+
+        private NetworkClientSession session() {
+            return session;
+        }
+
+        private InetAddress inetAddress() {
+            return inetAddress;
+        }
+
+        private DatagramSocket clientUDPSocket() {
+            return clientUDPSocket;
+        }
+
+        private Socket clientTCPSocket() {
+            return clientTCPSocket;
+        }
+
+        private OutputStream tcpOutputStream() {
+            return tcpOutputStream;
+        }
+
+        private InputStream tcpInputStream() {
+            return tcpInputStream;
+        }
+
+        private TcpFrameWriter writer() {
+            return writer;
+        }
+
+        private void prepareWriter() {
+            if (writer == null) {
+                writer = new TcpFrameWriter(this);
+            }
+        }
+
+        private void startWriter() {
+            TcpFrameWriter current = writer;
+            if (current != null) {
+                current.start();
+            }
+        }
+
+        private void stopWriter() {
+            TcpFrameWriter current = writer;
+            if (current != null) {
+                current.stop();
+            }
+        }
+
+        private boolean isUsable() {
+            return !clientTCPSocket.isClosed();
+        }
+    }
+
+    /**
+     * Serializes the TCP copies and drains them on its own thread. The queue is bounded and stale
+     * frames (already older than {@link #MAX_TCP_FRAME_AGE_TICKS}) are skipped: TCP is a backup
+     * path, it must never accumulate an unbounded backlog.
+     */
+    private final class TcpFrameWriter {
+        private final RawConnection connection;
+        private final Object monitor = new Object();
+        private final Deque<TcpFrame> queue = new ArrayDeque<>();
+        private volatile boolean closed;
+        private Thread thread;
+
+        private TcpFrameWriter(RawConnection connection) {
+            this.connection = connection;
+        }
+
+        private void start() {
+            if (thread != null || closed) {
+                return;
+            }
+            thread = new Thread(this::loop, "NetworkMidiOutPort-tcp-writer-" + definition);
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        private void enqueue(byte[] payload, long timestampTicks) {
+            synchronized (monitor) {
+                if (closed) {
+                    return;
                 }
-            } else {
-                log.warn("Packet size {} exceed max UDP size {}, use only TCP...", payload.length, MAX_UDP_PACKET_SIZE);
+                // Bound memory: drop the oldest queued copy when the TCP path is congested.
+                if (queue.size() >= MAX_TCP_QUEUE) {
+                    queue.pollFirst();
+                }
+                queue.addLast(new TcpFrame(payload, timestampTicks));
+                monitor.notifyAll();
+            }
+        }
+
+        private void stop() {
+            closed = true;
+            synchronized (monitor) {
+                monitor.notifyAll();
+            }
+            Thread current = thread;
+            if (current != null && current != Thread.currentThread()) {
+                current.interrupt();
+            }
+        }
+
+        private void loop() {
+            try {
+                while (!closed) {
+                    TcpFrame frame;
+                    synchronized (monitor) {
+                        while (!closed && queue.isEmpty()) {
+                            monitor.wait();
+                        }
+                        if (closed) {
+                            return;
+                        }
+                        frame = queue.pollFirst();
+                    }
+                    long ageTicks = NetworkTiming.signedDelta(connection.session()
+                            .timestampTicks(), frame.timestampTicks());
+                    if (ageTicks > MAX_TCP_FRAME_AGE_TICKS) {
+                        log.debug("Drop stale TCP copy for {} ({} ticks late)", definition, ageTicks);
+                        continue;
+                    }
+                    try {
+                        synchronized (connection.tcpOutputStream()) {
+                            OutputStream out = connection.tcpOutputStream();
+                            out.write(frame.payload());
+                            out.flush();
+                        }
+                    } catch (IOException e) {
+                        log.debug("TCP writer for {} stopped: {}", definition, e.getMessage());
+                        closePhysical(connection);
+                        return;
+                    }
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread()
+                        .interrupt();
             }
         }
     }
 
-    private record RawConnection(NetworkClientSession session, InetAddress inetAddress, DatagramSocket clientUDPSocket,
-                                 Socket clientTCPSocket, OutputStream tcpOutputStream, InputStream tcpInputStream) {
+    private record TcpFrame(byte[] payload, long timestampTicks) {
     }
 }
