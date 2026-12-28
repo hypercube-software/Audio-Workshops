@@ -14,4 +14,4 @@ theme: orange
 root: src/main/typst
 entry: m-audio-venom/main.typ
 pdf: m-audio-venom-sysex-guide.pdf
-cover: ../site/docs/assets/m-audio-venom-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/m-audio-venom-sysex-guide-cover.webp

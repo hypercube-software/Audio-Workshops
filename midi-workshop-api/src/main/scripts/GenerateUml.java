@@ -173,7 +173,7 @@ public class GenerateUml {
             for (String rel : relationships) plantUmlContent.append(rel).append("\n");
             plantUmlContent.append("@enduml\n");
 
-            var outputFile = new File("../site/docs/assets/kurzweil-model.puml");
+            var outputFile = new File("../site/docs/workshop/assets/kurzweil-model.puml");
             try (FileWriter writer = new FileWriter(outputFile)) {
                 writer.write(plantUmlContent.toString());
                 System.out.println("Generated UML diagram source: " + outputFile.getAbsolutePath());

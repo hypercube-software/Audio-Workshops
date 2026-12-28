@@ -111,8 +111,8 @@
                                 <argument>-charset</argument>
                                 <argument>UTF-8</argument>
                                 <argument>-o</argument>
-                                <argument>${project.basedir}/../site/docs/assets</argument>
-                                <argument>${project.basedir}/../site/docs/assets/kurzweil-model.puml</argument>
+                                <argument>${project.basedir}/../site/docs/workshop/assets</argument>
+                                <argument>${project.basedir}/../site/docs/workshop/assets/kurzweil-model.puml</argument>
                             </arguments>
                             <workingDirectory>${project.basedir}</workingDirectory>
                         </configuration>

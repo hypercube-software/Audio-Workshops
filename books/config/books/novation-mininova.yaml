@@ -12,4 +12,4 @@ theme: ocean
 root: src/main/typst
 entry: novation-mininova/main.typ
 pdf: novation-mininova-sysex-guide.pdf
-cover: ../site/docs/assets/novation-mininova-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/novation-mininova-sysex-guide-cover.webp

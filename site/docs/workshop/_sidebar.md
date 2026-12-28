@@ -1,0 +1,17 @@
+- <a href="../">← Back to main page</a>
+- [Workshop](README.md)
+- MIDI
+    - [MIDI vs Audio](midi-vs-audio.md)
+    - [MIDI Drivers](midi-drivers.md)
+    - [MIDI Monitor](midi-monitor.md)
+    - [MIDI Sequencer](midi-sequencer.md)
+    - [MIDI SysEx](midi-sysex.md)
+    - [SysEx Guides](sysex-guides.md)
+- Audio
+    - [Concepts](audio-dsp.md)
+    - [Audio Formats](audio-formats.md)
+    - [Java Synth](audio-sine.md)
+- JavaFX
+    - [Deep Introduction](JavaFX.md)
+- [Resources](resource.md)
+- [GitHub Repo](https://github.com/hypercube-software/Audio-Workshops)

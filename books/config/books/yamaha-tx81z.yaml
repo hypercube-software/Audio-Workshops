@@ -13,4 +13,4 @@ theme: crimson
 root: src/main/typst
 entry: yamaha-tx81z/main.typ
 pdf: yamaha-tx81z-sysex-guide.pdf
-cover: ../site/docs/assets/yamaha-tx81z-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/yamaha-tx81z-sysex-guide-cover.webp

@@ -1,0 +1,324 @@
+/* docsify tables */
+th {
+    border-style: solid;
+    border-width: 1px;
+}
+
+:root {
+    --table-body-border-width: 1px;
+    --table-cell-border-width: 1px;
+    --table-head-background: var(--mono-tint3);
+    --table-row-even-background: var(--mono-shade2);
+    --table-row-odd-background: var(--mono-shade2);
+    --cover-max-width: 50em;
+}
+
+/* make page content larger */
+:root {
+    --content-max-width: none;
+}
+
+/* Book cover + description: two-column layout without a table. The cover is a
+   fixed 200px column; the description takes the rest and wraps below it on
+   narrow screens. */
+.book {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: flex-start;
+    margin: 1rem 0;
+}
+
+.book-cover {
+    flex: 0 0 200px;
+}
+
+.book-cover img {
+    display: block;
+    width: 100%;
+    border-radius: 4px;
+}
+
+.book-description {
+    flex: 1 1 280px;
+    min-width: 0;
+    max-width: 44em;
+}
+
+.book-title {
+    margin: 0 0 0.25rem;
+}
+
+.book-description p {
+    margin: 0 0 0.75rem;
+}
+
+/* Solid "download" button. Scoped to .markdown-section a (and its :hover state)
+   so it beats the theme's link styling, which would otherwise underline the
+   button and recolour it on hover. */
+.markdown-section a.book-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.5em 1em;
+    border-radius: 6px;
+    background: var(--theme-color);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.markdown-section a.book-download:hover {
+    background: var(--theme-color);
+    color: #fff;
+    text-decoration: none;
+    filter: brightness(0.9);
+}
+
+.markdown-section a.book-download svg {
+    width: 1em;
+    height: 1em;
+    flex: 0 0 auto;
+}
+
+/* Cover thumbnails of the SysEx Guides table. All covers share the same
+   800x1131 portrait ratio, so one fixed width keeps every row aligned. The
+   cover is a link, like the cover of a book-card. */
+.markdown-section table a.guide-cover-link {
+    display: block;
+    width: 96px;
+    margin: 0 auto;
+}
+
+.markdown-section table img.guide-cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+}
+
+/* The long "Description" text would otherwise squeeze the device names and
+   the titles: give these two columns a sensible width in that one table
+   (docsify wraps tables in a div.table-wrapper). */
+#sysex-guides ~ div.table-wrapper th:nth-child(3),
+#sysex-guides ~ div.table-wrapper th:nth-child(4) {
+    width: 9em;
+}
+
+/* ==========================================================================
+   Theme shared with the landing page (RentMySynths palette)
+   ========================================================================== */
+
+:root {
+    --color-background: #0b0b0c;
+    --color-surface: #151516;
+    --color-surface-raised: #1e1e20;
+    --color-line: #2a2a2d;
+    --color-text: #edebe6;
+    --color-text-muted: #9a9892;
+    --color-accent: #ff6a2b;
+    --color-accent-soft: rgba(255, 106, 43, 0.16);
+    --color-accent-glow: rgba(255, 106, 43, 0.45);
+    --font-display: "Fraunces", Georgia, serif;
+    --font-body: "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+    --base-color: #edebe6;
+    --theme-color: #ff6a2b;
+    --text-color: #edebe6;
+    --background: #0b0b0c;
+    --sidebar-background: #0d0d0e;
+    --sidebar-nav-link-color: #9a9892;
+    --sidebar-nav-link-color--hover: #edebe6;
+    --sidebar-nav-link-color--active: #ff6a2b;
+    --link-color: #ff6a2b;
+    --heading-color: #edebe6;
+    --code-background: #151516;
+    --code-color: #edebe6;
+    --blockquote-border-color: #2a2a2d;
+}
+
+body {
+    background:
+        radial-gradient(ellipse at 50% -10%, var(--color-surface-raised) 0%, var(--color-background) 60%) !important;
+    background-attachment: fixed !important;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+}
+
+.sidebar {
+    background: #0d0d0e !important;
+    border-right: 1px solid var(--color-line);
+}
+
+.sidebar-toggle {
+    background: #0d0d0e !important;
+}
+
+.app-name-link {
+    font-family: var(--font-display) !important;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-text) !important;
+}
+
+.sidebar-nav ul li a {
+    font-family: var(--font-body);
+    color: var(--color-text-muted) !important;
+    transition: color 150ms;
+}
+
+.sidebar-nav ul li a:hover {
+    color: var(--color-text) !important;
+}
+
+.sidebar-nav ul li.active > a,
+.sidebar-nav ul li a.active {
+    color: var(--color-accent) !important;
+    font-weight: 500;
+}
+
+.sidebar-nav ul ul {
+    border-left: 1px solid var(--color-line);
+}
+
+.search input {
+    background: var(--color-surface) !important;
+    border: 1px solid var(--color-line) !important;
+    border-radius: 4px !important;
+    color: var(--color-text) !important;
+    font-family: var(--font-body);
+}
+
+.search input:focus {
+    border-color: var(--color-accent) !important;
+    box-shadow: none !important;
+}
+
+.markdown-section {
+    color: var(--color-text);
+    font-family: var(--font-body);
+    max-width: var(--content-max-width);
+}
+
+.markdown-section h1,
+.markdown-section h2,
+.markdown-section h3,
+.markdown-section h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+    border-bottom-color: var(--color-line);
+}
+
+.markdown-section h1 {
+    font-size: 2.4rem;
+}
+
+.markdown-section h2 {
+    font-size: 1.8rem;
+}
+
+.markdown-section a {
+    color: var(--color-accent);
+}
+
+.markdown-section strong {
+    color: var(--color-text);
+}
+
+.markdown-section hr {
+    border-color: var(--color-line);
+}
+
+.markdown-section code,
+.markdown-section pre,
+.markdown-section kbd {
+    font-family: var(--font-mono);
+}
+
+.markdown-section pre {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+}
+
+.markdown-section pre > code {
+    background: transparent;
+    color: var(--color-text);
+}
+
+.markdown-section code {
+    background: var(--color-surface);
+    color: #ffb38f;
+}
+
+.markdown-section blockquote {
+    border-left-color: var(--color-accent);
+    color: var(--color-text-muted);
+}
+
+.markdown-section table {
+    border-color: var(--color-line);
+}
+
+.markdown-section th,
+.markdown-section td {
+    border-color: var(--color-line);
+}
+
+.markdown-section th {
+    background: var(--color-surface) !important;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.markdown-section tr {
+    background: transparent !important;
+}
+
+.markdown-section tr:nth-child(2n) {
+    background: rgba(21, 21, 22, 0.55) !important;
+}
+
+.markdown-section .tip,
+.markdown-section .warn {
+    background: var(--color-surface) !important;
+    border-color: var(--color-line) !important;
+}
+
+.markdown-section a.book-download {
+    background: var(--color-accent);
+    color: #0b0b0c;
+    box-shadow: 0 0 0 0 var(--color-accent-glow);
+    transition: box-shadow 250ms, transform 150ms;
+}
+
+.markdown-section a.book-download:hover {
+    background: var(--color-accent);
+    color: #0b0b0c;
+    box-shadow: 0 0 32px 0 var(--color-accent-glow);
+    transform: translateY(-1px);
+}
+
+.markdown-section .book-title {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 400;
+}
+
+.markdown-section .book-title strong {
+    font-weight: 400;
+}
+
+.markdown-section .book-cover img,
+.markdown-section table img.guide-cover {
+    border: 1px solid var(--color-line);
+    box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.9);
+}

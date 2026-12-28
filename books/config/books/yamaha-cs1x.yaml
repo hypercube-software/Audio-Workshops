@@ -14,4 +14,4 @@ theme: cobalt
 root: src/main/typst
 entry: yamaha-cs1x/main.typ
 pdf: yamaha-cs1x-sysex-guide.pdf
-cover: ../site/docs/assets/yamaha-cs1x-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/yamaha-cs1x-sysex-guide-cover.webp

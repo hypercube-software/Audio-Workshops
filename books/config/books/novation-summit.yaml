@@ -12,4 +12,4 @@ theme: azure
 root: src/main/typst
 entry: novation-summit/main.typ
 pdf: novation-summit-sysex-guide.pdf
-cover: ../site/docs/assets/novation-summit-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/novation-summit-sysex-guide-cover.webp

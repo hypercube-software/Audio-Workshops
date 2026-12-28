@@ -1,18 +1,20 @@
 // =============================================================================
-// Generates the Docsify books page from config/books/*.yaml.
+// Generates the Docsify books pages from config/books/*.yaml.
 //
 // Launched by books/pom.xml (exec-maven-plugin, generate-resources phase) in
 // source-file mode (`java -cp <tool-libs> GenerateDocsifyBooksPage.java`), with:
 //   -Dbooks.config=<dir>   configuration directory (default: config)
 //   -Dbooks.target=<dir>   directory of the compiled PDFs (default: <books>/target)
-//   -Ddocsify.page=<file>  page to update (default: ../site/docs/midi-sysex.md)
+//   -Ddocsify.page=<file>  guides page to update (default: ../site/docs/workshop/sysex-guides.md)
 //
-// The generator updates 2 things in midi-sysex.md:
+// The generator updates 2 pages:
 //
-//   1. the block between <!-- BEGIN BOOKS TABLE --> and <!-- END BOOKS TABLE -->;
-//   2. every <book-card ...>...</book-card> element, matched by its pdf attribute.
+//   1. workshop/sysex-guides.md: the block between
+//      <!-- BEGIN BOOKS TABLE --> and <!-- END BOOKS TABLE -->;
+//   2. workshop/midi-sysex.md: every <book-card ...>...</book-card> element,
+//      matched by its pdf attribute.
 //
-// The rest of the page is left untouched. The table row order is the
+// The rest of the pages is left untouched. The table row order is the
 // manufacturer, then the device, both case-insensitive. The Pages column comes
 // from the page count of the compiled PDF, read with PDFBox. A PDF that was not
 // compiled (a `-Dbooks.only` build) keeps the count already present in the page.
@@ -64,15 +66,17 @@ public class GenerateDocsifyBooksPage {
     public static void main(String[] args) throws Exception {
         Path configDir = discoverConfig();
         Path booksRoot = configDir.getParent();
-        Path siteDocs = booksRoot.resolve("../site/docs").normalize();
-        Path page = Path.of(System.getProperty("docsify.page", siteDocs.resolve("midi-sysex.md").toString()))
+        Path workshopDir = booksRoot.resolve("../site/docs/workshop").normalize();
+        Path guidesPage = Path.of(System.getProperty("docsify.page", workshopDir.resolve("sysex-guides.md").toString()))
             .toAbsolutePath()
             .normalize();
+        Path sysexPage = workshopDir.resolve("midi-sysex.md").toAbsolutePath().normalize();
 
-        List<Book> books = loadBooks(configDir.resolve("books"), booksRoot, siteDocs);
+        List<Book> books = loadBooks(configDir.resolve("books"), booksRoot, workshopDir);
         Map<String, Integer> pages = pageCounts(books, targetDir(booksRoot));
-        updatePage(page, books, pages);
-        System.out.println("Docsify books page: " + page);
+        updateTablePage(guidesPage, books, pages);
+        updateCardsPage(sysexPage, books);
+        System.out.println("Docsify books page: " + guidesPage);
     }
 
     static Path targetDir(Path booksRoot) {
@@ -169,23 +173,28 @@ public class GenerateDocsifyBooksPage {
                 .append(" | ").append(cell(book.siteTitle()))
                 .append(" | ").append(cell(book.description()))
                 .append(" | ").append(count == null ? "\u2014" : count.toString())
-                .append(" | [PDF](").append(book.pdf()).append(") |\n");
+                .append(" | <a href=\"").append(escapeHtml(pdfHref(book)))
+                .append("\" target=\"_blank\" rel=\"noopener noreferrer\">PDF</a> |\n");
         }
         return out.toString().stripTrailing();
     }
 
+    static String pdfHref(Book book) {
+        return "../books/" + book.pdf();
+    }
+
     static String coverCell(Book book) {
-        return "<a class=\"guide-cover-link\" href=\"" + escapeHtml(book.pdf())
+        return "<a class=\"guide-cover-link\" href=\"" + escapeHtml(pdfHref(book))
             + "\" target=\"_blank\" rel=\"noopener noreferrer\"><img class=\"guide-cover\" src=\""
             + escapeHtml(book.coverUrl()) + "\" alt=\"" + escapeHtml(book.device()) + " cover\"></a>";
     }
 
     static String manufacturerCell(Book book) {
-        return "[" + escapeMarkdown(book.brand()) + "](#" + slug(book.brand()) + ")";
+        return "[" + escapeMarkdown(book.brand()) + "](midi-sysex.md#" + slug(book.brand()) + ")";
     }
 
     static String renderCard(Book book) {
-        return "<book-card pdf=\"" + escapeHtml(book.pdf())
+        return "<book-card pdf=\"" + escapeHtml(pdfHref(book))
             + "\" cover=\"" + escapeHtml(book.coverUrl())
             + "\" title=\"" + escapeHtml(cardTitle(book)) + "\">\n"
             + book.description() + "\n</book-card>";
@@ -221,7 +230,7 @@ public class GenerateDocsifyBooksPage {
             .replaceAll("(^-|-$)", "");
     }
 
-    static void updatePage(Path page, List<Book> books, Map<String, Integer> pages) throws IOException {
+    static void updateTablePage(Path page, List<Book> books, Map<String, Integer> pages) throws IOException {
         if (!Files.isRegularFile(page)) {
             throw new IllegalArgumentException("Missing Docsify page: " + page);
         }
@@ -230,13 +239,29 @@ public class GenerateDocsifyBooksPage {
 
         Map<String, Integer> counts = withPreviousCounts(text, books, pages);
         String updated = replaceTable(text, renderTable(books, counts), newline, page);
-        updated = replaceCards(updated, books, newline);
 
         if (updated.equals(text)) {
-            System.out.println("Docsify books page up to date");
+            System.out.println("Docsify guides page up to date: " + page);
         } else {
             Files.writeString(page, updated, StandardCharsets.UTF_8);
-            System.out.println("Docsify books page updated");
+            System.out.println("Docsify guides page updated: " + page);
+        }
+    }
+
+    static void updateCardsPage(Path page, List<Book> books) throws IOException {
+        if (!Files.isRegularFile(page)) {
+            throw new IllegalArgumentException("Missing Docsify page: " + page);
+        }
+        String text = Files.readString(page, StandardCharsets.UTF_8);
+        String newline = text.contains("\r\n") ? "\r\n" : "\n";
+
+        String updated = replaceCards(text, books, newline);
+
+        if (updated.equals(text)) {
+            System.out.println("Docsify book cards up to date: " + page);
+        } else {
+            Files.writeString(page, updated, StandardCharsets.UTF_8);
+            System.out.println("Docsify book cards updated: " + page);
         }
     }
 
@@ -263,7 +288,8 @@ public class GenerateDocsifyBooksPage {
     // The Pages cell sits just before the Download cell of its row.
     static Integer previousPageCount(String text, String pdf) {
         Pattern pattern = Pattern.compile(
-            "\\|\\s*(\\d+)\\s*\\|\\s*\\[PDF\\]\\(" + Pattern.quote(pdf) + "\\)");
+            "\\|\\s*(\\d+)\\s*\\|\\s*(?:\\[PDF\\]\\((?:[^)]*/)?|<a\\b[^>]*href=\"(?:[^\"]*/)?)"
+            + Pattern.quote(pdf) + "(?:\\)|\"[^>]*>PDF</a>)");
         Matcher matcher = pattern.matcher(text);
         return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
     }
@@ -295,7 +321,8 @@ public class GenerateDocsifyBooksPage {
             if (!pdfMatcher.find()) {
                 throw new IllegalArgumentException("book-card without pdf attribute: " + card);
             }
-            String pdf = pdfMatcher.group(1);
+            String pdf = pdfMatcher.group(1).replace('\\', '/');
+            pdf = pdf.substring(pdf.lastIndexOf('/') + 1);
             Book book = byPdf.get(pdf);
             if (book == null) {
                 throw new IllegalArgumentException("book-card references unknown PDF: " + pdf);

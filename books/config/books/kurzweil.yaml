@@ -13,4 +13,4 @@ theme: blue
 root: src/main/typst
 entry: kurzweil/main.typ
 pdf: kurzweil-sysex-guide.pdf
-cover: ../site/docs/assets/kurzweil-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/kurzweil-sysex-guide-cover.webp

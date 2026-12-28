@@ -28,7 +28,7 @@
 //   root: src/main/typst
 //   entry: akai-mpk261/main.typ
 //   pdf: akai-mpk-261-sysex-guide.pdf
-//   cover: ../site/docs/assets/akai-mpk-261-sysex-guide-cover.jpg
+//   cover: ../site/docs/workshop/assets/akai-mpk-261-sysex-guide-cover.webp
 //
 // The theme is passed to Typst with --input book-theme=<theme>: settings.typ
 // then picks the matching generated SVG set, so changing the theme here changes

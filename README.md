@@ -171,13 +171,13 @@ A  JavaFX application that will help you to browse and score your favorite synth
 
 We provide a brand new way to use FXML and SceneBuilder together inside Intelliji  without pain.
 
-![image-20260304190538938](assets/image-20260304190538938.png)
+![image-20260304190538938](assets/image-20260304190538938.webp)
 
 ## Synth Editor
 
 This tool allow you to edit your synthesizer (typically Roland Sound Canvas) using SysEx MIDI messages
 
-![image-20240407173158050](assets/image-20240407173158050.png)
+![image-20240407173158050](assets/image-20240407173158050.webp)
 
 - It is in early stage
 - The frontend ([Quasar](https://quasar.dev/)+[VueJs](https://vuejs.org/)) communicate with backend with **WebSocket** and **REST**. 

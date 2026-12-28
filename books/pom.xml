@@ -52,10 +52,11 @@
         <cover.max-width>800</cover.max-width>
     </properties>
 
-    <!-- Two build-time dependencies, copied to target/tool-lib before the first
+    <!-- Build-time dependencies, copied to target/tool-lib before the first
          Java tool runs:
            - SnakeYAML parses config/themes.yaml and config/books/*.yaml;
-           - Apache PDFBox renders the first page of each PDF as a JPEG.
+           - Apache PDFBox renders the first page of each PDF;
+           - webp-imageio encodes the rendered covers as WebP.
          This is a `pom` module, so nothing is packaged: the dependency-plugin
          below copies the jars, and the exec-plugin runs the Java tools on that
          classpath. -->
@@ -69,6 +70,11 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>3.0.8</version>
+        </dependency>
+        <dependency>
+            <groupId>org.sejda.imageio</groupId>
+            <artifactId>webp-imageio</artifactId>
+            <version>0.1.6</version>
         </dependency>
     </dependencies>
 
@@ -144,9 +150,9 @@
                         </configuration>
                     </execution>
 
-                    <!-- Rewrites the books table and every <book-card> element
-                         of site/docs/midi-sysex.md, from the same book configs.
-                         Runs right after the books are compiled. -->
+                    <!-- Rewrites the books table of workshop/sysex-guides.md and
+                         every <book-card> element of workshop/midi-sysex.md, from
+                         the same book configs. Runs right after the books are compiled. -->
                     <execution>
                         <id>generate-docsify-books-page</id>
                         <phase>generate-resources</phase>
@@ -166,10 +172,10 @@
                         </configuration>
                     </execution>
 
-                    <!-- First page of each PDF as a JPEG, written to the path
+                    <!-- First page of each PDF as a WebP, written to the path
                          given by `cover` in the book configuration (Docsify's
-                         site/docs/assets/). Runs after the PDFs, with the
-                         PDFBox jars already copied to target/tool-lib. -->
+                         site/docs/workshop/assets/). Runs after the PDFs, with the
+                         PDFBox and webp-imageio jars already copied to target/tool-lib. -->
                     <execution>
                         <id>generate-book-covers</id>
                         <phase>prepare-package</phase>

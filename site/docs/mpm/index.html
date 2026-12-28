@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Midi Preset Manager — Audio-Workshops</title>
+    <meta name="description" content="Midi Preset Manager: browse patches, send SysEx and route controllers for hardware MIDI synthesizers.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://img.icons8.com/ios-glyphs/30/null/sugar-cubes.png" rel="icon" type="image/png">
+    <link href="../css/landing.css" rel="stylesheet">
+</head>
+
+<body class="mpm-page">
+<header class="site-header">
+    <div class="header-bar">
+        <a class="brand" href="../">
+            <span class="brand-product">Audio-Workshops</span>
+            <span class="brand-company">MIDI tools · SysEx guides</span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+            <a class="nav-cta" href="../#mpm">Download</a>
+            <a href="../#guides">SysEx Guides</a>
+            <a href="../workshop/">Workshop</a>
+            <a class="nav-box" href="https://github.com/hypercube-software/Audio-Workshops" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+    <section class="hero mpm-hero">
+        <div class="spot" aria-hidden="true"></div>
+        <p class="eyebrow">Application</p>
+        <h1>Midi Preset Manager.</h1>
+        <p class="lead">
+            A JavaFX desktop application for hardware MIDI synthesizers: browse and score patches,
+            exchange raw SysEx with the device, and route controllers between machines.
+        </p>
+        <div class="hero-actions">
+            <a class="button primary" href="../#mpm">Download Midi Preset Manager</a>
+            <a class="button secondary" href="../">Back to main page</a>
+        </div>
+        <p class="studio-note">
+            <strong>Studio tool, not a live tool.</strong>
+            Midi Preset Manager is meant for studio work, editing and managing one synthesizer at a
+            time. It is not designed for live performance.
+        </p>
+    </section>
+
+    <section id="mpm-tour" class="section">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Feature tour</p>
+                <h2>Inside Midi Preset Manager</h2>
+            </div>
+        </div>
+        <p class="section-intro">
+            MPM is built around hardware synthesizers: browse their patches, exchange raw SysEx
+            with the device, and route controllers between machines. These views show the main
+            parts of the application.
+        </p>
+
+        <div class="feature-list">
+            <article class="feature-row wide">
+                <div class="feature-copy">
+                    <p class="feature-label">01 · Patch browser</p>
+                    <h3>Every patch, one view.</h3>
+                    <p>
+                        Pick a MIDI input and a device, then explore its banks, categories, modes and
+                        MIDI channels. Patches are listed with their command and bank information,
+                        can be searched by name and auditioned over MIDI.
+                    </p>
+                    <ul class="feature-points">
+                        <li>Filter by bank, category, mode or MIDI channel.</li>
+                        <li>Score favourite patches with stars.</li>
+                        <li>Select output and pass-through ports per device.</li>
+                    </ul>
+                </div>
+                <figure class="feature-shot">
+                    <div class="shot-frame">
+                        <img src="../assets/mpm/main-window.webp"
+                             alt="Midi Preset Manager main window showing the TX-500 patch browser"
+                             loading="lazy">
+                    </div>
+                    <figcaption>Patch browser with bank and category filters.</figcaption>
+                </figure>
+            </article>
+
+            <article class="feature-row reverse">
+                <div class="feature-copy">
+                    <p class="feature-label">02 · Device Toolbox</p>
+                    <h3>Talk SysEx directly to the machine.</h3>
+                    <p>
+                        Send raw SysEx requests, inspect the response byte by byte and keep the
+                        useful answers. Device Inquiry, byte unpacking and saving a response to
+                        disk are built into the toolbox.
+                    </p>
+                    <ul class="feature-points">
+                        <li>Byte-level request and response viewer.</li>
+                        <li>Device Inquiry and library reload.</li>
+                        <li>Save received SysEx payloads to disk.</li>
+                    </ul>
+                </div>
+                <figure class="feature-shot">
+                    <div class="shot-frame">
+                        <img src="../assets/mpm/device-toolbox.webp"
+                             alt="MPM Device Toolbox sending an E-mu UltraProteus request and displaying the SysEx response"
+                             loading="lazy">
+                    </div>
+                    <figcaption>Device Toolbox with a request and its SysEx response.</figcaption>
+                </figure>
+            </article>
+
+            <article class="feature-row">
+                <div class="feature-copy">
+                    <p class="feature-label">03 · Modulation matrix</p>
+                    <h3>Route one synth to another.</h3>
+                    <p>
+                        Bind parameters of a source device to parameters of a target device. Drag
+                        a controller onto a target, use MIDI learn to capture a control, then save
+                        the matrix with the project.
+                    </p>
+                    <ul class="feature-points">
+                        <li>Per-parameter min, max and current values.</li>
+                        <li>MIDI learn and right-drag fine tuning.</li>
+                        <li>Save the matrix to disk.</li>
+                    </ul>
+                </div>
+                <figure class="feature-shot">
+                    <div class="shot-frame">
+                        <img src="../assets/mpm/modulation-matrix.webp"
+                             alt="MPM modulation matrix routing a Summit source parameter to a TG-500 target parameter"
+                             loading="lazy">
+                    </div>
+                    <figcaption>Modulation matrix between a source and a target device.</figcaption>
+                </figure>
+            </article>
+
+            <article class="feature-row reverse">
+                <div class="feature-copy">
+                    <p class="feature-label">04 · Server</p>
+                    <h3>Share your synths with friends.</h3>
+                    <p>
+                        Start a server for remote clients: choose the transport mode, listening port,
+                        session password and control API port. MPM can also launch and configure the
+                        SonoBus audio link with the session.
+                    </p>
+                    <p>
+                        <strong class="requirement">Requirement:</strong> networked audio uses
+                        <a href="https://www.sonobus.net/" target="_blank" rel="noopener noreferrer">SonoBus</a>,
+                        which must be installed on the machines hosting and joining the session.
+                    </p>
+                    <p>
+                        <strong class="requirement">Exclusive to MPM:</strong> the full SonoBus
+                        protocol (control, chat and audio) can be tunneled over the same WebSocket
+                        as the MIDI session. In WEB mode, the studio only needs an outgoing
+                        connection: no inbound port has to be opened.
+                    </p>
+                    <ul class="feature-points">
+                        <li>Direct or WebSocket transport mode.</li>
+                        <li>Session password and control API port.</li>
+                        <li>Optional SonoBus launch with the server.</li>
+                    </ul>
+                </div>
+                <figure class="feature-shot">
+                    <div class="shot-frame">
+                        <img src="../assets/mpm/server-settings.webp"
+                             alt="MPM Server Settings dialog with session, control API and SonoBus options"
+                             loading="lazy">
+                    </div>
+                    <figcaption>Server Settings for hosting a remote session.</figcaption>
+                </figure>
+            </article>
+
+            <article class="feature-row">
+                <div class="feature-copy">
+                    <p class="feature-label">05 · Client</p>
+                    <h3>Play your friends' synths.</h3>
+                    <p>
+                        Point the client at a remote studio: set the host, port and session
+                        credentials, then configure the SonoBus audio connection. The same MPM
+                        interface then drives the remote synthesizers.
+                    </p>
+                    <ul class="feature-points">
+                        <li>Direct or WebSocket connection with TLS option.</li>
+                        <li>Session name and password.</li>
+                        <li>SonoBus audio buffer and connection settings.</li>
+                    </ul>
+                </div>
+                <figure class="feature-shot">
+                    <div class="shot-frame">
+                        <img src="../assets/mpm/client-settings.webp"
+                             alt="MPM Client Settings dialog with server, WebSocket and SonoBus options"
+                             loading="lazy">
+                    </div>
+                    <figcaption>Client Settings for joining a remote session.</figcaption>
+                </figure>
+            </article>
+        </div>
+
+        <p class="studio-note">
+            <strong>Works with your synth editor.</strong>
+            Because MPM exposes the device through its <em>Device Pass Through</em> routing, remote
+            sessions are compatible with most software synthesizer editors.
+        </p>
+
+        <div class="feature-grid">
+            <article class="feature-card">
+                <p class="feature-label">Projects</p>
+                <h3>One project per song.</h3>
+                <p>
+                    Ports, devices and patches are stored in a plain project file. Total recall
+                    restores every device at startup or on demand.
+                </p>
+            </article>
+            <article class="feature-card">
+                <p class="feature-label">Device library</p>
+                <h3>Built for real hardware.</h3>
+                <p>
+                    Device definitions, banks and SysEx patches ship with the app, and your own
+                    patches and port choices are kept across upgrades.
+                </p>
+            </article>
+            <article class="feature-card">
+                <p class="feature-label">Remote control</p>
+                <h3>Scriptable sessions.</h3>
+                <p>
+                    The server exposes a control API with an OpenAPI contract and WebSocket
+                    transport, for driving a session from another tool.
+                </p>
+            </article>
+        </div>
+
+        <p class="hint">
+            <a href="../#mpm">Download Midi Preset Manager for Windows or macOS →</a>
+        </p>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <span>Audio-Workshops — AGPL-3.0-only</span>
+    <span class="footer-links">
+        <a href="https://github.com/hypercube-software/Audio-Workshops" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/hypercube-software/Audio-Workshops/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+    </span>
+    <span class="footer-product">Audio-Workshops</span>
+</footer>
+</body>
+
+</html>

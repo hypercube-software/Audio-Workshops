@@ -13,4 +13,4 @@ theme: indigo
 root: src/main/typst
 entry: emu-morpheus/main.typ
 pdf: emu-morpheus-ultraproteus-sysex-guide.pdf
-cover: ../site/docs/assets/emu-morpheus-ultraproteus-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/emu-morpheus-ultraproteus-sysex-guide-cover.webp

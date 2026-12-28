@@ -12,4 +12,4 @@ theme: magenta
 root: src/main/typst
 entry: yamaha-tq5/main.typ
 pdf: yamaha-tq5-sysex-guide.pdf
-cover: ../site/docs/assets/yamaha-tq5-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/yamaha-tq5-sysex-guide-cover.webp

@@ -1,5 +1,5 @@
 // =============================================================================
-// Renders the first page of each book PDF as a JPEG, for the Docsify site.
+// Renders the first page of each book PDF as a WebP, for the Docsify site.
 //
 // Launched by books/pom.xml (exec-maven-plugin, prepare-package phase) in
 // source-file mode (`java -cp <tool-libs> GenerateBookCovers.java`), with:
@@ -12,18 +12,18 @@
 //   -Dbooks.target=<dir>       directory of the PDFs (default: target)
 //   -Dbooks.only=<id,id>       render only those books (empty = every book)
 //   -Dcover.dpi=<float>        render resolution (default 150)
-//   -Dcover.quality=<float>    JPEG quality 0..1 (default 0.85)
+//   -Dcover.quality=<float>    WebP quality 0..1 (default 0.85)
 //   -Dcover.max-width=<int>    cap the rendered width in pixels (default 800)
 //
 // The book configuration owns the PDF name and the cover path
 // (config/books/<book>.yaml):
 //
 //   pdf: akai-mpk-261-sysex-guide.pdf
-//   cover: ../site/docs/assets/akai-mpk-261-sysex-guide-cover.jpg
+//   cover: ../site/docs/workshop/assets/akai-mpk-261-sysex-guide-cover.webp
 //
 // Both paths are relative to the books module; the PDF is read from
-// books.target, the JPEG is written where the configuration says, which is
-// site/docs/assets/ so midi-sysex.md references it without any copy step.
+// books.target, the WebP is written where the configuration says, which is
+// site/docs/workshop/assets/ so midi-sysex.md references it without any copy step.
 //
 // The PDFs are A4 portrait: at 150 dpi the first page is about 1240 x 1753
 // pixels, then it is scaled down to cover.max-width (800 px), which keeps the
@@ -31,8 +31,8 @@
 //
 // Unlike the SVG generator, there is no stamp: the PDFs are rebuilt on every
 // `mvn clean package`, so the covers are rendered again too. The render is
-// deterministic for a given PDF and dpi, so an unchanged book produces the
-// same JPEG bytes.
+// deterministic for a given PDF, dpi and quality, so an unchanged book
+// produces the same WebP bytes.
 // =============================================================================
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -56,6 +56,7 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
 
+import com.luciad.imageio.webp.WebPWriteParam;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
@@ -177,8 +178,8 @@ public class GenerateBookCovers {
         return items;
     }
 
-    static void renderFirstPage(Path pdf, Path jpg, float dpi, float quality, int maxWidth) throws IOException {
-        Files.createDirectories(jpg.toAbsolutePath().getParent());
+    static void renderFirstPage(Path pdf, Path cover, float dpi, float quality, int maxWidth) throws IOException {
+        Files.createDirectories(cover.toAbsolutePath().getParent());
         BufferedImage image;
         try (PDDocument document = Loader.loadPDF(pdf.toFile())) {
             image = new PDFRenderer(document).renderImageWithDPI(0, dpi);
@@ -186,9 +187,9 @@ public class GenerateBookCovers {
         if (image.getWidth() > maxWidth) {
             image = scaleToWidth(image, maxWidth);
         }
-        writeJpeg(image, jpg, quality);
+        writeWebp(image, cover, quality);
         System.out.printf(Locale.ROOT, "generated %s (%dx%d, max width %d px)%n",
-            jpg, image.getWidth(), image.getHeight(), maxWidth);
+            cover, image.getWidth(), image.getHeight(), maxWidth);
     }
 
     // Scales down to maxWidth, preserving the aspect ratio. Rendered at dpi and
@@ -207,14 +208,15 @@ public class GenerateBookCovers {
 
     // Encodes to a byte array first, then Files.write: writing straight into a
     // FileImageOutputStream would not truncate an existing, larger file, leaving
-    // stale trailing bytes behind the JPEG end marker and bloating the file.
-    static void writeJpeg(BufferedImage image, Path out, float quality) throws IOException {
-        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+    // stale trailing bytes behind the WebP end marker and bloating the file.
+    static void writeWebp(BufferedImage image, Path out, float quality) throws IOException {
+        ImageWriter writer = ImageIO.getImageWritersByMIMEType("image/webp").next();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ImageOutputStream ios = ImageIO.createImageOutputStream(bytes)) {
             writer.setOutput(ios);
-            ImageWriteParam param = writer.getDefaultWriteParam();
+            WebPWriteParam param = new WebPWriteParam(writer.getLocale());
             param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            param.setCompressionType(param.getCompressionTypes()[WebPWriteParam.LOSSY_COMPRESSION]);
             param.setCompressionQuality(quality);
             writer.write(null, new IIOImage(image, null, null), param);
         } finally {

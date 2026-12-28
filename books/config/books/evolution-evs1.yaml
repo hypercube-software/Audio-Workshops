@@ -12,4 +12,4 @@ theme: amber
 root: src/main/typst
 entry: evolution-evs1/main.typ
 pdf: evolution-evs1-sysex-guide.pdf
-cover: ../site/docs/assets/evolution-evs1-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/evolution-evs1-sysex-guide-cover.webp

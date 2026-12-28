@@ -13,4 +13,4 @@ theme: purple
 root: src/main/typst
 entry: boss-ds-330/main.typ
 pdf: boss-ds-330-sysex-guide.pdf
-cover: ../site/docs/assets/boss-ds-330-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/boss-ds-330-sysex-guide-cover.webp

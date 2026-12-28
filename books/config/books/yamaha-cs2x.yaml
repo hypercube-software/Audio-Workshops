@@ -15,4 +15,4 @@ theme: steel
 root: src/main/typst
 entry: yamaha-cs2x/main.typ
 pdf: yamaha-cs2x-sysex-guide.pdf
-cover: ../site/docs/assets/yamaha-cs2x-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/yamaha-cs2x-sysex-guide-cover.webp

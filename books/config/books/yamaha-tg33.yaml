@@ -13,4 +13,4 @@ theme: violet
 root: src/main/typst
 entry: yamaha-tg33/main.typ
 pdf: yamaha-tg33-sysex-guide.pdf
-cover: ../site/docs/assets/yamaha-tg33-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/yamaha-tg33-sysex-guide-cover.webp

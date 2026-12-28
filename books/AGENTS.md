@@ -59,7 +59,7 @@ The minimum to add a book:
 1. `config/books/<id>.yaml` (see *Book configuration*).
 2. `config/themes.yaml`: a theme entry with its own `seed`, unless the book reuses an existing theme.
 3. `src/main/typst/<id>/`: `main.typ`, `lib.typ`, the chapter files, and its `AGENTS.md`.
-4. A `<book-card>` in the chapter of its brand in `site/docs/midi-sysex.md`: the table is generated
+4. A `<book-card>` in the chapter of its brand in `site/docs/workshop/midi-sysex.md`: the table is generated
    from the configuration, the card is not.
 5. The rows of *The 16 books*, of *Structure* and of *Compilation* in this file.
 
@@ -143,7 +143,7 @@ everything the build and the Docsify site know about the book:
 | `root`         | Typst root, relative to `books/` (`src/main/typst`)           |
 | `entry`        | Entry point, relative to `root` (`kurzweil/main.typ`)         |
 | `pdf`          | PDF name produced in `books/target/`                          |
-| `cover`        | Site cover JPEG path, relative to `books/`                    |
+| `cover`        | Site cover WebP path, relative to `books/`                    |
 
 ```yaml
 title: AKAI MPK-261
@@ -158,7 +158,7 @@ theme: green
 root: src/main/typst
 entry: akai-mpk261/main.typ
 pdf: akai-mpk-261-sysex-guide.pdf
-cover: ../site/docs/assets/akai-mpk-261-sysex-guide-cover.jpg
+cover: ../site/docs/workshop/assets/akai-mpk-261-sysex-guide-cover.webp
 ```
 
 The `>-` block folds the description onto one logical line; `|` keeps the line breaks. Paths are
@@ -168,11 +168,15 @@ root as well as from `books/`. Adding a book = adding a file here and a director
 
 ## Docsify books page
 
-`src/main/generator/GenerateDocsifyBooksPage.java` reads `config/books/*.yaml` and rewrites 2 things
-in `site/docs/midi-sysex.md`:
+`src/main/generator/GenerateDocsifyBooksPage.java` reads `config/books/*.yaml` and rewrites 2 things:
 
-- the block between `<!-- BEGIN BOOKS TABLE -->` and `<!-- END BOOKS TABLE -->`;
-- every `<book-card>...</book-card>` element, matched by its `pdf` attribute.
+- in `site/docs/workshop/sysex-guides.md`, the block between
+  `<!-- BEGIN BOOKS TABLE -->` and `<!-- END BOOKS TABLE -->`;
+- in `site/docs/workshop/midi-sysex.md`, every `<book-card>...</book-card>` element, matched by its
+  `pdf` attribute.
+
+The PDFs are copied by `doc.yml` into `site/docs/books/`, so the generated table and cards link to
+`../books/<pdf>`. The table points manufacturer links to the chapters of `midi-sysex.md`.
 
 It runs at `generate-resources`, right after the books are compiled. The table columns are Cover,
 Manufacturer, Device, Title, Description, Pages and Download; rows are sorted by brand, then device.
