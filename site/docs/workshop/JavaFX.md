@@ -79,7 +79,7 @@ So if you plan to edit your FXML and of course, you are using components defined
 ```
 The plugin SceneBuilder requires that the IDE run in a "compatible" JDK which can load your custom component, because precisely 
 it relies on compiled components. Let say you work on Intelliji 2025.1.2 which is based on JDK 21. 
-Can you work on JDK 24 JavaFX Component ? Nope.
+Can you work on a JDK 25 / JavaFX 26 component? Not reliably. The project itself is built with JDK 25 and JavaFX 26.
 ```
 
 ### Bad MVC
@@ -189,7 +189,7 @@ I call this bloated code. Imagine your data model with 20 observable fields and 
 
 Some people tried to call [lombok](https://projectlombok.org/) to the rescue without luck. See [this](https://github.com/projectlombok/lombok/issues/521) and [this](https://stackoverflow.com/a/73912795/7921777).
 
-My personal contribution to resolve all of this will be to use  [bytebuddy](https://bytebuddy.net/#/) to forge an observable model on the fly from a regular one. Another alternative would be to generate the code of such model during the build.
+My personal contribution to resolve all of this is to forge an observable model on the fly from a regular one using the JDK ClassFile API (`java.lang.classfile`), with no third-party bytecode library. Another alternative would be to generate the code of such a model during the build.
 
 ### Bloated Events
 
@@ -297,33 +297,37 @@ Now, if you take a closer look, what do you see ?
 We are going to respect the MVC keeping UI component away from the controller class. The class `ControllerHelper` will use `FXMLLoader` in the right way to do this properly.
 
 ```java
- public static <T extends Node, View> T loadFXML(T widget, String controller) {
-     var viewClass = widget.getClass();
-     var loader = new FXMLLoader(viewClass.getResource(viewClass.getSimpleName() + ".fxml"));
-     ...
-     // do whatever you need to, we can use spring to create a controller bean for instance
-     loader.setControllerFactory(type -> forgeController(widget, controller));
-     ...     
-     loader.setRoot(widget);
-     T view = loader.load();
-     assert (view == widget);
-     return view;
+public static <T extends Node> void loadFXML(T widget) {
+    loadFXML(widget, widget.getClass().getName() + "Controller");
+}
+
+public static <T extends Node> void loadFXML(T widget, String controller) {
+    var viewClass = widget.getClass();
+    var loader = new FXMLLoader(viewClass.getResource(viewClass.getSimpleName() + ".fxml"));
+    // forgeController creates the controller from the Spring context when one is set,
+    // otherwise it instantiates it with its no-arg constructor.
+    loader.setControllerFactory(ControllerHelper::forgeController);
+    loader.setRoot(widget);
+    T view = loader.load();
+    assert (view == widget);
 }
 ```
 
-As you can see `setRoot()` no longer use the controller. We use a specific class for the view and this class is gonna be generated during the build.
+As you can see `setRoot()` no longer uses the controller. We use a specific class for the view and this class is generated during the build.
 
 You have a clean separation between the View and the Controller.
 
 ### Interfaces
 
-Our implementation of the MVC is based on two simple interfaces:
+Our implementation of the MVC is based on one abstract class and one interface:
 
-- The controller will use the interface `com.hypercube.util.javafx.controller.Controller`
+- The controller extends `com.hypercube.util.javafx.controller.Controller<V extends Node, M>`, which owns the view and model properties and provides bindings, events and long-running task helpers.
 
-- The view will use the interface `com.hypercube.util.javafx.view.View`
+- The view implements `com.hypercube.util.javafx.view.View<C extends Controller<?, ?>>`, which exposes `C getCtrl()`.
 
-Both provides facilities to get the view from the controller and vice-versa.
+The generated view class declares its concrete controller type: `View<MyWidgetController>`.
+
+Both provide facilities to get the view from the controller and vice-versa. `ControllerHelper.getController(node)` retrieves the controller from a widget via `Node.getUserData()`.
 
 ## Java source-file launcher to the rescue
 
@@ -331,12 +335,13 @@ We could write an entire maven plugin to generate java code during the build but
 
 This very simple script will do the following:
 
-- Collect all FXML in the project. You have to use `fx:root` syntax. **It is a requirement.**
-- Generate the corresponding Java class in `target/generated-sources`
-- Generate custom properties for your UI component based on a simple rule explained later
-- The generated class inherit from the right JavaFX type (`GridPane` typically)
-- The generated class will also implement our interface `com.hypercube.util.javafx.view.View`
-- The constructor of the generated class will call `ControllerHelper.loadFXML(this);`
+- Collect all FXML in the project. You have to use `fx:root` syntax with a `type` attribute. **It is a requirement.** An abstract `fx:root` type is rejected because SceneBuilder must instantiate it directly for the preview.
+- Generate the corresponding Java class in `target/generated-sources`, in the same package as its FXML
+- Generate custom properties for your UI component from `<!-- DEFINE PROPERTY ... -->` comments and from the `fx:id` entries of `<fx:define>`
+- The generated class inherits from the right JavaFX type (`GridPane` typically)
+- The generated class implements `com.hypercube.util.javafx.view.View<TheController>`
+- The constructor of the generated class calls `ControllerHelper.loadFXML(this)`; outside SceneBuilder it installs the scene observer and the property listeners
+- FXML `<?import ...?>` processing instructions are copied to the generated Java imports
 - This generated class is the **view** in MVC terminology.
 
 And that's pretty much it ! If you do that, SceneBuilder will work properly with your FXML and your MVC design will be ok.
@@ -391,7 +396,7 @@ You will fire like this:
 fireEvent(ScoreChangedEvent.class, score);
 ```
 
-Since this method is directly available from the controller interface `com.hypercube.util.javafx.controller.Controller`
+Since this method is directly available from the abstract controller class `com.hypercube.util.javafx.controller.Controller`
 
 Under the hood the `EventType` identifier will be simply the name of the event class.
 
@@ -433,7 +438,7 @@ At this point we are close to what a **WPF** or **Flex** developer would expect.
 
 ## ModelHelper
 
-This is the most important helper. Its goal is to generate on the fly JavaFX properties using [bytebuddy](https://bytebuddy.net/#/)  API.
+This is the most important helper. Its goal is to generate on the fly JavaFX properties using the JDK ClassFile API (`java.lang.classfile`). The generated class is a subclass of the domain class, and no third-party bytecode library is needed.
 
 You application data model is just a POJO:
 
@@ -503,8 +508,10 @@ Now you can do bindings from FXML towards your model:
 Since our UI component class is automatically generated from the FXML, we need to declare custom properties directly from the XML. Unfortunately this is not provided by the framework JavaFX. So I decided to go for comments like `<!-- DEFINE PROPERTY String:errorMessage -->`
 
 - Our generator will automatically convert all `<!-- DEFINE PROPERTY -->` to an observable JavaFX property in the View class.
+- The `fx:id` entries of an `<fx:define>` block are also generated as properties.
 - This property will be properly detected by SceneBuilder
 - Default type is String so you can do `<!-- DEFINE PROPERTY errorMessage -->`
+- An `EventHandler<T>` property is declared with its event type, for example `<!-- DEFINE PROPERTY javafx.event.EventHandler<javafx.event.ActionEvent>:onReset -->`; its name must start with `on`.
 
 ### Generation
 
@@ -553,9 +560,11 @@ Is converted to:
 
 ### Bindings
 
-Unfortunately, the content of custom properties is not available inside `initialize()` controller method.
+Unfortunately, the content of custom properties is not available inside the `initialize()` controller method.
 
-Fortunately, we provide a `PropertiesHelper` to fix all of this elegantly.
+The controller has an `onViewLoaded()` hook, called by `ControllerHelper` after `FXMLLoader.load()` and after `initialize()`. At that point every custom property is set.
+
+We also provide a `PropertiesHelper` to observe property changes and manage listener lifecycles.
 
 ## PropertiesHelper
 
@@ -564,33 +573,41 @@ This helper is less important but provide very useful feature:
 - Take care of releasing event listeners when the UI component is removed from the scene.
 - Allow the controller to be notified when your custom properties are set
 
-The generator will put the following in all UI components:
+The generator will put the following in all UI components, outside SceneBuilder:
 
 ```java
-propertiesHelper.installSceneObserver();
+if (ControllerHelper.isNonSceneBuilderLaunch()) {
+    propertiesHelper.installSceneObserver();
+    propertiesHelper.declareListener("score", scoreProperty());
+}
 ```
 
-This allow us to be aware of the UI component lifecycle directly from the controller in regard to the JavaFX Scene.
+This allows the controller to be aware of the UI component lifecycle in the JavaFX Scene:
 
-- `removeListener` is called when the UI component is removed from the scene
-- This prevent any memory leak regarding the listeners
+- listeners are detached when the UI component is removed from the scene
+- listeners are reattached when the component comes back
+- the controller can implement `SceneListener` to be notified on attach and detach
+- this prevents memory leaks related to listeners
 
-For every custom property declared in the FXML, the UI component will call:
+For every custom property declared in the FXML, the generated view calls the matching overload of `PropertiesHelper`:
 
-```java
-propertiesHelper.declareListener("score",scoreProperty());
-```
+- `declareListener(name, StringProperty)` for a default `String` property
+- `declareListener(name, BooleanProperty)` and `declareListener(name, IntegerProperty)`
+- `declareListener(name, ObjectProperty<T>, T.class)`
+- `declareEventHandlerListener(name, ObjectProperty<T>, ActionEvent.class)` for `EventHandler<T>` properties
 
-The controller is simply notified with 2 possibles method:
+`PropertiesHelper` also provides static `onChange(...)` helpers for direct observation of text fields, combo boxes, check boxes and observable values.
 
-- Create a method `onXXXChange` for the custom property of your interest
-- Override the method `onPropertyChange` for all properties changes
+The controller is notified in two ways:
+
+- create an `onXXXChange` method for a specific property, for example `onScoreChange(String oldValue, String newValue)`
+- override `onPropertyChange` for all property changes
 
 For instance:
 
 ```java
 public void onScoreChange(String oldValue, String newValue) {
-       updateScore(getScore());
+    updateScore(getScore());
 }
 ```
 
@@ -599,11 +616,11 @@ Second method:
 ```java
 @Override
 // override this method to be notified for ALL custom properties
-public void onPropertyChange(View<?> widget, String property, ObservableValue<? extends String> observable, 
-	String oldValue, String newValue) {	
-	if (property.equals("score")) {
-		updateScore(getScore());
-	}
+public void onPropertyChange(View<?> widget, String property, ObservableValue<?> observable,
+    Object oldValue, Object newValue) {
+    if (property.equals("score")) {
+        updateScore(getScore());
+    }
 }
 ```
 
@@ -611,16 +628,24 @@ public void onPropertyChange(View<?> widget, String property, ObservableValue<? 
 
 ## ObservableSerializer
 
-This is also a usefull class if you plan to save your data model to disk. You need to skip all the JavaFX properties. This is the goal of the `ObservableSerializer`
+This is also a useful class if you plan to save your data model to disk. You need to skip all the JavaFX properties (their names end with `Property`). This is the goal of `ObservableSerializer`, which extends Jackson 3 `ValueSerializerModifier`.
 
-Use it as usual with [Jackson](https://github.com/FasterXML/jackson):
+Use it with Jackson 3 (`tools.jackson`):
 
 ```java
-var mapper = new ObjectMapper(new YAMLFactory());
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+
 SimpleModule observableModule = new SimpleModule("observableModule");
 observableModule.setSerializerModifier(new ObservableSerializer());
-mapper.registerModule(observableModule);
+var mapper = YAMLMapper.builder()
+        .addModule(observableModule)
+        .disable(MapperFeature.DETECT_PARAMETER_NAMES)
+        .build();
 // serialize the observable model in YAML
 mapper.writeValue(configFile, myObservableModel);
 ```
+
+MPM uses its own `MpmYaml.builder()` helper to build the mapper with the project YAML conventions (including indentation of arrays and non-null inclusion).
 
