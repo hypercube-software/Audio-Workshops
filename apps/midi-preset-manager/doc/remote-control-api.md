@@ -182,6 +182,11 @@ types keep their wire ordinals and format.
    `WEB_DIRECT` modes when the server resolves its public endpoint (`sonoBusPublicHost` wins,
    otherwise the detected public IPv4 address, with port `10999`).
 
+Once a remote session is open, the server sends `PLAYOUT_DELAY` (`networkId`, `delayMs` as a
+32-bit unsigned integer) on that session: the measured delay when automatic playout delay is
+enabled, or the configured fixed delay as soon as the session opens. The client displays the
+highest delay among its active remote sessions over the bottom-right indicator.
+
 UDP is only used for time-critical MIDI events and direct SonoBus traffic; configuration never
 travels over UDP.
 

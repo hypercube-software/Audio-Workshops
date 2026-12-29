@@ -60,6 +60,34 @@ class GenericDialogTest {
     }
 
     @Test
+    void longMessagesWrapInsideTheDialogWidth() throws Exception {
+        JavaFxTestSupport.runOnFxThread(() -> {
+            var controller = DialogController.buildDialog(GenericDialog.class, null, DialogIcon.ERROR, false);
+            var dialog = controller.getView();
+            controller.setBehaviour(GenericDialogBehaviour.NORMAL);
+            controller.updateText("Unable to start client",
+                    "The client could not be started:\n"
+                            + "Unable to query the MPM session at mpm.phonic-garden.com:443: "
+                            + "WebSocket connection closed before the session config response");
+            controller.show();
+            try {
+                dialog.applyCss();
+                dialog.layout();
+
+                assertTrue(controller.textMessage.isWrapText());
+                assertTrue(controller.textMessage.getWidth() <= 500.0,
+                        "message should stay inside the dialog width, got " + controller.textMessage.getWidth());
+                assertTrue(controller.textMessage.getHeight() > 30.0,
+                        "long message should wrap on several lines, got height " + controller.textMessage.getHeight());
+                assertTrue(dialog.getWidth() < 700.0,
+                        "dialog should not grow with the message length, got " + dialog.getWidth());
+            } finally {
+                controller.close();
+            }
+        });
+    }
+
+    @Test
     void cancelClearsTheInputValueAndMarksTheDialogCancelled() throws Exception {
         JavaFxTestSupport.runOnFxThread(() -> {
             var controller = DialogController.buildDialog(GenericDialog.class, null, DialogIcon.INFO, false);

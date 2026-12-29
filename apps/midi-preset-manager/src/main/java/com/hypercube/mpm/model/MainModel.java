@@ -51,6 +51,11 @@ public class MainModel {
      */
     private boolean serverListening;
     /**
+     * MIDI playout delay in milliseconds displayed over the server indicator (empty when
+     * unknown).
+     */
+    private String playoutDelayInfo = "";
+    /**
      * True when the standalone client SonoBus process is running.
      */
     private boolean sonoBusClientRunning;

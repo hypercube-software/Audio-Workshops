@@ -99,4 +99,27 @@ class NetworkServerTest {
                 .isEmpty());
         assertFalse(server.isAuthenticationEnabled());
     }
+
+    @Test
+    void expiringASessionNotifiesPlayoutDelayListeners() {
+        NetworkServer server = new NetworkServer(new NetworkServerConfig(null, null), "old");
+        List<Long> closedSessions = new CopyOnWriteArrayList<>();
+        server.addPlayoutDelayListener(new PlayoutDelayListener() {
+            @Override
+            public void onPlayoutDelayMeasured(long networkId, long delayMs) {
+                // No automatic probe is running in this test.
+            }
+
+            @Override
+            public void onSessionClosed(long networkId) {
+                closedSessions.add(networkId);
+            }
+        });
+        server.getSessions()
+                .put(7L, new NetworkServerSession(null, 7L, null, 0));
+
+        server.setPassword("new");
+
+        assertEquals(List.of(7L), closedSessions);
+    }
 }

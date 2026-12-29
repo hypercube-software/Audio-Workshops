@@ -67,12 +67,26 @@ class NetworkMessageTest {
         assertEquals(7, NetworkMessageType.CLOCK_TEMPO.ordinal());
         assertEquals(8, NetworkMessageType.PING.ordinal());
         assertEquals(9, NetworkMessageType.PONG.ordinal());
+        assertEquals(10, NetworkMessageType.PLAYOUT_DELAY.ordinal());
         assertTrue(NetworkMessageType.OPEN_SESSION.isNetworkId());
         assertFalse(NetworkMessageType.QUERY_SESSION.isNetworkId());
         assertFalse(NetworkMessageType.SESSION_CONFIG.isNetworkId());
         assertTrue(NetworkMessageType.CLOCK_TEMPO.isNetworkId());
         assertTrue(NetworkMessageType.PING.isNetworkId());
         assertTrue(NetworkMessageType.PONG.isNetworkId());
+        assertTrue(NetworkMessageType.PLAYOUT_DELAY.isNetworkId());
+    }
+
+    @Test
+    void playoutDelayRoundTrips() throws Exception {
+        PlayoutDelayNetworkMessage original = new PlayoutDelayNetworkMessage(NetWorkMessageOrigin.TCP, 0x12345678L, 72L);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        original.serialize(out);
+
+        PlayoutDelayNetworkMessage decoded = assertInstanceOf(PlayoutDelayNetworkMessage.class,
+                NetworkMessage.deserialize(NetWorkMessageOrigin.TCP, new ByteArrayInputStream(out.toByteArray())));
+        assertEquals(0x12345678L, decoded.getNetworkId());
+        assertEquals(72L, decoded.getDelayMs());
     }
 
     @Test

@@ -52,6 +52,10 @@ public class NetworkMidiOutPort extends MidiOutPort {
      */
     private static final List<NetworkSessionCloseListener> gracefulCloseListeners = new CopyOnWriteArrayList<>();
     /**
+     * Application-wide listeners notified of the MIDI playout delay advertised by the server.
+     */
+    private static final List<NetworkPlayoutDelayListener> playoutDelayListeners = new CopyOnWriteArrayList<>();
+    /**
      * Input port receiving the MIDI messages from the network
      */
     @Getter
@@ -81,6 +85,11 @@ public class NetworkMidiOutPort extends MidiOutPort {
         @Override
         public void onServerClosed() {
             closeFromServer();
+        }
+
+        @Override
+        public void onPlayoutDelay(long delayMs) {
+            notifyPlayoutDelay(delayMs);
         }
     };
 
@@ -122,6 +131,36 @@ public class NetworkMidiOutPort extends MidiOutPort {
                 listener.onSessionClosedByServer(definition);
             } catch (RuntimeException e) {
                 log.warn("Graceful close listener failed for {}", definition, e);
+            }
+        }
+    }
+
+    public static void addPlayoutDelayListener(NetworkPlayoutDelayListener listener) {
+        if (listener != null && !playoutDelayListeners.contains(listener)) {
+            playoutDelayListeners.add(listener);
+        }
+    }
+
+    public static void removePlayoutDelayListener(NetworkPlayoutDelayListener listener) {
+        playoutDelayListeners.remove(listener);
+    }
+
+    private void notifyPlayoutDelay(long delayMs) {
+        for (NetworkPlayoutDelayListener listener : playoutDelayListeners) {
+            try {
+                listener.onPlayoutDelay(definition, delayMs);
+            } catch (RuntimeException e) {
+                log.warn("Playout delay listener failed for {}", definition, e);
+            }
+        }
+    }
+
+    private void notifyPlayoutDelaySessionClosed() {
+        for (NetworkPlayoutDelayListener listener : playoutDelayListeners) {
+            try {
+                listener.onSessionClosed(definition);
+            } catch (RuntimeException e) {
+                log.warn("Playout delay listener failed for {}", definition, e);
             }
         }
     }
@@ -245,6 +284,7 @@ public class NetworkMidiOutPort extends MidiOutPort {
         if (current != null) {
             current.close();
         }
+        notifyPlayoutDelaySessionClosed();
     }
 
     private void closeNetworkMidiInPort() {

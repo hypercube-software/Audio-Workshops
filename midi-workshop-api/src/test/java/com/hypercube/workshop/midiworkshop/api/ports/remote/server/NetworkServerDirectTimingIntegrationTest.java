@@ -5,6 +5,7 @@ import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import com.hypercube.workshop.midiworkshop.api.ports.local.out.MidiOutPort;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientCredentials;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkPlayoutDelayListener;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.MidiDeviceLibrary;
 import com.hypercube.workshop.midiworkshop.api.sysex.library.device.MidiDeviceDefinition;
 import org.junit.jupiter.api.AfterEach;
@@ -109,6 +110,89 @@ class NetworkServerDirectTimingIntegrationTest {
             assertTrue(System.nanoTime() - clockStart < 3_000_000_000L);
         } finally {
             out.close();
+        }
+    }
+
+    @Test
+    void reportsTheMeasuredAutomaticPlayoutDelayThenTheSessionClose() throws Exception {
+        server.setPlayoutDelayMs(NetworkServer.AUTO_PLAYOUT_DELAY_MS);
+        List<Long> measuredSessions = new CopyOnWriteArrayList<>();
+        List<Long> measuredDelays = new CopyOnWriteArrayList<>();
+        List<Long> closed = new CopyOnWriteArrayList<>();
+        server.addPlayoutDelayListener(new PlayoutDelayListener() {
+            @Override
+            public void onPlayoutDelayMeasured(long networkId, long delayMs) {
+                measuredSessions.add(networkId);
+                measuredDelays.add(delayMs);
+            }
+
+            @Override
+            public void onSessionClosed(long networkId) {
+                closed.add(networkId);
+            }
+        });
+        String definition = NetworkMidiOutPort.remoteDefinition("127.0.0.1", server.getPort(), "Direct-Synth");
+        List<Long> clientDelays = new CopyOnWriteArrayList<>();
+        List<String> clientClosed = new CopyOnWriteArrayList<>();
+        NetworkPlayoutDelayListener clientListener = new NetworkPlayoutDelayListener() {
+            @Override
+            public void onPlayoutDelay(String deviceDefinition, long delayMs) {
+                if (definition.equals(deviceDefinition)) {
+                    clientDelays.add(delayMs);
+                }
+            }
+
+            @Override
+            public void onSessionClosed(String deviceDefinition) {
+                if (definition.equals(deviceDefinition)) {
+                    clientClosed.add(deviceDefinition);
+                }
+            }
+        };
+        NetworkMidiOutPort.addPlayoutDelayListener(clientListener);
+        NetworkMidiOutPort out = new NetworkMidiOutPort(definition, PASSWORD);
+        try {
+            out.open();
+            await(() -> !measuredSessions.isEmpty(), 3000);
+            long delayMs = measuredDelays.getFirst();
+            assertTrue(delayMs >= 20 && delayMs <= 300, "unexpected automatic playout delay " + delayMs + " ms");
+            assertTrue(closed.isEmpty());
+            await(() -> !clientDelays.isEmpty(), 3000);
+            assertEquals(List.of(delayMs), clientDelays);
+        } finally {
+            out.close();
+            NetworkMidiOutPort.removePlayoutDelayListener(clientListener);
+        }
+        await(() -> !closed.isEmpty(), 3000);
+        assertEquals(List.of(measuredSessions.getFirst()), closed);
+        await(() -> !clientClosed.isEmpty(), 3000);
+    }
+
+    @Test
+    void sendsTheFixedPlayoutDelayToTheClientOnSessionOpen() throws Exception {
+        String definition = NetworkMidiOutPort.remoteDefinition("127.0.0.1", server.getPort(), "Direct-Synth");
+        List<Long> clientDelays = new CopyOnWriteArrayList<>();
+        NetworkPlayoutDelayListener clientListener = new NetworkPlayoutDelayListener() {
+            @Override
+            public void onPlayoutDelay(String deviceDefinition, long delayMs) {
+                if (definition.equals(deviceDefinition)) {
+                    clientDelays.add(delayMs);
+                }
+            }
+
+            @Override
+            public void onSessionClosed(String deviceDefinition) {
+            }
+        };
+        NetworkMidiOutPort.addPlayoutDelayListener(clientListener);
+        NetworkMidiOutPort out = new NetworkMidiOutPort(definition, PASSWORD);
+        try {
+            out.open();
+            await(() -> !clientDelays.isEmpty(), 3000);
+            assertEquals(List.of(50L), clientDelays);
+        } finally {
+            out.close();
+            NetworkMidiOutPort.removePlayoutDelayListener(clientListener);
         }
     }
 

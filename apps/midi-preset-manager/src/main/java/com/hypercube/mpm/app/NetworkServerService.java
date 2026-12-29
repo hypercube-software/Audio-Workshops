@@ -6,6 +6,7 @@ import com.hypercube.mpm.config.ServerSettings;
 import com.hypercube.mpm.model.MainModel;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.NetworkServer;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.server.PlayoutDelayListener;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.server.WebSocketNetworkServer;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -14,6 +15,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Start and stop the MIDI network server from the JavaFX application.
@@ -30,6 +33,8 @@ public class NetworkServerService {
     private final ConfigurationService configurationService;
     private final RemoteAccessSettingsService settingsService;
     private final MainModel model = MainModel.getObservableInstance();
+    private final Object delayLock = new Object();
+    private final Map<Long, Long> sessionDelays = new HashMap<>();
     private volatile int configuredPort = 10192;
 
     @PostConstruct
@@ -37,7 +42,59 @@ public class NetworkServerService {
         configuredPort = settingsService.getSettings()
                 .getServer()
                 .getMpmPort();
-        networkServer.addListeningListener(model::setServerListening);
+        networkServer.addListeningListener(this::onListeningChanged);
+        networkServer.addPlayoutDelayListener(new PlayoutDelayListener() {
+            @Override
+            public void onPlayoutDelayMeasured(long networkId, long delayMs) {
+                synchronized (delayLock) {
+                    sessionDelays.put(networkId, delayMs);
+                    updatePlayoutDelayInfo();
+                }
+            }
+
+            @Override
+            public void onSessionClosed(long networkId) {
+                synchronized (delayLock) {
+                    sessionDelays.remove(networkId);
+                    updatePlayoutDelayInfo();
+                }
+            }
+        });
+    }
+
+    private void onListeningChanged(boolean listening) {
+        model.setServerListening(listening);
+        synchronized (delayLock) {
+            if (!listening) {
+                sessionDelays.clear();
+            }
+            updatePlayoutDelayInfo();
+        }
+    }
+
+    /**
+     * Show the fixed playout delay when one is configured, otherwise the highest delay measured
+     * among the active network sessions. Nothing is displayed while the server is stopped or
+     * before the first automatic probe completes.
+     */
+    private void updatePlayoutDelayInfo() {
+        long delayMs = -1L;
+        if (networkServer.isListening()) {
+            if (!networkServer.isAutoPlayoutDelay()) {
+                delayMs = networkServer.getPlayoutDelayMs();
+            } else {
+                delayMs = sessionDelays.values()
+                        .stream()
+                        .mapToLong(Long::longValue)
+                        .max()
+                        .orElse(-1L);
+            }
+        }
+        if (delayMs >= 0L) {
+            model.setPlayoutDelayInfo(delayMs + " ms");
+        } else {
+            model.setPlayoutDelayInfo("");
+        }
     }
 
     /**
@@ -59,6 +116,9 @@ public class NetworkServerService {
         if (settings != null) {
             networkServer.setPlayoutDelayMs(settings.getMidiPlayoutDelayMs());
             networkServer.setMaxLatenessMs(settings.getMidiMaxLatenessMs());
+            synchronized (delayLock) {
+                updatePlayoutDelayInfo();
+            }
         }
     }
 

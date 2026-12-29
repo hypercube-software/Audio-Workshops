@@ -19,4 +19,9 @@ public interface MidiSessionListener {
      * reconnect, and the port notifies the application.
      */
     void onServerClosed();
+
+    /**
+     * The server sent the MIDI playout delay applied to this session.
+     */
+    void onPlayoutDelay(long delayMs);
 }

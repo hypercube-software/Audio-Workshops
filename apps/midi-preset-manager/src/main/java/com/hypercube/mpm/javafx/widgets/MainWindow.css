@@ -25,6 +25,10 @@
     -fx-border-radius: 2px;
     -fx-background-insets: 0;
     -fx-padding: 0;
+    -fx-font-family: "Arial";
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
 }
 .serverIndicatorStopped {
     -fx-background-color: #333333AA;

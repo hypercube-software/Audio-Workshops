@@ -46,6 +46,7 @@ public class NetworkServer {
     private final Object lifecycleLock = new Object();
     private final AtomicBoolean listening = new AtomicBoolean(false);
     private final List<Consumer<Boolean>> listeningListeners = new CopyOnWriteArrayList<>();
+    private final List<PlayoutDelayListener> playoutDelayListeners = new CopyOnWriteArrayList<>();
     @Getter
     private final Map<Long, NetworkServerSession> sessions = new ConcurrentHashMap<>();
     /**
@@ -299,6 +300,53 @@ public class NetworkServer {
             listener.accept(value);
         } catch (RuntimeException e) {
             log.warn("Network server listening listener failed", e);
+        }
+    }
+
+    /**
+     * Observe the automatic playout delay measured for each network session and its removal
+     * when the session ends.
+     */
+    public void addPlayoutDelayListener(PlayoutDelayListener listener) {
+        if (listener == null) {
+            return;
+        }
+        playoutDelayListeners.add(listener);
+    }
+
+    public void removePlayoutDelayListener(PlayoutDelayListener listener) {
+        playoutDelayListeners.remove(listener);
+    }
+
+    private void notifyPlayoutDelayMeasured(long networkId, long delayMs) {
+        for (PlayoutDelayListener listener : playoutDelayListeners) {
+            try {
+                listener.onPlayoutDelayMeasured(networkId, delayMs);
+            } catch (RuntimeException e) {
+                log.warn("Network server playout delay listener failed", e);
+            }
+        }
+    }
+
+    private void notifySessionClosed(long networkId) {
+        for (PlayoutDelayListener listener : playoutDelayListeners) {
+            try {
+                listener.onSessionClosed(networkId);
+            } catch (RuntimeException e) {
+                log.warn("Network server playout delay listener failed", e);
+            }
+        }
+    }
+
+    private void sendPlayoutDelay(NetworkServerSession session, long delayMs) {
+        NetworkConnection connection = session.getConnection();
+        if (connection == null) {
+            return;
+        }
+        try {
+            connection.send(new PlayoutDelayNetworkMessage(NetWorkMessageOrigin.TCP, session.getNetworkId(), delayMs));
+        } catch (RuntimeException e) {
+            log.warn("Unable to send playout delay for session {}", "%08X".formatted(session.getNetworkId()), e);
         }
     }
 
@@ -901,6 +949,8 @@ public class NetworkServer {
             }
             session.setAutoPlayoutDelayNanos(delayMs * 1_000_000L);
             log.info("Automatic MIDI playout delay for session %08X: {} ms".formatted(session.getNetworkId()), delayMs);
+            notifyPlayoutDelayMeasured(session.getNetworkId(), delayMs);
+            sendPlayoutDelay(session, delayMs);
             pending = pendingEventsDuringProbe.remove(session);
             if (pending != null && !pending.isEmpty()) {
                 try {
@@ -930,6 +980,7 @@ public class NetworkServer {
     }
 
     private void closeSessionResources(NetworkServerSession session) {
+        notifySessionClosed(session.getNetworkId());
         stopDelayProbe(session);
         stopSessionClock(session);
         synchronized (session) {
@@ -1062,7 +1113,11 @@ public class NetworkServer {
                 closeSessionResources(session);
                 throw e;
             }
-            startDelayProbe(session, connection);
+            if (autoPlayoutDelay) {
+                startDelayProbe(session, connection);
+            } else {
+                sendPlayoutDelay(session, playoutDelayNanos / 1_000_000L);
+            }
             return true;
         }
     }

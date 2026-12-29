@@ -19,7 +19,8 @@ public enum NetworkMessageType {
     SESSION_CONFIG(false),
     CLOCK_TEMPO(true),
     PING(true),
-    PONG(true);
+    PONG(true),
+    PLAYOUT_DELAY(true);
 
     private final boolean networkId;
 

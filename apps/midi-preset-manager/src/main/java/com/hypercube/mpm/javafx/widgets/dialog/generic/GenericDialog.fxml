@@ -9,7 +9,7 @@
     <!-- DEFINE PROPERTY textValue -->
     <GridPane styleClass="mpmDialog">
         <columnConstraints>
-            <ColumnConstraints halignment="CENTER" minWidth="500.0"/>
+            <ColumnConstraints halignment="CENTER" minWidth="500.0" prefWidth="500.0" maxWidth="500.0"/>
             <ColumnConstraints/>
         </columnConstraints>
         <rowConstraints>
@@ -18,7 +18,8 @@
             <RowConstraints minHeight="20.0"/>
             <RowConstraints minHeight="40.0"/>
         </rowConstraints>
-        <Label fx:id="textHeader" pickOnBounds="false" text="Dialog Header" GridPane.halignment="LEFT"
+        <Label fx:id="textHeader" pickOnBounds="false" text="Dialog Header" wrapText="true"
+               GridPane.halignment="LEFT" GridPane.hgrow="ALWAYS" maxWidth="Infinity"
                GridPane.rowIndex="0">
             <GridPane.margin>
                 <Insets left="10.0" top="20.0"/>
@@ -29,15 +30,13 @@
         </Label>
         <HBox alignment="CENTER_LEFT" spacing="10.0" GridPane.halignment="CENTER" GridPane.hgrow="ALWAYS"
               GridPane.rowIndex="1">
-            <Label fx:id="textMessage" text="message:">
-                <GridPane.margin>
-                    <Insets left="40.0" right="40.0"/>
-                </GridPane.margin>
+            <Label fx:id="textMessage" text="message:" wrapText="true" minWidth="0.0" maxWidth="Infinity"
+                   HBox.hgrow="ALWAYS">
+                <HBox.margin>
+                    <Insets left="20.0" right="20.0"/>
+                </HBox.margin>
             </Label>
             <TextField fx:id="textInput" onAction="#onCloseButton" HBox.hgrow="ALWAYS"/>
-            <GridPane.margin>
-                <Insets left="20.0" right="20.0"/>
-            </GridPane.margin>
         </HBox>
         <Region fx:id="icon" styleClass="dialog-icon,dialog-icon-warning" GridPane.columnIndex="1"
                 GridPane.rowIndex="1" GridPane.valignment="CENTER">

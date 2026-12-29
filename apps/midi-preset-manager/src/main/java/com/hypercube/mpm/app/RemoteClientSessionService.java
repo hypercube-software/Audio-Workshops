@@ -5,10 +5,12 @@ import com.hypercube.mpm.app.websocket.MpmWebSocketHub;
 import com.hypercube.mpm.config.ClientSettings;
 import com.hypercube.mpm.config.ConfigurationService;
 import com.hypercube.mpm.config.ProjectConfiguration;
+import com.hypercube.mpm.model.MainModel;
 import com.hypercube.workshop.midiworkshop.api.MidiPortsManager;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SonoBusMode;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkClientCredentials;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkMidiOutPort;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkPlayoutDelayListener;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.NetworkSessionCloseListener;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportMode;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.client.transport.RemoteTransportRegistry;
@@ -25,6 +27,7 @@ import org.springframework.stereotype.Service;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -61,9 +64,23 @@ public class RemoteClientSessionService {
     private final Map<String, DeviceOverride> overrides = new LinkedHashMap<>();
     private final List<Consumer<String>> gracefulCloseListeners = new CopyOnWriteArrayList<>();
     private final NetworkSessionCloseListener networkCloseListener = this::onNetworkSessionClosedByServer;
+    private final Object delayLock = new Object();
+    private final Map<String, Long> remoteSessionDelays = new HashMap<>();
+    private final NetworkPlayoutDelayListener playoutDelayListener = new NetworkPlayoutDelayListener() {
+        @Override
+        public void onPlayoutDelay(String definition, long delayMs) {
+            onRemotePlayoutDelay(definition, delayMs);
+        }
+
+        @Override
+        public void onSessionClosed(String definition) {
+            onRemoteSessionClosed(definition);
+        }
+    };
     private boolean gracefulCloseNotified;
     private URI retainedEndpoint;
     private boolean tunnelActive;
+    private MainModel model;
 
     private record DeviceOverride(MidiDeviceDefinition device, String inputMidiDevice, String outputMidiDevice,
                                   String remotePassword, String remoteDefinition) {
@@ -72,6 +89,33 @@ public class RemoteClientSessionService {
     @PostConstruct
     void init() {
         NetworkMidiOutPort.addGracefulCloseListener(networkCloseListener);
+        NetworkMidiOutPort.addPlayoutDelayListener(playoutDelayListener);
+    }
+
+    void onRemotePlayoutDelay(String definition, long delayMs) {
+        synchronized (delayLock) {
+            remoteSessionDelays.put(definition, delayMs);
+            updatePlayoutDelayInfo();
+        }
+    }
+
+    void onRemoteSessionClosed(String definition) {
+        synchronized (delayLock) {
+            remoteSessionDelays.remove(definition);
+            updatePlayoutDelayInfo();
+        }
+    }
+
+    private void updatePlayoutDelayInfo() {
+        long delayMs = remoteSessionDelays.values()
+                .stream()
+                .mapToLong(Long::longValue)
+                .max()
+                .orElse(-1L);
+        if (model == null) {
+            model = MainModel.getObservableInstance();
+        }
+        model.setPlayoutDelayInfo(delayMs >= 0L ? delayMs + " ms" : "");
     }
 
     /**
@@ -211,6 +255,9 @@ public class RemoteClientSessionService {
                     .setRemotePassword(override.remotePassword());
         }
         overrides.clear();
+        synchronized (delayLock) {
+            remoteSessionDelays.clear();
+        }
         if (refreshUi) {
             midiPortsRefreshService.refreshLibraryState();
         }
@@ -352,6 +399,7 @@ public class RemoteClientSessionService {
     @PreDestroy
     void shutdown() {
         NetworkMidiOutPort.removeGracefulCloseListener(networkCloseListener);
+        NetworkMidiOutPort.removePlayoutDelayListener(playoutDelayListener);
         RemoteTransportRegistry.reset();
         // Do not refresh the JavaFX model while the Spring context is closing: controllers and
         // cells can no longer be created at that point.

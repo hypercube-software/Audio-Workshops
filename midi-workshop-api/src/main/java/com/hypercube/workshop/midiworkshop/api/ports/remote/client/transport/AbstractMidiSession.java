@@ -7,6 +7,7 @@ import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.MidiNetworkMessa
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.NetWorkMessageOrigin;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.NetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.PingNetworkMessage;
+import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.PlayoutDelayNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.PongNetworkMessage;
 import com.hypercube.workshop.midiworkshop.api.ports.remote.msg.SessionErrorNetworkMessage;
 import lombok.Getter;
@@ -84,6 +85,10 @@ public abstract class AbstractMidiSession implements MidiSession {
         } else if (msg instanceof PingNetworkMessage ping) {
             if (ping.getNetworkId() == networkId) {
                 sendPong(ping.getPingId());
+            }
+        } else if (msg instanceof PlayoutDelayNetworkMessage delay) {
+            if (delay.getNetworkId() == networkId) {
+                listener.onPlayoutDelay(delay.getDelayMs());
             }
         } else if (msg instanceof SessionErrorNetworkMessage sessionError) {
             if (sessionError.getNetworkId() == networkId) {

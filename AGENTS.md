@@ -44,6 +44,20 @@ mvn package -f books/pom.xml           # Typst books (needs the typst CLI)
 - **Synth Editor** requires Node.js for Quasar frontend build
 - **Typst books** live in `books/src/main/typst/`: shared template/settings/artwork in `common/`, one sub-directory per book (`kurzweil/`, `roland-se-02/`, `akai-mpk261/`, `boss-ds-330/`, `novation-mininova/`, `novation-summit/`) with `main.typ` as entry point; one config file per book in `books/config/books/` sets its PDF name, theme, root, cover and metadata; `books/config/themes.yaml` holds the seeds and colours of the artwork; always compile with `--root books/src/main/typst` so a book can import `../common`
 
+## MPM jar build and deployment
+
+- After any change under `apps/midi-preset-manager`, rebuild the application jar before reporting the
+  task as done: `.\mvnw.cmd -pl apps/midi-preset-manager -am package` (add `-DskipTests` only when the
+  tests have already been run). The runnable Windows jar is
+  `apps/midi-preset-manager/target/mpm-win.jar`. Say explicitly that the jar was rebuilt.
+- **Never copy or overwrite `\\centaurus\Tools\midi-preset-manager\mpm-win.jar` without an explicit
+  user request or without the user confirming that MPM is stopped on Centaurus.** MPM runs directly
+  from that jar on the file share: replacing it while the process is running corrupts class loading
+  (`ZipException`, `Invalid binary WebSocket message`), closes the WebSocket sessions and drops MIDI.
+- A local rebuild only changes `apps/midi-preset-manager/target/mpm-win.jar`. Report that the local
+  jar changed and leave the push to Centaurus pending until the user asks for it or confirms the
+  server is stopped.
+
 ## Memory maps (`.mmap`)
 
 - Declare a `MemorySpace` only when several spaces share the same addresses and

@@ -37,6 +37,7 @@ public abstract class NetworkMessage {
                 case CLOCK_TEMPO -> new ClockTempoNetworkMessage(origin, networkId);
                 case PING -> new PingNetworkMessage(origin, networkId);
                 case PONG -> new PongNetworkMessage(origin, networkId);
+                case PLAYOUT_DELAY -> new PlayoutDelayNetworkMessage(origin, networkId);
             };
             msg.completeDeserialize(in);
             return msg;
